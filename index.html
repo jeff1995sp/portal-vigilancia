@@ -1492,7 +1492,7 @@
                 cor: '#d97706',
                 bg: '#fffbeb',
                 ramo: 'Alimentos',
-                docs: ['Licença Sanitária / CMVS (Port. SMS 266/25)', 'Manual de Boas Práticas (MBP — RDC 216)', 'Controle de Pragas e Limpeza de Caixa d'Água', 'Planilha de Controle de Temperatura', 'ASO dos Manipuladores + Alvará Prefeitura']
+                docs: ['Licença Sanitária / CMVS (Port. SMS 266/25)', 'Manual de Boas Práticas (MBP — RDC 216)', "Controle de Pragas e Limpeza de Caixa d'Água", 'Planilha de Controle de Temperatura', 'ASO dos Manipuladores + Alvará Prefeitura']
             };
         }
         if (/cabel|salão|salao|barbear|manicur|unha|beleza|depil|podolog|massag|cosmét|cosmet/.test(t)) {
@@ -1509,7 +1509,7 @@
             cor: '#059669',
             bg: '#ecfdf5',
             ramo: 'Outros',
-            docs: ['Verificação de Dispensa ou Cadastro CMVS', 'Cartão CNPJ Ativo + Contrato Social / MEI', 'Alvará de Funcionamento Prefeitura', 'Controle de Pragas e Limpeza de Caixa d'Água']
+            docs: ['Verificação de Dispensa ou Cadastro CMVS', 'Cartão CNPJ Ativo + Contrato Social / MEI', 'Alvará de Funcionamento Prefeitura', "Controle de Pragas e Limpeza de Caixa d'Água"]
         };
     }
 
@@ -1575,7 +1575,7 @@
         const docEl = document.getElementById('cnpj_empresa');
         if (docEl && d) {
             docEl.value = d.documentoFormatado || document.getElementById('main-search-input').value;
-            docEl.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+            docEl.dispatchEvent(new Event('input', { bubbles: true }));
         }
         if (d && d.risco && d.risco.ramo) {
             const selRamo = document.getElementById('tipo_estab');
@@ -2852,7 +2852,7 @@
     };
 
     window.validarCPF = function(cpf) {
-      if (cpf == "00000000000" || cpf == "11111111111") return false;
+      if (/^(\d)\1{10}$/.test(cpf)) return false;
       let add = 0; for (let i = 0; i < 9; i++) add += parseInt(cpf.charAt(i)) * (10 - i);
       let rev = 11 - (add % 11); if (rev == 10 || rev == 11) rev = 0;
       if (rev != parseInt(cpf.charAt(9))) return false;
@@ -3428,8 +3428,12 @@
 
     const docInputDenuncia = document.getElementById('cnpj_denuncia');
     if (docInputDenuncia) {
-        docInputDenuncia.addEventListener('keyup', async function(e) {
+        let ultimoCnpjDenuncia = "";
+        const verificarCnpjDenuncia = async function(e) {
             let valLimpo = this.value.replace(/\D/g, '');
+            if (valLimpo.length !== 14) { ultimoCnpjDenuncia = ""; return; }
+            if (valLimpo === ultimoCnpjDenuncia) return;
+            ultimoCnpjDenuncia = valLimpo;
             if (valLimpo.length === 14) {
                 document.getElementById('loading-cnpj-denuncia').style.display = 'block';
                 try {
@@ -3443,15 +3447,19 @@
                 } catch(error) { console.log("CNPJ Denúncia não encontrado"); }
                 document.getElementById('loading-cnpj-denuncia').style.display = 'none';
             }
-        });
+        };
+        docInputDenuncia.addEventListener('input', verificarCnpjDenuncia);
+        docInputDenuncia.addEventListener('change', verificarCnpjDenuncia);
     }
 
     const docInput = document.getElementById('cnpj_empresa');
     if (docInput) {
-        docInput.addEventListener('keyup', async function(e) {
+        let ultimoDocConsultado = "";
+        const verificarDocumentoAuto = async function(e) {
             let valLimpo = this.value.replace(/\D/g, '');
 
             if (valLimpo.length !== 11 && valLimpo.length !== 14) {
+                ultimoDocConsultado = "";
                 document.getElementById('dados-pj').style.display = 'none';
                 document.getElementById('dados-pf').style.display = 'none';
                 document.getElementById('msg-cpf-encontrado').style.display = 'none';
@@ -3463,7 +3471,11 @@
                 if(erroAntigo) erroAntigo.remove();
                 docInput.style.borderColor = '#e9ecef';
                 window.limparCamposEndereco();
+                return;
             }
+
+            if (valLimpo === ultimoDocConsultado) return;
+            ultimoDocConsultado = valLimpo;
 
             if (valLimpo.length === 11) {
                 let erroAntigo = document.getElementById('erro-cpf-msg');
@@ -3653,7 +3665,9 @@
 
                 document.getElementById('loading-cnpj').style.display = 'none';
             }
-        });
+        };
+        docInput.addEventListener('input', verificarDocumentoAuto);
+        docInput.addEventListener('change', verificarDocumentoAuto);
     }
 
     document.getElementById('form-regularizacao').addEventListener('submit', async function(e) {
@@ -4087,7 +4101,7 @@
                           <label style="font-size:0.78rem; font-weight:700; display:block; text-align:left; margin-bottom:4px;">PIX Copia e Cola da Infração:</label>
                           <div style="display:flex; gap:6px;">
                               <input type="text" readonly value="${m.pix}" class="form-control" style="margin-bottom:0; font-size:0.78rem; padding:8px;" />
-                              <button type="button" onclick="navigator.clipboard.writeText('${m.pix.replace(/'/g, "\'")}'); alert('Código PIX da multa copiado!');" style="background:var(--gov-blue); color:#fff; border:none; padding:0 14px; border-radius:6px; cursor:pointer;"><i class="fas fa-copy"></i></button>
+                              <button type="button" onclick="navigator.clipboard.writeText('${m.pix.replace(/'/g, "\\'")}'); alert('Código PIX da multa copiado!');" style="background:var(--gov-blue); color:#fff; border:none; padding:0 14px; border-radius:6px; cursor:pointer;"><i class="fas fa-copy"></i></button>
                           </div>
                       </div>
                   `;
@@ -4202,9 +4216,13 @@
     document.getElementById('form-denuncia').addEventListener('submit', async function(e) {
       e.preventDefault();
 
-      if (typeof grecaptcha !== 'undefined' && grecaptcha.getResponse().length === 0) {
-          alert("Por favor, marque a caixa 'Não sou um robô' antes de registrar a denúncia!");
-          return;
+      if (typeof grecaptcha !== 'undefined') {
+          let respDen = '';
+          try { respDen = grecaptcha.getResponse(1); } catch (_) { respDen = grecaptcha.getResponse(); }
+          if (!respDen || respDen.length === 0) {
+              alert("Por favor, marque a caixa 'Não sou um robô' antes de registrar a denúncia!");
+              return;
+          }
       }
 
       const btn = document.getElementById('btn-submit-denuncia');
@@ -4266,7 +4284,7 @@ Protocolo: ${codDen}`);
         window.fotosDenunciaLista = [];
         window.renderizarPreviewDenuncia();
         if (document.getElementById('charNum')) document.getElementById('charNum').innerText = '0';
-        if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+        if (typeof grecaptcha !== 'undefined') { try { grecaptcha.reset(1); } catch (_) { grecaptcha.reset(); } }
 
       } catch(err) {
           console.error(err);
@@ -4289,7 +4307,7 @@ Protocolo: ${codDen}`);
             docs: [
                 'Cartão CNPJ Ativo e Contrato / MEI',
                 'Alvará da Prefeitura / AVCB',
-                'Limpeza de Caixa d'Água e Pragas',
+                "Limpeza de Caixa d'Água e Pragas",
                 'Manual de Boas Práticas (BPF)',
                 'Controle de Temperatura',
                 'ASO dos Manipuladores'
@@ -4332,7 +4350,7 @@ Protocolo: ${codDen}`);
                 'Cartão CNPJ Ativo e MEI / Contrato',
                 'Verificação de Dispensa ou Licença',
                 'Alvará de Funcionamento Prefeitura',
-                'Controle de Pragas e Caixa d'Água',
+                "Controle de Pragas e Caixa d'Água",
                 'Laudo de Ruído (quando aplicável)',
                 'AVCB / Vistoria de Segurança'
             ]
@@ -4408,7 +4426,7 @@ Protocolo: ${codDen}`);
     // =========================================================================
     const POOL_DESTAQUES = [
         { img: 'imagens/2.png', tag: 'Alerta Sanitário', titulo: 'Cuidados com alimentos perecíveis e cadeia fria em SP', resumo: 'Verificação obrigatória de validade, armazenamento refrigerado e higiene na manipulação.' },
-        { img: 'imagens/3.png', tag: 'Saúde Pública', titulo: 'Ações preventivas contra focos do Aedes aegypti', resumo: 'Fiscalização de calhas, caixas d'água descobertas e acúmulo de água em imóveis e comércios.' },
+        { img: 'imagens/3.png', tag: 'Saúde Pública', titulo: 'Ações preventivas contra focos do Aedes aegypti', resumo: "Fiscalização de calhas, caixas d'água descobertas e acúmulo de água em imóveis e comércios." },
         { img: 'imagens/4.png', tag: 'Boas Práticas', titulo: 'Regularização documental e alvará sanitário digital', resumo: 'Envio online de documentos para análise técnica e emissão rápida de comprovante.' },
         { img: 'imagens/1.png', tag: 'Plantão Fiscal', titulo: 'Monitoramento contínuo de estabelecimentos e denúncias', resumo: 'Vistorias técnicas direcionadas por denúncias com foto e risco sanitário do CNAE.' },
         { img: 'imagens/2.png', tag: 'Segurança Alimentar', titulo: 'Rastreabilidade e controle de temperatura em cozinhas', resumo: 'Planilhas de refrigeração e separação de insumos crus e prontos para consumo.' },
@@ -4509,918 +4527,5 @@ Protocolo: ${codDen}`);
     });
   </script>
 
-  <!-- ========================================================================= -->
-  <!-- SISTEMA DE MONITORAMENTO DE TRÁFEGO AO VIVO 3.0 (GPS + RAIO-X + ANTI-BOT) -->
-  <!-- ========================================================================= -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, doc, setDoc, updateDoc, deleteDoc, increment, onSnapshot } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDm4YNEuPxXKQm5g_yPinNIcNNneLVf1Rg",
-      authDomain: "site-8dfaf.firebaseapp.com",
-      projectId: "site-8dfaf",
-      storageBucket: "site-8dfaf.firebasestorage.app",
-      messagingSenderId: "76689989548",
-      appId: "1:76689989548:web:5c86741e60ce385102a409"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    const ignorarMonitor = localStorage.getItem('covisa_ignorar_monitor') === '1';
-
-    const UF_MAP = {
-        "acre": "AC", "alagoas": "AL", "amapa": "AP", "amazonas": "AM", "bahia": "BA",
-        "ceara": "CE", "distrito federal": "DF", "espirito santo": "ES", "goias": "GO",
-        "maranhao": "MA", "mato grosso": "MT", "mato grosso do sul": "MS", "minas gerais": "MG",
-        "para": "PA", "paraiba": "PB", "parana": "PR", "pernambuco": "PE", "piaui": "PI",
-        "rio de janeiro": "RJ", "rio grande do norte": "RN", "rio grande do sul": "RS",
-        "rondonia": "RO", "roraima": "RR", "santa catarina": "SC", "sao paulo": "SP",
-        "sergipe": "SE", "tocantins": "TO"
-    };
-
-    function normalizarUF(raw) {
-        const v = String(raw || "").trim();
-        if (!v) return "";
-        if (/^[A-Za-z]{2}$/.test(v)) return v.toUpperCase();
-        if (v.includes('-')) {
-            const p = v.split('-').pop().trim();
-            if (/^[A-Za-z]{2}$/.test(p)) return p.toUpperCase();
-        }
-        const limpo = v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-        return UF_MAP[limpo] || v.toUpperCase().slice(0, 2);
-    }
-
-    function detectarGPU() {
-        try {
-            const canvas = document.createElement('canvas');
-            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-            if (!gl) return "";
-            const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-            if (!dbg) return "";
-            const raw = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "");
-            return raw.replace(/^ANGLE \((.*)\)$/i, "$1").slice(0, 65);
-        } catch (_) { return ""; }
-    }
-
-    const uaRaw = navigator.userAgent || "";
-    const ua = uaRaw.toLowerCase();
-    const telaW = window.screen?.width || 0;
-    const telaH = window.screen?.height || 0;
-    const ehBot = Boolean(
-        navigator.webdriver ||
-        /headless|bot|crawler|spider|lighthouse|pagespeed|vercel|puppeteer|playwright|phantomjs/i.test(uaRaw) ||
-        (ua.includes("linux") && telaW === 800 && telaH === 600 && !navigator.maxTouchPoints)
-    );
-
-    if (!ignorarMonitor && !ehBot) {
-        let osInfo = "Desktop";
-        if (ua.includes("android")) osInfo = "Android";
-        else if (ua.includes("iphone")) osInfo = "iPhone (iOS)";
-        else if (ua.includes("ipad")) osInfo = "iPad (iOS)";
-        else if (ua.includes("windows nt 10") || ua.includes("windows nt 11")) osInfo = "Windows 10/11";
-        else if (ua.includes("windows")) osInfo = "Windows PC";
-        else if (ua.includes("mac")) osInfo = "MacBook";
-        else if (ua.includes("linux")) osInfo = "Linux";
-
-        let browserInfo = "Navegador";
-        if (ua.includes("edg/")) browserInfo = "Edge";
-        else if (ua.includes("opr/") || ua.includes("opera")) browserInfo = "Opera";
-        else if (ua.includes("samsungbrowser")) browserInfo = "Samsung Internet";
-        else if (ua.includes("chrome") && !ua.includes("edg")) browserInfo = "Chrome";
-        else if (ua.includes("safari") && !ua.includes("chrome")) browserInfo = "Safari";
-        else if (ua.includes("firefox")) browserInfo = "Firefox";
-
-        const isMobile = /iphone|ipad|ipod|android/i.test(ua);
-        const deviceIcon = isMobile ? '📱' : '💻';
-        let modeloDetalhado = `${osInfo} • ${browserInfo}`;
-        const telaInfo = `${telaW}x${telaH}`;
-        const orientacaoInfo = (window.innerHeight > window.innerWidth) ? "Retrato" : "Paisagem";
-        const ramGB = navigator.deviceMemory ? `${navigator.deviceMemory}GB RAM` : "";
-        const cpuNucleos = navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} núcleos` : "";
-        const gpuInfo = detectarGPU();
-        const idiomaInfo = navigator.language || "pt-BR";
-        let fusoInfo = "";
-        try { fusoInfo = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
-
-        const connObj = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        let conexaoInfo = "";
-        if (connObj) {
-            const tipoC = connObj.effectiveType ? connObj.effectiveType.toUpperCase() : "";
-            const velC = connObj.downlink ? `${connObj.downlink}Mbps` : "";
-            conexaoInfo = [tipoC, velC].filter(Boolean).join(" • ");
-        }
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const utmSource = urlParams.get('utm_source') || "";
-        const utmMedium = urlParams.get('utm_medium') || "";
-        const utmCampaign = urlParams.get('utm_campaign') || "";
-        const utmTerm = urlParams.get('utm_term') || "";
-        const gclid = urlParams.get('gclid') || "";
-        const fbclid = urlParams.get('fbclid') || "";
-        const refRaw = document.referrer || "";
-        const ref = refRaw.toLowerCase();
-        let origemTrafego = "Acesso Direto";
-        if (gclid || (utmSource.toLowerCase().includes('google') && (utmMedium.toLowerCase().includes('cpc') || utmSource.toLowerCase().includes('ads')))) {
-            origemTrafego = utmCampaign ? `Google Ads (${utmCampaign})` : "Google Ads";
-        } else if (fbclid || utmSource.toLowerCase().includes('facebook') || utmSource.toLowerCase().includes('ig')) {
-            origemTrafego = utmCampaign ? `Meta Ads (${utmCampaign})` : "Meta / Social";
-        } else if (utmSource) {
-            origemTrafego = utmCampaign ? `${utmSource} (${utmCampaign})` : utmSource;
-        } else if (ref.includes('google.')) {
-            origemTrafego = "Google Orgânico";
-        } else if (ref.includes('instagram.')) {
-            origemTrafego = "Instagram";
-        } else if (ref.includes('facebook.') || ref.includes('fb.')) {
-            origemTrafego = "Facebook";
-        } else if (ref.includes('whatsapp')) {
-            origemTrafego = "WhatsApp";
-        } else if (ref && !ref.includes(window.location.hostname)) {
-            try { origemTrafego = new URL(refRaw).hostname; } catch (_) {}
-        }
-
-        let visitaNumero = Number(localStorage.getItem('covisa_visitas_count') || '0');
-        if (!sessionStorage.getItem('covisa_visita_inc')) {
-            visitaNumero += 1;
-            localStorage.setItem('covisa_visitas_count', String(visitaNumero));
-            sessionStorage.setItem('covisa_visita_inc', '1');
-        }
-        if (!localStorage.getItem('covisa_primeira_visita')) {
-            localStorage.setItem('covisa_primeira_visita', new Date().toLocaleDateString('pt-BR'));
-        }
-        const primeiraVisitaEm = localStorage.getItem('covisa_primeira_visita') || "";
-        const isRecorrente = visitaNumero > 1 || Boolean(localStorage.getItem('ja_visitou'));
-        localStorage.setItem('ja_visitou', 'sim');
-        const tagRetorno = isRecorrente ? `🔄 Visita #${visitaNumero}` : "👤 1ª Visita";
-
-        const sessionId = sessionStorage.getItem('covisa_sid') || ("sessao_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now().toString(36));
-        sessionStorage.setItem('covisa_sid', sessionId);
-        const inicioSessao = Number(sessionStorage.getItem('covisa_sstart')) || Date.now();
-        sessionStorage.setItem('covisa_sstart', String(inicioSessao));
-
-        const locState = {
-            locFonte: "buscando",
-            gpsStatus: "pendente",
-            ipPublico: "",
-            localizacao: "Aguardando rede...",
-            regiao: "BR",
-            ruaGPS: "",
-            bairroGPS: "",
-            municipioGPS: "",
-            estadoGPS: "",
-            cepGPS: "",
-            operadora: "",
-            lat: null,
-            lng: null,
-            precisaoGPS: null,
-            modeloAparelho: "",
-            bateria: "",
-            scrollMax: 0,
-            cnpjDigitado: "",
-            empresaDigitada: "",
-            ramoEscolhido: "",
-            telefoneDigitado: "",
-            etapaAtual: "Entrou no portal",
-            ultimoErro: "",
-            totalErros: 0
-        };
-
-        try {
-            const saved = JSON.parse(sessionStorage.getItem('covisa_loc_cache') || 'null');
-            if (saved && saved.municipioGPS) {
-                Object.assign(locState, saved);
-            }
-        } catch (_) {}
-
-        function salvarCacheLoc() {
-            try { sessionStorage.setItem('covisa_loc_cache', JSON.stringify(locState)); } catch (_) {}
-        }
-
-        const dataIso = new Date().toISOString().split('T')[0];
-        const statsRef = doc(db, "estatisticas", dataIso);
-        const sessionRef = doc(db, "trafego_aovivo", sessionId);
-        let primeiroLogRef = null;
-
-        if (!sessionStorage.getItem('covisa_counted_' + dataIso)) {
-            sessionStorage.setItem('covisa_counted_' + dataIso, '1');
-            setDoc(statsRef, { total: increment(1) }, { merge: true }).catch(() => {});
-        }
-
-        function montarSnapshotDados() {
-            return {
-                sessionId,
-                dispositivo: deviceIcon,
-                modelo: locState.modeloAparelho ? `${locState.modeloAparelho} • ${browserInfo}` : modeloDetalhado,
-                modeloAparelho: locState.modeloAparelho,
-                gpu: gpuInfo,
-                ramGB,
-                cpuNucleos,
-                bateria: locState.bateria,
-                tela: telaInfo,
-                viewport: `${window.innerWidth || 0}x${window.innerHeight || 0}`,
-                orientacao: orientacaoInfo,
-                conexao: conexaoInfo,
-                idioma: idiomaInfo,
-                fusoHorario: fusoInfo,
-                scrollMax: locState.scrollMax,
-                origem: origemTrafego,
-                utmCampaign,
-                utmTerm,
-                referrerUrl: refRaw.slice(0, 140),
-                urlEntrada: window.location.href.slice(0, 180),
-                visitaNumero,
-                primeiraVisitaEm,
-                recorrente: isRecorrente,
-                tipoVisitante: tagRetorno,
-                ipPublico: locState.ipPublico,
-                gpsStatus: locState.gpsStatus,
-                locFonte: locState.locFonte,
-                localizacao: locState.localizacao,
-                ruaGPS: locState.ruaGPS,
-                bairroGPS: locState.bairroGPS,
-                municipioGPS: locState.municipioGPS,
-                estadoGPS: locState.estadoGPS,
-                cepGPS: locState.cepGPS,
-                operadora: locState.operadora,
-                lat: locState.lat,
-                lng: locState.lng,
-                precisaoGPS: locState.precisaoGPS,
-                cnpjDigitado: locState.cnpjDigitado,
-                empresaDigitada: locState.empresaDigitada,
-                ramoEscolhido: locState.ramoEscolhido,
-                telefoneDigitado: locState.telefoneDigitado,
-                etapaAtual: locState.etapaAtual,
-                ultimoErro: locState.ultimoErro,
-                totalErros: locState.totalErros,
-                regiao: locState.regiao
-            };
-        }
-
-        function avisarEstouOnline() {
-            setDoc(sessionRef, {
-                ...montarSnapshotDados(),
-                ultima_acao: Date.now(),
-                inicio_sessao: inicioSessao,
-                visivel: !document.hidden
-            }, { merge: true }).catch(() => {});
-        }
-
-        function sincronizarPrimeiroLog() {
-            if (primeiroLogRef) {
-                updateDoc(primeiroLogRef, montarSnapshotDados()).catch(() => {});
-            }
-        }
-
-        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-            navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']).then((hi) => {
-                if (hi.model) {
-                    locState.modeloAparelho = hi.model;
-                    salvarCacheLoc();
-                    avisarEstouOnline();
-                    sincronizarPrimeiroLog();
-                }
-            }).catch(() => {});
-        }
-
-        if (navigator.getBattery) {
-            navigator.getBattery().then((bat) => {
-                const atualizarBat = () => {
-                    const pct = Math.round((bat.level || 0) * 100);
-                    locState.bateria = `${pct}%${bat.charging ? ' ⚡' : ''}`;
-                    avisarEstouOnline();
-                    sincronizarPrimeiroLog();
-                };
-                atualizarBat();
-                bat.addEventListener('levelchange', atualizarBat);
-                bat.addEventListener('chargingchange', atualizarBat);
-            }).catch(() => {});
-        }
-
-        let scrollTimer = null;
-        window.addEventListener('scroll', () => {
-            const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-            const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / docH) * 100)));
-            if (pct > locState.scrollMax) {
-                locState.scrollMax = pct;
-                clearTimeout(scrollTimer);
-                scrollTimer = setTimeout(() => {
-                    avisarEstouOnline();
-                    sincronizarPrimeiroLog();
-                }, 1500);
-            }
-        }, { passive: true });
-
-        async function buscarLocalizacaoIP() {
-            if (locState.locFonte === 'gps' || (locState.locFonte === 'ip' && locState.ipPublico)) return;
-            const tentarFonte = async (url, parser) => {
-                const ctrl = new AbortController();
-                const t = setTimeout(() => ctrl.abort(), 3500);
-                try {
-                    const r = await fetch(url, { signal: ctrl.signal });
-                    clearTimeout(t);
-                    if (!r.ok) return false;
-                    const j = await r.json();
-                    return parser(j);
-                } catch (_) {
-                    clearTimeout(t);
-                    return false;
-                }
-            };
-
-            let ok = await tentarFonte('https://ipwho.is/', (data) => {
-                if (!data || !data.success || !data.city) return false;
-                locState.ipPublico = data.ip || locState.ipPublico;
-                locState.operadora = data.connection?.isp || data.connection?.org || locState.operadora;
-                if (locState.locFonte !== 'gps') {
-                    const uf = normalizarUF(data.region_code || data.region);
-                    locState.locFonte = locState.locFonte === 'cnpj' ? 'cnpj' : 'ip';
-                    if (locState.locFonte === 'ip') {
-                        locState.municipioGPS = data.city || "";
-                        locState.estadoGPS = uf;
-                        locState.cepGPS = data.postal || "";
-                        locState.localizacao = uf ? `${data.city} - ${uf}` : data.city;
-                    }
-                    locState.regiao = `BR-${uf || 'SP'}`;
-                    if (locState.lat === null && typeof data.latitude === 'number') {
-                        locState.lat = data.latitude;
-                        locState.lng = data.longitude;
-                    }
-                }
-                return true;
-            });
-
-            if (!ok) {
-                ok = await tentarFonte('https://ipapi.co/json/', (data2) => {
-                    if (!data2 || !data2.city) return false;
-                    locState.ipPublico = data2.ip || locState.ipPublico;
-                    locState.operadora = data2.org || locState.operadora;
-                    if (locState.locFonte !== 'gps') {
-                        const uf = normalizarUF(data2.region_code || data2.region);
-                        locState.locFonte = locState.locFonte === 'cnpj' ? 'cnpj' : 'ip';
-                        if (locState.locFonte === 'ip') {
-                            locState.municipioGPS = data2.city || "";
-                            locState.estadoGPS = uf;
-                            locState.cepGPS = data2.postal || "";
-                            locState.localizacao = uf ? `${data2.city} - ${uf}` : data2.city;
-                        }
-                        locState.regiao = `BR-${uf || 'SP'}`;
-                        if (locState.lat === null && typeof data2.latitude === 'number') {
-                            locState.lat = data2.latitude;
-                            locState.lng = data2.longitude;
-                        }
-                    }
-                    return true;
-                });
-            }
-
-            if (!ok && locState.locFonte === 'buscando') {
-                locState.localizacao = "IP Protegido";
-            }
-            salvarCacheLoc();
-            avisarEstouOnline();
-            sincronizarPrimeiroLog();
-        }
-
-        let gpsEmAndamento = false;
-        let gpsResolvido = false;
-
-        function solicitarGPSNativo() {
-            if (gpsResolvido || gpsEmAndamento) return;
-            if (!navigator.geolocation) {
-                locState.gpsStatus = 'indisponivel';
-                return;
-            }
-            gpsEmAndamento = true;
-
-            navigator.geolocation.getCurrentPosition(
-                async (pos) => {
-                    gpsEmAndamento = false;
-                    gpsResolvido = true;
-                    const lat = Number(pos.coords.latitude.toFixed(6));
-                    const lng = Number(pos.coords.longitude.toFixed(6));
-                    const precisao = Math.round(pos.coords.accuracy || 0);
-
-                    locState.locFonte = 'gps';
-                    locState.gpsStatus = 'permitido';
-                    locState.lat = lat;
-                    locState.lng = lng;
-                    locState.precisaoGPS = precisao;
-
-                    try {
-                        const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1&accept-language=pt-BR`);
-                        if (rev.ok) {
-                            const j = await rev.json();
-                            const a = j.address || {};
-                            const rua = a.road || a.pedestrian || a.residential || a.footway || "";
-                            const num = a.house_number || "";
-                            locState.ruaGPS = num ? `${rua}, ${num}` : rua;
-                            locState.bairroGPS = a.suburb || a.neighbourhood || a.city_district || a.quarter || "";
-                            locState.municipioGPS = a.city || a.town || a.municipality || a.village || locState.municipioGPS || "";
-                            const ufRaw = a['ISO3166-2-lvl4'] || a.state_code || a.state || locState.estadoGPS || "";
-                            locState.estadoGPS = normalizarUF(ufRaw);
-                            locState.cepGPS = a.postcode || locState.cepGPS || "";
-                            locState.localizacao = [locState.bairroGPS, locState.municipioGPS, locState.estadoGPS].filter(Boolean).join(', ');
-                        }
-                    } catch (_) {}
-
-                    salvarCacheLoc();
-                    avisarEstouOnline();
-                    sincronizarPrimeiroLog();
-                    registrarAcaoUsuario(
-                        `GPS Exato permitido (±${precisao}m): ${locState.ruaGPS ? locState.ruaGPS + ' - ' : ''}${locState.bairroGPS || locState.municipioGPS}`,
-                        'gps'
-                    );
-                },
-                (err) => {
-                    gpsEmAndamento = false;
-                    if (err && err.code === 1) {
-                        gpsResolvido = true;
-                        locState.gpsStatus = 'bloqueado';
-                        salvarCacheLoc();
-                        avisarEstouOnline();
-                        sincronizarPrimeiroLog();
-                    }
-                },
-                { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 }
-            );
-        }
-
-        setTimeout(() => solicitarGPSNativo(), 600);
-
-        function fallbackGpsToque() {
-            if (!gpsResolvido && locState.gpsStatus === 'pendente') {
-                solicitarGPSNativo();
-            }
-            document.removeEventListener('click', fallbackGpsToque, true);
-            document.removeEventListener('touchstart', fallbackGpsToque, true);
-        }
-        document.addEventListener('click', fallbackGpsToque, true);
-        document.addEventListener('touchstart', fallbackGpsToque, true);
-
-        window.atualizarLocalizacaoCNPJ = function(info) {
-            if (!info) return;
-            if (info.cnpj) locState.cnpjDigitado = info.cnpj;
-            if (info.nome) locState.empresaDigitada = info.nome;
-            const ufNorm = normalizarUF(info.uf);
-            if (locState.locFonte !== 'gps' && (info.municipio || info.bairro)) {
-                locState.locFonte = 'cnpj';
-                locState.ruaGPS = info.logradouro ? `${info.logradouro}${info.numero ? ', ' + info.numero : ''}` : "";
-                locState.bairroGPS = info.bairro || "";
-                locState.municipioGPS = info.municipio || "";
-                locState.estadoGPS = ufNorm;
-                locState.cepGPS = info.cep || "";
-                locState.localizacao = [locState.bairroGPS, locState.municipioGPS, ufNorm].filter(Boolean).join(', ');
-            }
-            salvarCacheLoc();
-            avisarEstouOnline();
-            sincronizarPrimeiroLog();
-            window.registrarEtapaFunil('cnpj', `CNPJ identificado: ${info.nome || info.cnpj}`);
-        };
-
-        window.atualizarDadosNegocioMonitor = function(campos) {
-            if (!campos) return;
-            if (campos.ramoEscolhido) locState.ramoEscolhido = campos.ramoEscolhido;
-            if (campos.telefoneDigitado) locState.telefoneDigitado = campos.telefoneDigitado;
-            salvarCacheLoc();
-            avisarEstouOnline();
-            sincronizarPrimeiroLog();
-        };
-
-        const etapasRegistradas = new Set();
-        const etapaNomes = {
-            consulta: "Consultou / Iniciou processo",
-            cnpj: "Informou CPF/CNPJ",
-            anexo: "Anexou documento",
-            enviou: "Enviou formulário",
-            pix: "Gerou código PIX",
-            pagou: "Pagamento confirmado"
-        };
-        window.registrarEtapaFunil = function(etapa, detalhe) {
-            if (etapaNomes[etapa]) {
-                locState.etapaAtual = etapaNomes[etapa];
-                avisarEstouOnline();
-                sincronizarPrimeiroLog();
-            }
-            if (etapa && !etapasRegistradas.has(etapa)) {
-                etapasRegistradas.add(etapa);
-                const campoFunil = `funil_${etapa}`;
-                setDoc(statsRef, { [campoFunil]: increment(1) }, { merge: true }).catch(() => {});
-            }
-            if (detalhe) {
-                registrarAcaoUsuario(detalhe, etapa === 'pix' || etapa === 'pagou' ? 'pix' : 'funil');
-            }
-        };
-
-        let ultimaAcaoTexto = "";
-        let ultimaAcaoHora = 0;
-        let rageTarget = null;
-        let rageCount = 0;
-        let rageTimer = null;
-
-        async function registrarAcaoUsuario(acaoStr, tipoEvento = "acao") {
-            const agora = Date.now();
-            if (tipoEvento === "clique" && acaoStr === ultimaAcaoTexto && (agora - ultimaAcaoHora) < 3000) {
-                return null;
-            }
-            ultimaAcaoTexto = acaoStr;
-            ultimaAcaoHora = agora;
-            if (tipoEvento === "erro") {
-                locState.ultimoErro = acaoStr;
-                locState.totalErros = (locState.totalErros || 0) + 1;
-                avisarEstouOnline();
-            }
-
-            try {
-                const docRef = await addDoc(collection(db, "logs_visitantes"), {
-                    ...montarSnapshotDados(),
-                    acao: acaoStr,
-                    tipoEvento,
-                    dataHora: agora
-                });
-                return docRef;
-            } catch (_) { return null; }
-        }
-
-        window.registrarEventoMonitor = registrarAcaoUsuario;
-
-        (async () => {
-            await Promise.race([
-                buscarLocalizacaoIP(),
-                new Promise((res) => setTimeout(res, 2200))
-            ]);
-            avisarEstouOnline();
-            primeiroLogRef = await registrarAcaoUsuario(`Acessou o portal (${origemTrafego})`, 'entrada');
-        })();
-
-        setInterval(avisarEstouOnline, 10000);
-        document.addEventListener('visibilitychange', () => avisarEstouOnline());
-        window.addEventListener('beforeunload', () => { deleteDoc(sessionRef).catch(() => {}); });
-
-        document.addEventListener('click', (e) => {
-            let target = e.target.closest('button, a, .doc-item, .form-tab');
-            if (!target) return;
-            let label = (target.innerText || target.title || target.id || 'botão').trim().replace(/(\r\n|\n|\r|\s)+/gm, " ").substring(0, 45);
-
-            if (rageTarget === target) {
-                rageCount++;
-            } else {
-                rageTarget = target;
-                rageCount = 1;
-            }
-            clearTimeout(rageTimer);
-            rageTimer = setTimeout(() => { rageCount = 0; rageTarget = null; }, 2000);
-
-            if (rageCount === 4) {
-                registrarAcaoUsuario(`ALERTA Rage Click (travamento?): clicou 4x em [${label}]`, 'erro');
-                return;
-            }
-
-            if (target.id === 'tab-envio' || target.id === 'tab-pagamento' || target.id === 'tab-multas' || target.id === 'main-search-btn') {
-                window.registrarEtapaFunil('consulta');
-            }
-            if (target.href && target.href.includes('whatsapp.com')) {
-                registrarAcaoUsuario(`Clicou no WhatsApp / Suporte`, 'pix');
-                return;
-            }
-            registrarAcaoUsuario(`Tocou em: [${label}]`, 'clique');
-        });
-
-        document.addEventListener('change', (e) => {
-            if (!e.target) return;
-            if (e.target.id === 'tipo_estab' && e.target.value) {
-                window.atualizarDadosNegocioMonitor({ ramoEscolhido: e.target.value });
-                registrarAcaoUsuario(`Selecionou ramo: [${e.target.value}]`, 'campo');
-                return;
-            }
-            if (e.target.type === 'file' && e.target.files && e.target.files.length > 0) {
-                window.registrarEtapaFunil('anexo', `Anexou ${e.target.files.length} arquivo(s) (${e.target.files[0].name.substring(0, 30)})`);
-            }
-        });
-
-        document.addEventListener('focusout', (e) => {
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') {
-                let label = e.target.placeholder || e.target.id || 'campo';
-                let val = (e.target.value || '').trim();
-                if (val.length > 0) {
-                    if (e.target.id === 'whatsapp_estabelecimento') {
-                        window.atualizarDadosNegocioMonitor({ telefoneDigitado: val });
-                    }
-                    if (e.target.id === 'cnpj_empresa' || e.target.id === 'main-search-input' || e.target.id === 'consulta_cnpj' || e.target.id === 'consulta_cnpj_multa') {
-                        const digits = val.replace(/\D/g, '');
-                        if (digits.length === 11 || digits.length === 14) {
-                            locState.cnpjDigitado = val;
-                            avisarEstouOnline();
-                            sincronizarPrimeiroLog();
-                            window.registrarEtapaFunil('cnpj', `Informou CPF/CNPJ: ${val}`);
-                            return;
-                        }
-                    }
-                    const previewVal = (e.target.type === 'password') ? '***' : val.substring(0, 38);
-                    registrarAcaoUsuario(`Preencheu [${label.substring(0, 28)}]: "${previewVal}"`, 'campo');
-                }
-            }
-        });
-
-        window.addEventListener('error', (ev) => {
-            const msg = (ev.message || 'Erro de script').substring(0, 120);
-            registrarAcaoUsuario(`ERRO na tela do visitante: ${msg}`, 'erro');
-        });
-        window.addEventListener('unhandledrejection', (ev) => {
-            const msg = String(ev.reason?.message || ev.reason || 'Promise rejeitada').substring(0, 140);
-            registrarAcaoUsuario(`ERRO assíncrono: ${msg}`, 'erro');
-        });
-
-        if (!window._covisaAlertHooked) {
-            window._covisaAlertHooked = true;
-            const alertOriginal = window.alert.bind(window);
-            window.alert = function(msg) {
-                try {
-                    const txt = String(msg || '').replace(/\s+/g, ' ').trim().substring(0, 180);
-                    if (txt) {
-                        const ehErro = /erro|falha|inválid|indisponível|não foi possível|não encontrado|robô|recaptcha|selecione|anex/i.test(txt);
-                        registrarAcaoUsuario(
-                            `${ehErro ? 'ERRO/AVISO (Pop-up):' : 'AVISO (Pop-up):'} ${txt}`,
-                            ehErro ? 'erro' : 'acao'
-                        );
-                    }
-                } catch (_) {}
-                return alertOriginal(msg);
-            };
-        }
-
-        document.addEventListener('invalid', (ev) => {
-            const el = ev.target;
-            if (!el) return;
-            const nomeCampo = (el.placeholder || el.id || el.name || 'campo obrigatório').substring(0, 40);
-            const motivo = (el.validationMessage || 'Campo inválido/vazio').substring(0, 80);
-            registrarAcaoUsuario(`TRAVOU NO CAMPO [${nomeCampo}]: ${motivo}`, 'erro');
-        }, true);
-
-        if (!window._covisaFetchHooked && typeof window.fetch === 'function') {
-            window._covisaFetchHooked = true;
-            const fetchOriginal = window.fetch.bind(window);
-            window.fetch = async function(input, init) {
-                const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-                const monitorarUrl = /\/api\/|brasilapi|cnpj\.ws|viacep|\.pdf|generativelanguage/i.test(urlStr);
-                try {
-                    const res = await fetchOriginal(input, init);
-                    if (monitorarUrl && !res.ok) {
-                        const urlCurta = urlStr.replace(/^https?:\/\//, '').split('?')[0].substring(0, 70);
-                        registrarAcaoUsuario(`ERRO API (HTTP ${res.status}): ${urlCurta}`, 'erro');
-                    }
-                    return res;
-                } catch (err) {
-                    if (monitorarUrl) {
-                        const urlCurta = urlStr.replace(/^https?:\/\//, '').split('?')[0].substring(0, 70);
-                        registrarAcaoUsuario(`ERRO DE CONEXÃO NA API: ${urlCurta} (${String(err?.message || err).substring(0, 50)})`, 'erro');
-                    }
-                    throw err;
-                }
-            };
-        }
-
-        if (!window._covisaConsoleHooked) {
-            window._covisaConsoleHooked = true;
-            const consoleErrOrig = console.error.bind(console);
-            console.error = function(...args) {
-                try {
-                    const txt = args.map(a => (a && a.message) ? a.message : String(a)).join(' ').replace(/\s+/g, ' ').trim();
-                    if (txt && !/clarity|ipwho|ipapi|nominatim|rrweb/i.test(txt)) {
-                        registrarAcaoUsuario(`ERRO CONSOLE: ${txt.substring(0, 140)}`, 'erro');
-                    }
-                } catch (_) {}
-                return consoleErrOrig(...args);
-            };
-        }
-
-        function sincronizarClaritySessao() {
-            try {
-                if (typeof window.clarity === 'function') {
-                    window.clarity("identify", sessionId, sessionId, undefined, sessionId);
-                    window.clarity("set", "sessionId", sessionId);
-                    if (locState.municipioGPS) window.clarity("set", "cidade", locState.municipioGPS);
-                    if (locState.cnpjDigitado) window.clarity("set", "cnpj", locState.cnpjDigitado);
-                    if (origemTrafego) window.clarity("set", "origem", origemTrafego);
-                }
-            } catch (_) {}
-        }
-        sincronizarClaritySessao();
-        setTimeout(sincronizarClaritySessao, 2500);
-        setInterval(sincronizarClaritySessao, 15000);
-
-        window.addEventListener('resize', () => {
-            avisarEstouOnline();
-        });
-
-        let rrwebCarregandoPromise = null;
-        function carregarBibliotecaRRWeb() {
-            if (window.rrweb && typeof window.rrweb.record === 'function') {
-                return Promise.resolve(window.rrweb);
-            }
-            if (rrwebCarregandoPromise) return rrwebCarregandoPromise;
-
-            const urls = [
-                "https://cdn.jsdelivr.net/npm/rrweb@1.1.3/dist/rrweb.min.js",
-                "https://unpkg.com/rrweb@1.1.3/dist/rrweb.min.js"
-            ];
-
-            rrwebCarregandoPromise = new Promise((resolve, reject) => {
-                let idx = 0;
-                function tentar() {
-                    if (idx >= urls.length) {
-                        rrwebCarregandoPromise = null;
-                        return reject(new Error("Falha ao carregar rrweb"));
-                    }
-                    const s = document.createElement('script');
-                    s.src = urls[idx++];
-                    s.async = true;
-                    s.onload = () => {
-                        if (window.rrweb && typeof window.rrweb.record === 'function') {
-                            resolve(window.rrweb);
-                        } else {
-                            tentar();
-                        }
-                    };
-                    s.onerror = () => tentar();
-                    document.head.appendChild(s);
-                }
-                tentar();
-            });
-            return rrwebCarregandoPromise;
-        }
-
-        let liveStopFn = null;
-        let liveStreamIdAtual = null;
-        let liveLastHeartbeat = 0;
-        let liveQueue = [];
-        let liveSeq = 0;
-        let liveFlushTimeout = null;
-        let liveWatchdogTimer = null;
-        let liveFlushing = false;
-
-        function pararTransmissaoTelaAoVivo() {
-            if (liveStopFn) {
-                try { liveStopFn(); } catch (_) {}
-                liveStopFn = null;
-            }
-            clearTimeout(liveFlushTimeout);
-            clearInterval(liveWatchdogTimer);
-            liveFlushTimeout = null;
-            liveWatchdogTimer = null;
-            liveQueue = [];
-            liveStreamIdAtual = null;
-        }
-
-        function agendarEnvioRapido(atrasoMs = 110) {
-            if (!liveStreamIdAtual || liveFlushing) return;
-            if (atrasoMs === 0) {
-                clearTimeout(liveFlushTimeout);
-                liveFlushTimeout = null;
-                enviarLoteTelaAoVivo();
-                return;
-            }
-            if (liveFlushTimeout) return;
-            liveFlushTimeout = setTimeout(() => {
-                liveFlushTimeout = null;
-                enviarLoteTelaAoVivo();
-            }, atrasoMs);
-        }
-
-        async function enviarLoteTelaAoVivo() {
-            if (liveFlushing || !liveStreamIdAtual || liveQueue.length === 0) return;
-            liveFlushing = true;
-            const streamIdAtivo = liveStreamIdAtual;
-            const eventosParaEnviar = liveQueue.splice(0, liveQueue.length);
-
-            try {
-                const serialized = JSON.stringify(eventosParaEnviar);
-                const MAX_PART = 520000;
-                const streamCol = collection(db, "trafego_aovivo", sessionId, "screen_stream");
-                const nowTs = Date.now();
-                const vw = window.innerWidth || 0;
-                const vh = window.innerHeight || 0;
-                const sx = Math.round(window.scrollX || 0);
-                const sy = Math.round(window.scrollY || 0);
-
-                if (serialized.length <= MAX_PART) {
-                    const seqNum = ++liveSeq;
-                    await addDoc(streamCol, {
-                        streamId: streamIdAtivo,
-                        seq: seqNum,
-                        chunkKey: `${streamIdAtivo}_${seqNum}`,
-                        partIndex: 0,
-                        totalParts: 1,
-                        payload: serialized,
-                        vw, vh, sx, sy,
-                        ts: nowTs
-                    });
-                } else {
-                    const seqNum = ++liveSeq;
-                    const totalParts = Math.ceil(serialized.length / MAX_PART);
-                    const chunkKey = `${streamIdAtivo}_${seqNum}`;
-                    for (let p = 0; p < totalParts; p++) {
-                        const sliceStr = serialized.slice(p * MAX_PART, (p + 1) * MAX_PART);
-                        await addDoc(streamCol, {
-                            streamId: streamIdAtivo,
-                            seq: seqNum,
-                            chunkKey,
-                            partIndex: p,
-                            totalParts,
-                            payload: sliceStr,
-                            vw, vh, sx, sy,
-                            ts: nowTs
-                        });
-                    }
-                }
-            } catch (_) {
-            } finally {
-                liveFlushing = false;
-                if (liveStreamIdAtual && liveQueue.length > 0) {
-                    agendarEnvioRapido(55);
-                }
-            }
-        }
-
-        async function iniciarTransmissaoTelaAoVivo(streamId) {
-            pararTransmissaoTelaAoVivo();
-            liveStreamIdAtual = streamId;
-            liveSeq = 0;
-            liveQueue = [];
-
-            try {
-                const rr = await carregarBibliotecaRRWeb();
-                if (liveStreamIdAtual !== streamId) return;
-
-                liveStopFn = rr.record({
-                    emit(event) {
-                        if (liveStreamIdAtual !== streamId) return;
-                        liveQueue.push(event);
-
-                        if (event.type === 2) {
-                            agendarEnvioRapido(0);
-                        } else if (event.type === 3 && event.data && (event.data.source === 2 || event.data.source === 5)) {
-                            agendarEnvioRapido(60);
-                        } else {
-                            agendarEnvioRapido(110);
-                        }
-                    },
-                    maskAllInputs: false,
-                    maskInputOptions: { password: true },
-                    blockSelector: '[vw], .g-recaptcha',
-                    inlineImages: false,
-                    collectFonts: false,
-                    slimDOMOptions: {
-                        script: true,
-                        comment: true,
-                        headFavicon: true,
-                        headWhitespace: true,
-                        headMetaDescKeywords: true,
-                        headMetaSocial: true,
-                        headMetaRobots: true,
-                        headMetaHttpEquiv: true,
-                        headMetaAuthorship: true,
-                        headMetaVerification: true
-                    },
-                    sampling: {
-                        mousemove: 45,
-                        mouseInteraction: true,
-                        scroll: 60,
-                        input: 'last'
-                    }
-                });
-
-                liveWatchdogTimer = setInterval(() => {
-                    if (Date.now() - liveLastHeartbeat > 38000) {
-                        pararTransmissaoTelaAoVivo();
-                    }
-                }, 5000);
-            } catch (_) {
-                pararTransmissaoTelaAoVivo();
-            }
-        }
-
-        onSnapshot(sessionRef, (docSnap) => {
-            if (!docSnap.exists()) return;
-            const d = docSnap.data() || {};
-            const reqAt = Number(d.watchRequestedAt || 0);
-            const ativo = d.watchAdminActive === true && (Date.now() - reqAt) < 38000;
-            const reqStreamId = d.watchStreamId || "";
-
-            if (ativo && reqStreamId) {
-                liveLastHeartbeat = Date.now();
-                if (liveStreamIdAtual !== reqStreamId) {
-                    iniciarTransmissaoTelaAoVivo(reqStreamId);
-                }
-            } else if (liveStreamIdAtual) {
-                pararTransmissaoTelaAoVivo();
-            }
-        });
-
-        window.addEventListener('beforeunload', () => {
-            pararTransmissaoTelaAoVivo();
-        });
-    }
-  </script>
 </body>
 </html>
