@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>COVISA ULTIMATE V6 - Centro de Comando IA</title>
   
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -1562,121 +1562,175 @@
   </style>
 
   <style id="nasa-command-theme">
-    /* =====================================================================
-       COVISA MISSION CONTROL — TEMA NASA PREMIUM (TODAS AS FUNÇÕES INTACTAS)
-       ===================================================================== */
+    /* =========================================================================
+       COVISA MISSION CONTROL — NASA ULTIMATE HUD 2.0 (ÚLTIMA TECNOLOGIA)
+       ========================================================================= */
     :root {
-      --bg-body: #030712;
-      --bg-sidebar: #050a15;
-      --bg-card: #0b1222;
-      --bg-card-hover: #131e36;
-      --border: rgba(148, 163, 184, 0.14);
-      --border-light: rgba(56, 189, 248, 0.28);
-      --nasa-cyan: #38bdf8;
+      --bg-body: #020612;
+      --bg-sidebar: #030816;
+      --bg-card: rgba(9, 17, 34, 0.82);
+      --bg-card-hover: rgba(16, 29, 56, 0.92);
+      --border: rgba(56, 189, 248, 0.16);
+      --border-light: rgba(56, 189, 248, 0.36);
+      --nasa-cyan: #00e5ff;
+      --nasa-sky: #38bdf8;
       --nasa-blue: #3b82f6;
       --nasa-violet: #a855f7;
-      --nasa-emerald: #10b981;
-      --nasa-amber: #f59e0b;
-      --nasa-red: #ef4444;
+      --nasa-emerald: #00f5a0;
+      --nasa-amber: #fbbf24;
+      --nasa-red: #ff3b5c;
+      --font-hud: 'Orbitron', 'Space Grotesk', sans-serif;
+      --font-display: 'Space Grotesk', 'Inter', sans-serif;
     }
 
     body {
-      background-color: #030712 !important;
+      background-color: #020612 !important;
       background-image:
-        radial-gradient(ellipse 80% 50% at 20% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
-        radial-gradient(ellipse 60% 45% at 85% 0%, rgba(168, 85, 247, 0.07), transparent 55%),
-        linear-gradient(rgba(148, 163, 184, 0.028) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.028) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+        radial-gradient(ellipse 75% 45% at 15% -5%, rgba(0, 229, 255, 0.11), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 88% 0%, rgba(168, 85, 247, 0.10), transparent 58%),
+        radial-gradient(ellipse 50% 35% at 50% 105%, rgba(59, 130, 246, 0.08), transparent 60%),
+        linear-gradient(rgba(56, 189, 248, 0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.032) 1px, transparent 1px) !important;
+      background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px !important;
+      background-attachment: fixed;
     }
 
-    /* SIDEBAR MISSION RAIL (COMPACTA — NÃO CORTA NENHUM ITEM NO RODAPÉ) */
+    /* Linha de energia HUD animada no topo da aplicação */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, #00e5ff 25%, #a855f7 50%, #00f5a0 75%, transparent 100%);
+      z-index: 99999;
+      pointer-events: none;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.75);
+    }
+
+    /* SCROLLBARS HOLOGRÁFICAS */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(2, 6, 18, 0.6); }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.45), rgba(168, 85, 247, 0.45));
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #00e5ff, #a855f7); }
+
+    /* =====================================================================
+       SIDEBAR AEROSPACE RAIL
+       ===================================================================== */
     .sidebar {
-      width: 282px !important;
-      background: linear-gradient(180deg, #040814 0%, #070d1d 100%) !important;
-      border-right: 1px solid rgba(56, 189, 248, 0.14) !important;
-      box-shadow: 4px 0 30px rgba(0, 0, 0, 0.55);
+      width: 284px !important;
+      background: linear-gradient(180deg, rgba(3, 8, 22, 0.96) 0%, rgba(5, 11, 26, 0.98) 100%) !important;
+      backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(0, 229, 255, 0.16) !important;
+      box-shadow: 6px 0 36px rgba(0, 0, 0, 0.7), inset -1px 0 0 rgba(0, 229, 255, 0.08);
     }
     .sidebar-header {
-      padding: 16px 18px !important;
-      gap: 12px !important;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(168, 85, 247, 0.05));
-      border-bottom: 1px solid rgba(56, 189, 248, 0.14) !important;
+      padding: 18px 18px !important;
+      gap: 13px !important;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.10), rgba(168, 85, 247, 0.06) 60%, transparent);
+      border-bottom: 1px solid rgba(0, 229, 255, 0.18) !important;
+      position: relative;
+    }
+    .sidebar-header::after {
+      content: '';
+      position: absolute; bottom: -1px; left: 18px; right: 18px; height: 1px;
+      background: linear-gradient(90deg, #00e5ff, transparent);
     }
     .sidebar-header i.logo-icon {
-      font-size: 1.95rem !important;
-      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+      font-size: 2rem !important;
+      filter: drop-shadow(0 0 14px rgba(0, 229, 255, 0.65));
     }
-    .sidebar-header h2 { font-size: 1.18rem !important; letter-spacing: 0.6px; }
-    .sidebar-header h2 span { font-size: 0.66rem !important; letter-spacing: 2.2px !important; color: #38bdf8 !important; }
+    .sidebar-header h2 {
+      font-family: var(--font-hud) !important;
+      font-size: 1.12rem !important;
+      letter-spacing: 1.4px;
+      color: #ffffff;
+    }
+    .sidebar-header h2 span {
+      font-family: var(--font-code) !important;
+      font-size: 0.63rem !important;
+      letter-spacing: 2.6px !important;
+      color: #00e5ff !important;
+      text-shadow: 0 0 10px rgba(0, 229, 255, 0.55);
+    }
     .nav-menu { padding: 8px 10px 14px !important; gap: 3px !important; }
     .nav-group-label {
-      font-size: 0.63rem !important;
-      letter-spacing: 1.5px !important;
+      font-family: var(--font-code) !important;
+      font-size: 0.62rem !important;
+      letter-spacing: 1.8px !important;
       color: #64748b !important;
-      padding: 9px 10px 3px !important;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      padding: 10px 10px 4px !important;
+      display: flex; align-items: center; gap: 7px;
     }
     .nav-group-label::before {
-      content: '';
-      width: 5px; height: 5px; border-radius: 50%;
-      background: #38bdf8; box-shadow: 0 0 8px #38bdf8; flex-shrink: 0;
+      content: ''; width: 5px; height: 5px; border-radius: 50%;
+      background: #00e5ff; box-shadow: 0 0 10px #00e5ff; flex-shrink: 0;
+    }
+    .nav-group-label::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), transparent);
     }
     .nav-item {
-      padding: 8px 10px !important;
-      border-radius: 10px !important;
+      padding: 8px 11px !important;
+      border-radius: 11px !important;
       gap: 10px !important;
       border: 1px solid transparent !important;
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
       position: relative;
     }
     .nav-item i:first-child { font-size: 1.02rem !important; width: 20px !important; flex-shrink: 0; }
-    .nav-item-title { font-size: 0.84rem !important; font-weight: 800 !important; }
+    .nav-item-title { font-family: var(--font-display); font-size: 0.85rem !important; font-weight: 700 !important; letter-spacing: 0.1px; }
     .nav-item-sub { font-size: 0.67rem !important; color: #7c8ea8 !important; }
     .nav-item:hover {
-      background: rgba(56, 189, 248, 0.08) !important;
-      border-color: rgba(56, 189, 248, 0.24) !important;
+      background: rgba(0, 229, 255, 0.07) !important;
+      border-color: rgba(0, 229, 255, 0.25) !important;
+      transform: translateX(3px);
     }
     .nav-item.active {
-      background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(168, 85, 247, 0.10)) !important;
-      border-color: rgba(56, 189, 248, 0.44) !important;
-      box-shadow: inset 3px 0 0 #38bdf8, 0 4px 18px rgba(14, 165, 233, 0.14) !important;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.18), rgba(168, 85, 247, 0.12) 75%, transparent) !important;
+      border-color: rgba(0, 229, 255, 0.48) !important;
+      box-shadow: inset 3px 0 0 #00e5ff, 0 0 22px rgba(0, 229, 255, 0.14) !important;
     }
     .sidebar-footer {
-      padding: 10px 14px !important;
-      font-size: 0.74rem;
-      background: rgba(2, 6, 15, 0.82) !important;
-      border-top: 1px solid rgba(56, 189, 248, 0.12) !important;
+      padding: 11px 14px !important;
+      font-size: 0.72rem;
+      font-family: var(--font-code);
+      background: rgba(2, 6, 16, 0.9) !important;
+      border-top: 1px solid rgba(0, 229, 255, 0.15) !important;
     }
 
-    /* TOPBAR COMMAND DECK */
+    /* =====================================================================
+       TOPBAR COMMAND DECK
+       ===================================================================== */
     header.topbar {
-      background: rgba(7, 13, 27, 0.88) !important;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background: rgba(4, 10, 24, 0.82) !important;
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
       padding: 11px 26px !important;
-      border-bottom: 1px solid rgba(56, 189, 248, 0.16) !important;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.18) !important;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
       gap: 14px;
     }
     .search-bar {
       width: 420px !important;
       max-width: 42vw;
       padding: 9px 16px !important;
-      background: rgba(3, 7, 18, 0.85) !important;
-      border: 1px solid rgba(56, 189, 248, 0.22) !important;
+      background: rgba(2, 6, 18, 0.88) !important;
+      border: 1px solid rgba(0, 229, 255, 0.24) !important;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
     }
     .search-bar:focus-within {
-      border-color: #38bdf8 !important;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14) !important;
+      border-color: #00e5ff !important;
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.14), 0 0 20px rgba(0, 229, 255, 0.16) !important;
     }
     .search-kbd {
       font-family: var(--font-code);
-      font-size: 0.67rem;
-      color: #64748b;
-      background: rgba(148, 163, 184, 0.1);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 0.66rem;
+      color: #7dd3fc;
+      background: rgba(0, 229, 255, 0.08);
+      border: 1px solid rgba(0, 229, 255, 0.25);
       padding: 2px 7px;
       border-radius: 6px;
       white-space: nowrap;
@@ -1685,98 +1739,357 @@
     .nasa-telemetry-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .nasa-pill {
       display: inline-flex; align-items: center; gap: 7px;
-      background: rgba(11, 18, 34, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.26);
-      color: #bae6fd;
-      padding: 6px 12px; border-radius: 999px;
-      font-size: 0.74rem; font-weight: 800; font-family: var(--font-code); white-space: nowrap;
+      background: rgba(6, 14, 30, 0.92);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      color: #e0f2fe;
+      padding: 6px 13px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 800; font-family: var(--font-code);
+      letter-spacing: 0.5px; white-space: nowrap;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.08);
     }
-    .nasa-pill.pill-live { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; background: rgba(16, 185, 129, 0.1); }
+    .nasa-pill.pill-live {
+      border-color: rgba(0, 245, 160, 0.5);
+      color: #6ee7b7;
+      background: rgba(0, 245, 160, 0.08);
+      box-shadow: 0 0 16px rgba(0, 245, 160, 0.14);
+    }
     .btn-icon {
       width: 39px; height: 39px; border-radius: 10px;
       display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer; font-size: 1rem; transition: all 0.2s ease;
     }
-    .btn-icon:hover { background: rgba(239, 68, 68, 0.2) !important; transform: translateY(-1px); box-shadow: 0 0 16px rgba(239, 68, 68, 0.35); }
-    .avatar { width: 39px !important; height: 39px !important; font-size: 1rem !important; }
+    .btn-icon:hover { background: rgba(255, 59, 92, 0.22) !important; transform: translateY(-1px); box-shadow: 0 0 18px rgba(255, 59, 92, 0.45); }
+    .avatar { width: 39px !important; height: 39px !important; font-size: 1rem !important; box-shadow: 0 0 18px rgba(168, 85, 247, 0.45) !important; }
 
-    /* VIEW CONTAINER & HEADERS (CORRIGE CORTE LATERAL E COLISÃO DE BOTÕES) */
-    .view-container { padding: 22px 28px 40px !important; background: transparent !important; }
+    /* =====================================================================
+       VIEW CONTAINER, PAGE TITLES & KPI TELEMETRY CARDS
+       ===================================================================== */
+    .view-container { padding: 22px 28px 44px !important; background: transparent !important; }
     .page-title {
       flex-wrap: wrap; gap: 12px; align-items: center !important;
-      margin-bottom: 16px !important; padding-bottom: 13px;
-      border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+      margin-bottom: 18px !important; padding-bottom: 14px;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.14);
     }
     .page-title > div:first-child { flex: 1; min-width: 280px; }
     .page-title h1 {
-      font-size: 1.55rem !important; line-height: 1.24 !important; letter-spacing: -0.4px !important;
-      display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+      font-family: var(--font-display) !important;
+      font-size: 1.58rem !important; line-height: 1.24 !important; letter-spacing: -0.3px !important;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.2);
     }
     .page-title p { font-size: 0.88rem !important; margin-top: 5px !important; line-height: 1.45; color: #94a3b8 !important; }
 
-    /* ELEVATED NASA CARDS */
-    .stats-grid { gap: 15px !important; margin-bottom: 20px !important; }
+    .stats-grid { gap: 16px !important; margin-bottom: 22px !important; }
     .stat-card {
-      background: linear-gradient(155deg, rgba(15, 23, 42, 0.92), rgba(7, 13, 27, 0.96)) !important;
-      border: 1px solid rgba(148, 163, 184, 0.16) !important;
-      padding: 18px 20px !important; border-radius: 16px !important;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+      background: linear-gradient(155deg, rgba(11, 21, 44, 0.88), rgba(4, 9, 22, 0.95)) !important;
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 229, 255, 0.18) !important;
+      padding: 20px 22px !important; border-radius: 16px !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     }
-    .stat-card:hover { border-color: rgba(56, 189, 248, 0.38) !important; box-shadow: 0 12px 32px rgba(14, 165, 233, 0.14) !important; }
-    .stat-icon { width: 50px !important; height: 50px !important; font-size: 1.45rem !important; }
-    .stat-info p { font-size: 1.95rem !important; }
+    .stat-card::after {
+      content: '';
+      position: absolute; top: 0; right: 0; width: 46px; height: 46px;
+      background: radial-gradient(circle at top right, rgba(0, 229, 255, 0.16), transparent 70%);
+      pointer-events: none;
+    }
+    .stat-card:hover {
+      border-color: rgba(0, 229, 255, 0.5) !important;
+      box-shadow: 0 14px 36px rgba(0, 229, 255, 0.16) !important;
+      transform: translateY(-4px) !important;
+    }
+    .stat-icon { width: 52px !important; height: 52px !important; font-size: 1.45rem !important; border-radius: 13px !important; }
+    .stat-info h3 { font-family: var(--font-code) !important; font-size: 0.72rem !important; letter-spacing: 1.1px !important; }
+    .stat-info p { font-family: var(--font-hud) !important; font-size: 1.9rem !important; letter-spacing: 0.5px !important; text-shadow: 0 0 16px rgba(255, 255, 255, 0.15); }
 
-    .data-section, .docgen-form-panel, .docgen-preview-panel, .spy-panel-box, .spy-funnel-card, .wa-control-box, .wa-toolbar {
-      background: linear-gradient(160deg, rgba(13, 21, 39, 0.95), rgba(7, 12, 24, 0.98)) !important;
-      border: 1px solid rgba(56, 189, 248, 0.16) !important;
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+    /* PAINÉIS HOLOGRÁFICOS COM CANTOS HUD */
+    .data-section, .docgen-form-panel, .docgen-preview-panel, .spy-panel-box, .spy-funnel-card, .wa-control-box, .wa-toolbar, .radar-container {
+      background: linear-gradient(165deg, rgba(10, 19, 38, 0.90), rgba(4, 9, 20, 0.96)) !important;
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(0, 229, 255, 0.22) !important;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.58),
+        0 0 0 1px rgba(0, 229, 255, 0.06),
+        inset 0 1px 0 rgba(0, 229, 255, 0.14) !important;
+      position: relative;
     }
-    .data-header { padding: 16px 24px !important; background: rgba(4, 9, 20, 0.85) !important; }
-    .docgen-box { background: rgba(6, 12, 26, 0.92) !important; border: 1px solid rgba(56, 189, 248, 0.15) !important; }
+    .data-section::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, #00e5ff, #3b82f6 40%, #a855f7 75%, transparent);
+      z-index: 5; pointer-events: none;
+    }
+    .data-header {
+      padding: 18px 26px !important;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.06), rgba(4, 9, 22, 0.92) 55%) !important;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.16) !important;
+    }
+    .data-header h2 {
+      font-family: var(--font-display) !important;
+      font-size: 1.25rem !important;
+      letter-spacing: 0.2px;
+    }
+    .docgen-box {
+      background: rgba(5, 11, 25, 0.88) !important;
+      border: 1px solid rgba(56, 189, 248, 0.18) !important;
+    }
+
+    /* =====================================================================
+       BANCO DE DADOS (MALHA FINA) — VISUAL NASA MISSION CONTROL
+       ===================================================================== */
+    .malha-kpi-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px !important;
+      padding: 18px 24px !important;
+      background: linear-gradient(180deg, rgba(2, 7, 18, 0.92), rgba(5, 11, 24, 0.72)) !important;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.14) !important;
+    }
+    .malha-kpi-item {
+      background: linear-gradient(155deg, rgba(13, 24, 48, 0.92), rgba(6, 12, 26, 0.96)) !important;
+      border: 1px solid rgba(56, 189, 248, 0.22) !important;
+      border-radius: 14px !important;
+      padding: 15px 18px !important;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.22s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .malha-kpi-item::before {
+      content: '';
+      position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px;
+      background: linear-gradient(180deg, #00e5ff, #3b82f6);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.6);
+    }
+    .malha-kpi-item:nth-child(1)::before { background: linear-gradient(180deg, #fbbf24, #f59e0b); box-shadow: 0 0 10px rgba(251, 191, 36, 0.55); }
+    .malha-kpi-item:nth-child(2)::before { background: linear-gradient(180deg, #00f5a0, #10b981); box-shadow: 0 0 10px rgba(0, 245, 160, 0.55); }
+    .malha-kpi-item:nth-child(3)::before { background: linear-gradient(180deg, #00e5ff, #3b82f6); box-shadow: 0 0 10px rgba(0, 229, 255, 0.55); }
+    .malha-kpi-item:nth-child(4)::before { background: linear-gradient(180deg, #ff3b5c, #ef4444); box-shadow: 0 0 10px rgba(255, 59, 92, 0.55); }
+    .malha-kpi-item:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 229, 255, 0.45) !important;
+      box-shadow: 0 10px 26px rgba(0, 229, 255, 0.12);
+    }
+    .malha-kpi-item span {
+      font-family: var(--font-code) !important;
+      font-size: 0.69rem !important;
+      letter-spacing: 0.9px !important;
+      color: #94a3b8 !important;
+      padding-left: 8px;
+    }
+    .malha-kpi-item strong {
+      font-family: var(--font-hud) !important;
+      font-size: 1.42rem !important;
+      letter-spacing: 0.4px;
+      padding-left: 8px;
+      margin-top: 2px;
+      text-shadow: 0 0 18px currentColor;
+    }
+
+    /* BARRA DE FILTROS DA MALHA FINA */
+    .malha-pills-bar {
+      padding: 14px 24px !important;
+      gap: 9px !important;
+      background: rgba(4, 10, 24, 0.72) !important;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.14) !important;
+    }
+    .malha-pill-btn {
+      background: rgba(7, 15, 32, 0.9) !important;
+      border: 1px solid rgba(56, 189, 248, 0.22) !important;
+      color: #cbd5e1 !important;
+      padding: 8px 15px !important;
+      font-size: 0.79rem !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.2px;
+      transition: all 0.2s ease !important;
+    }
+    .malha-pill-btn:hover {
+      border-color: #00e5ff !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.18);
+    }
+    .malha-pill-btn.active {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb) !important;
+      border-color: #38bdf8 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 18px rgba(14, 165, 233, 0.45) !important;
+    }
+
+    /* TABELA HOLOGRÁFICA COM LINHAS ESTILO CARD FLUTUANTE */
+    .data-section .table-wrapper {
+      padding: 6px 20px 22px !important;
+      background: rgba(2, 6, 16, 0.55);
+    }
+    .data-section table {
+      border-collapse: separate !important;
+      border-spacing: 0 10px !important;
+    }
+    .data-section thead th {
+      background: rgba(6, 14, 30, 0.96) !important;
+      font-family: var(--font-code) !important;
+      font-size: 0.72rem !important;
+      letter-spacing: 1.4px !important;
+      color: #7dd3fc !important;
+      padding: 13px 18px !important;
+      border-top: 1px solid rgba(0, 229, 255, 0.18);
+      border-bottom: 1px solid rgba(0, 229, 255, 0.28) !important;
+    }
+    .data-section thead th:first-child { border-radius: 10px 0 0 10px; border-left: 1px solid rgba(0, 229, 255, 0.18); }
+    .data-section thead th:last-child { border-radius: 0 10px 10px 0; border-right: 1px solid rgba(0, 229, 255, 0.18); }
+
+    .table-row-main td {
+      background: linear-gradient(160deg, rgba(12, 22, 44, 0.90), rgba(7, 13, 28, 0.94)) !important;
+      border-top: 1px solid rgba(56, 189, 248, 0.15) !important;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.15) !important;
+      padding: 15px 18px !important;
+      transition: all 0.22s ease;
+    }
+    .table-row-main td:first-child {
+      border-left: 3px solid #38bdf8 !important;
+      border-radius: 12px 0 0 12px;
+    }
+    .table-row-main td:last-child {
+      border-right: 1px solid rgba(56, 189, 248, 0.15) !important;
+      border-radius: 0 12px 12px 0;
+    }
+    .table-row-main:hover td {
+      background: linear-gradient(160deg, rgba(18, 34, 66, 0.96), rgba(10, 20, 42, 0.98)) !important;
+      border-top-color: rgba(0, 229, 255, 0.42) !important;
+      border-bottom-color: rgba(0, 229, 255, 0.42) !important;
+    }
+    .table-row-main:hover td:last-child { border-right-color: rgba(0, 229, 255, 0.42) !important; }
+
+    /* LINHAS DE DENÚNCIA COM HALO VERMELHO TÁTICO */
+    .table-row-main.is-denuncia { border-left: none !important; background: transparent !important; animation: none !important; }
+    .table-row-main.is-denuncia td {
+      background: linear-gradient(155deg, rgba(44, 12, 24, 0.72), rgba(14, 10, 24, 0.92)) !important;
+      border-top-color: rgba(255, 59, 92, 0.28) !important;
+      border-bottom-color: rgba(255, 59, 92, 0.28) !important;
+    }
+    .table-row-main.is-denuncia td:first-child {
+      border-left: 3px solid #ff3b5c !important;
+      box-shadow: inset 6px 0 18px -8px rgba(255, 59, 92, 0.65);
+    }
+    .table-row-main.is-denuncia td:last-child { border-right-color: rgba(255, 59, 92, 0.28) !important; }
+    .table-row-main.is-denuncia:hover td {
+      background: linear-gradient(155deg, rgba(64, 16, 32, 0.85), rgba(18, 12, 28, 0.96)) !important;
+      border-top-color: rgba(255, 59, 92, 0.6) !important;
+      border-bottom-color: rgba(255, 59, 92, 0.6) !important;
+    }
+
+    /* ÍCONE DA EMPRESA / DENÚNCIA NA TABELA */
+    .td-empresa-icon {
+      width: 44px !important; height: 44px !important;
+      border-radius: 12px !important;
+      font-family: var(--font-hud) !important;
+      font-size: 1.05rem !important;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+    .td-empresa-info strong { font-size: 0.98rem !important; line-height: 1.3; margin-bottom: 3px !important; }
+    .td-empresa-info span { font-size: 0.8rem !important; }
+
+    /* SEPARADOR DE DATA HUD */
+    .date-separator {
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.14), rgba(15, 23, 42, 0.6)) !important;
+      border: 1px solid rgba(0, 229, 255, 0.28) !important;
+      border-left: 3px solid #00e5ff !important;
+      color: #7dd3fc !important;
+      font-family: var(--font-code) !important;
+      font-size: 0.72rem !important;
+      letter-spacing: 2px !important;
+      padding: 6px 14px !important;
+      border-radius: 8px !important;
+      margin: 6px 0 0 !important;
+    }
+    .date-separator.old {
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.10), transparent) !important;
+      border-color: rgba(148, 163, 184, 0.22) !important;
+      border-left-color: #64748b !important;
+      color: #94a3b8 !important;
+    }
+
+    /* BADGES DE STATUS NEON */
+    .status-badge {
+      padding: 6px 13px !important;
+      font-family: var(--font-code) !important;
+      font-size: 0.72rem !important;
+      letter-spacing: 0.6px !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .badge-denuncia { background: rgba(255, 59, 92, 0.16) !important; color: #ff6b86 !important; border: 1px solid rgba(255, 59, 92, 0.5) !important; box-shadow: 0 0 14px rgba(255, 59, 92, 0.18); }
+    .badge-pago { background: rgba(0, 245, 160, 0.14) !important; color: #34d399 !important; border: 1px solid rgba(0, 245, 160, 0.45) !important; box-shadow: 0 0 14px rgba(0, 245, 160, 0.15); }
+    .badge-aguardando { background: rgba(0, 229, 255, 0.14) !important; color: #38bdf8 !important; border: 1px solid rgba(0, 229, 255, 0.45) !important; box-shadow: 0 0 14px rgba(0, 229, 255, 0.15); }
+    .badge-pendente { background: rgba(251, 191, 36, 0.14) !important; color: #fbbf24 !important; border: 1px solid rgba(251, 191, 36, 0.45) !important; }
+
+    /* BOTÕES DE AÇÕES RÁPIDAS FUTURISTAS (CORRIGE O ÍCONE CÉREBRO BRANCO) */
+    .quick-actions { gap: 7px !important; opacity: 1 !important; }
+    .btn-quick {
+      width: 36px !important; height: 36px !important;
+      border-radius: 10px !important;
+      font-size: 0.95rem !important;
+      background: rgba(6, 13, 28, 0.92) !important;
+      border: 1px solid rgba(148, 163, 184, 0.25) !important;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .btn-quick.q-ai {
+      color: #d8b4fe !important;
+      border-color: rgba(192, 132, 252, 0.5) !important;
+      background: rgba(168, 85, 247, 0.16) !important;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.18);
+    }
+    .btn-quick.q-ai:hover {
+      background: linear-gradient(135deg, #a855f7, #ec4899) !important;
+      color: #ffffff !important;
+      border-color: #e9d5ff !important;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.55) !important;
+      transform: translateY(-2px) scale(1.06) !important;
+    }
+    .btn-quick:hover { transform: translateY(-2px) scale(1.06) !important; }
 
     /* =====================================================================
        CENTRAL UNIFICADA DE DOCUMENTOS (HUB DE 4 ABAS)
        ===================================================================== */
-    .doc-hub-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .doc-hub-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; margin-bottom: 16px; }
     .doc-hub-card {
-      background: linear-gradient(155deg, rgba(12, 20, 38, 0.95), rgba(6, 11, 22, 0.98));
-      border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 13px;
-      padding: 10px 13px; cursor: pointer; text-align: left; color: #cbd5e1;
-      display: flex; align-items: flex-start; gap: 10px; transition: all 0.22s ease; position: relative;
+      background: linear-gradient(155deg, rgba(11, 20, 40, 0.94), rgba(5, 10, 22, 0.98));
+      border: 1px solid rgba(56, 189, 248, 0.18); border-radius: 14px;
+      padding: 11px 14px; cursor: pointer; text-align: left; color: #cbd5e1;
+      display: flex; align-items: flex-start; gap: 11px; transition: all 0.22s ease; position: relative;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
     }
-    .doc-hub-card:hover { border-color: rgba(56, 189, 248, 0.5); transform: translateY(-2px); }
+    .doc-hub-card:hover { border-color: rgba(0, 229, 255, 0.55); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0, 229, 255, 0.14); }
     .doc-hub-card.active {
-      border-color: #38bdf8;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(15, 23, 42, 0.96));
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(56, 189, 248, 0.35); color: #ffffff;
+      border-color: #00e5ff;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(15, 23, 42, 0.96));
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.22), inset 0 1px 0 rgba(0, 229, 255, 0.4); color: #ffffff;
     }
-    .doc-hub-card.active.hub-green { border-color: #10b981; background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(15, 23, 42, 0.96)); box-shadow: 0 0 22px rgba(16, 185, 129, 0.18); }
-    .doc-hub-card.active.hub-red { border-color: #ef4444; background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(15, 23, 42, 0.96)); box-shadow: 0 0 22px rgba(239, 68, 68, 0.18); }
+    .doc-hub-card.active.hub-green { border-color: #00f5a0; background: linear-gradient(135deg, rgba(0, 245, 160, 0.16), rgba(15, 23, 42, 0.96)); box-shadow: 0 0 24px rgba(0, 245, 160, 0.2); }
+    .doc-hub-card.active.hub-red { border-color: #ff3b5c; background: linear-gradient(135deg, rgba(255, 59, 92, 0.18), rgba(15, 23, 42, 0.96)); box-shadow: 0 0 24px rgba(255, 59, 92, 0.2); }
     .doc-hub-ico {
-      width: 36px; height: 36px; border-radius: 10px;
-      display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
+      width: 38px; height: 38px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.12rem; flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
     }
     .doc-hub-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-    .doc-hub-info strong { font-size: 0.82rem; font-weight: 900; color: #f8fafc; line-height: 1.2; }
-    .doc-hub-info span { font-size: 0.7rem; color: #94a3b8; line-height: 1.3; }
+    .doc-hub-info strong { font-family: var(--font-display); font-size: 0.83rem; font-weight: 800; color: #f8fafc; line-height: 1.2; }
+    .doc-hub-info span { font-size: 0.7rem; color: #94a3b8; line-height: 1.32; }
     .doc-hub-card.active .doc-hub-info span { color: #cbd5e1; }
 
     /* RAIO-X EXPLICATIVO DO MODELO SELECIONADO ("PARA QUE SERVE") */
     .doc-explainer-banner {
-      background: linear-gradient(90deg, rgba(14, 165, 233, 0.12), rgba(168, 85, 247, 0.07));
-      border: 1px solid rgba(56, 189, 248, 0.35); border-left: 4px solid #38bdf8;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.12), rgba(168, 85, 247, 0.08));
+      border: 1px solid rgba(0, 229, 255, 0.36); border-left: 4px solid #00e5ff;
       border-radius: 11px; padding: 10px 13px; display: flex; flex-direction: column; gap: 4px;
     }
     .doc-explainer-banner.theme-green {
-      background: linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(14, 165, 233, 0.06));
-      border-color: rgba(16, 185, 129, 0.38); border-left-color: #10b981;
+      background: linear-gradient(90deg, rgba(0, 245, 160, 0.12), rgba(0, 229, 255, 0.06));
+      border-color: rgba(0, 245, 160, 0.4); border-left-color: #00f5a0;
     }
     .doc-explainer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .doc-explainer-head strong { font-size: 0.81rem; color: #ffffff; font-weight: 900; display: inline-flex; align-items: center; gap: 6px; }
     .doc-explainer-tag {
       font-family: var(--font-code); font-size: 0.67rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(0, 229, 255, 0.16); color: #bae6fd; border: 1px solid rgba(0, 229, 255, 0.38);
     }
     .doc-explainer-desc { font-size: 0.76rem; color: #cbd5e1; line-height: 1.45; }
 
@@ -1784,95 +2097,36 @@
        ÍCONE PEQUENO DE INFORMAÇÃO (i) UNIVERSAL + POPOVER FLUTUANTE NASA
        ===================================================================== */
     .nasa-info-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: rgba(56, 189, 248, 0.15);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #7dd3fc;
-      font-size: 0.65rem;
-      font-weight: 900;
-      font-family: var(--font-code);
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: all 0.18s ease;
-      line-height: 1;
-      padding: 0;
-      vertical-align: middle;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(0, 229, 255, 0.14);
+      border: 1px solid rgba(0, 229, 255, 0.5);
+      color: #7dd3fc; font-size: 0.65rem; font-weight: 900; font-family: var(--font-code);
+      cursor: pointer; flex-shrink: 0; transition: all 0.18s ease; line-height: 1; padding: 0; vertical-align: middle;
     }
     .nasa-info-btn:hover, .nasa-info-btn.is-open {
-      background: #38bdf8;
-      color: #020617;
-      border-color: #7dd3fc;
-      transform: scale(1.14);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      background: #00e5ff; color: #020617; border-color: #7dd3fc;
+      transform: scale(1.16); box-shadow: 0 0 14px rgba(0, 229, 255, 0.75);
     }
-    .nasa-info-btn.on-card {
-      position: absolute;
-      top: 6px;
-      right: 34px;
-      width: 17px;
-      height: 17px;
-      font-size: 0.62rem;
-      z-index: 3;
-      background: rgba(15, 23, 42, 0.92);
-    }
-    .nasa-info-btn.on-nav {
-      width: 17px;
-      height: 17px;
-      font-size: 0.6rem;
-      margin-left: 4px;
-      opacity: 0.72;
-    }
+    .nasa-info-btn.on-card { position: absolute; top: 6px; right: 34px; width: 17px; height: 17px; font-size: 0.62rem; z-index: 3; background: rgba(6, 13, 28, 0.94); }
+    .nasa-info-btn.on-nav { width: 17px; height: 17px; font-size: 0.6rem; margin-left: 4px; opacity: 0.72; }
     .nav-item:hover .nasa-info-btn.on-nav, .nav-item.active .nasa-info-btn.on-nav { opacity: 1; }
 
     #nasa-info-popover {
-      position: fixed;
-      z-index: 999999;
-      width: 310px;
-      max-width: calc(100vw - 24px);
-      background: linear-gradient(160deg, rgba(11, 20, 38, 0.98), rgba(4, 9, 20, 0.99));
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      border-radius: 14px;
-      padding: 13px 15px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.82), 0 0 24px rgba(56, 189, 248, 0.18);
-      backdrop-filter: blur(16px);
-      display: none;
-      flex-direction: column;
-      gap: 7px;
-      pointer-events: auto;
-      animation: nasaPopIn 0.16s ease-out;
+      position: fixed; z-index: 999999; width: 315px; max-width: calc(100vw - 24px);
+      background: linear-gradient(160deg, rgba(10, 20, 42, 0.98), rgba(3, 8, 20, 0.99));
+      border: 1px solid rgba(0, 229, 255, 0.6); border-radius: 14px; padding: 13px 15px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.88), 0 0 28px rgba(0, 229, 255, 0.22);
+      backdrop-filter: blur(18px); display: none; flex-direction: column; gap: 7px;
+      pointer-events: auto; animation: nasaPopIn 0.16s ease-out;
     }
-    @keyframes nasaPopIn {
-      from { opacity: 0; transform: translateY(4px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .nasa-pop-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      border-bottom: 1px solid rgba(56, 189, 248, 0.18); padding-bottom: 7px;
-    }
-    .nasa-pop-title {
-      font-size: 0.82rem; font-weight: 900; color: #ffffff;
-      display: inline-flex; align-items: center; gap: 6px; line-height: 1.25;
-    }
-    .nasa-pop-badge {
-      font-size: 0.64rem; font-weight: 800; font-family: var(--font-code);
-      color: #38bdf8; background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35); padding: 2px 7px; border-radius: 999px;
-      align-self: flex-start;
-    }
+    @keyframes nasaPopIn { from { opacity: 0; transform: translateY(4px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .nasa-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(0, 229, 255, 0.2); padding-bottom: 7px; }
+    .nasa-pop-title { font-size: 0.82rem; font-weight: 900; color: #ffffff; display: inline-flex; align-items: center; gap: 6px; line-height: 1.25; }
+    .nasa-pop-badge { font-size: 0.64rem; font-weight: 800; font-family: var(--font-code); color: #00e5ff; background: rgba(0, 229, 255, 0.14); border: 1px solid rgba(0, 229, 255, 0.35); padding: 2px 7px; border-radius: 999px; align-self: flex-start; }
     .nasa-pop-body { font-size: 0.79rem; color: #cbd5e1; line-height: 1.5; }
-    .nasa-pop-tip {
-      font-size: 0.73rem; color: #6ee7b7; background: rgba(16, 185, 129, 0.09);
-      border: 1px solid rgba(16, 185, 129, 0.28); border-radius: 8px; padding: 6px 9px; line-height: 1.4;
-    }
-    .nasa-pop-close {
-      background: transparent; border: none; color: #94a3b8; cursor: pointer;
-      font-size: 0.95rem; padding: 2px 5px; border-radius: 6px; line-height: 1;
-    }
+    .nasa-pop-tip { font-size: 0.73rem; color: #6ee7b7; background: rgba(0, 245, 160, 0.09); border: 1px solid rgba(0, 245, 160, 0.3); border-radius: 8px; padding: 6px 9px; line-height: 1.4; }
+    .nasa-pop-close { background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 0.95rem; padding: 2px 5px; border-radius: 6px; line-height: 1; }
     .nasa-pop-close:hover { color: #ffffff; background: rgba(255,255,255,0.08); }
 
     @media (max-width: 1150px) { .doc-hub-bar { grid-template-columns: repeat(2, 1fr); } }
@@ -1881,6 +2135,7 @@
       .view-container { padding: 14px !important; }
       .search-bar { width: 100% !important; max-width: 100%; }
       .nasa-telemetry-strip { display: none; }
+      .data-section .table-wrapper { padding: 4px 10px 14px !important; }
     }
   </style>
 
@@ -2249,14 +2504,14 @@
                 <option value="pago">Pago</option>
                 <option value="denuncia">Denúncia</option>
               </select>
-              <select id="filtro-ramo" class="form-input" style="width: 190px; padding: 8px 12px; font-size: 0.84rem; background: var(--bg-card);" onchange="aplicarFiltros()">
+              <select id="filtro-ramo" class="form-input" style="width: 205px; min-width: 195px; padding: 9px 14px; font-size: 0.83rem; background: rgba(4, 10, 24, 0.92);" onchange="aplicarFiltros()">
                 <option value="todos">Todos os Ramos</option>
                 <option value="Alimentos">Alimentos (Crítico)</option>
                 <option value="Saúde">Saúde (Crítico)</option>
                 <option value="Beleza">Beleza & Estética</option>
                 <option value="Outros">Outros / Indústria</option>
               </select>
-              <select id="filtro-ordem-malha" class="form-input" style="width: 185px; padding: 8px 12px; font-size: 0.84rem; background: var(--bg-card);" onchange="aplicarFiltros()">
+              <select id="filtro-ordem-malha" class="form-input" style="width: 230px; min-width: 220px; padding: 9px 14px; font-size: 0.83rem; background: rgba(4, 10, 24, 0.92);" onchange="aplicarFiltros()">
                 <option value="recentes">Ordenar: Mais Recentes</option>
                 <option value="valor">Ordenar: Maior Valor</option>
                 <option value="pendentes">Ordenar: Pendentes 1º</option>
@@ -3555,6 +3810,8 @@
                       <input type="checkbox" id="mia-incluir-anexo-fotos" checked style="width:15px; height:15px; accent-color:#38bdf8;" />
                       <span>Página 2 c/ Fotos</span>
                     </label>
+                    <label class="docgen-sec-toggle-lbl"><input type="checkbox" id="mia-marca-agua" checked /> <i class="fas fa-tint" style="color:#38bdf8;"></i> Marca d'Água</label>
+                    <label class="docgen-sec-toggle-lbl"><input type="checkbox" id="mia-selo-dourado" checked /> <i class="fas fa-award" style="color:#facc15;"></i> Selo Dourado</label>
                   </div>
                 </div>
 
@@ -7640,7 +7897,7 @@ REGRAS OBRIGATÓRIAS:
           <td><strong style="color:var(--primary); font-size: 1.1rem;">${processo.valor ? 'R$ ' + processo.valor : '--'}</strong></td>
           <td>
              <div class="quick-actions">
-                <button class="btn-quick q-danger" title="Auditoria IA & Dossiê" onclick="event.stopPropagation(); abrirModal('${processo.id}')"><i class="fas fa-brain"></i></button>
+                <button class="btn-quick q-ai" title="Auditoria IA & Dossiê" onclick="event.stopPropagation(); abrirModal('${processo.id}')"><i class="fas fa-brain"></i></button>
                 <button class="btn-quick" style="color:#f87171; border-color:rgba(248,113,113,0.45);" title="Abrir direto no Gerador de Documentos PDF" onclick="event.stopPropagation(); abrirProcessoDiretoNoDocGen('${processo.id}')"><i class="fas fa-file-pdf"></i></button>
                 ${isDenuncia ? `<button class="btn-quick" style="color: #fbbf24; border-color: #f59e0b; background: rgba(245, 158, 11, 0.12);" title="Gerar Multa IA com Fotos desta Denúncia" onclick="event.stopPropagation(); abrirDenunciaNoMultasIA('${processo.id}');"><i class="fas fa-gavel"></i></button>` : ''}
                 <button class="btn-quick" style="color: var(--danger); border-color: var(--danger); background: rgba(239, 68, 68, 0.1);" title="Excluir Imediatamente" onclick="event.stopPropagation(); deletarDiretoDaTabela('${processo.id}');"><i class="fas fa-times"></i></button>
@@ -12820,14 +13077,16 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
             const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
             const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
             const fontMono = await pdfDoc.embedFont(StandardFonts.CourierBold);
+            const fontSerif = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+            const fontSerifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
 
             const ehMulta = miaModoAtual === 'multa';
-            const corPrim = ehMulta ? rgb(0.76, 0.10, 0.10) : rgb(0.76, 0.42, 0.02);
-            const corSec = rgb(0.08, 0.15, 0.28);
+            const corPrim = ehMulta ? rgb(0.72, 0.08, 0.12) : rgb(0.68, 0.42, 0.04);
+            const corSec = ehMulta ? rgb(0.08, 0.11, 0.19) : rgb(0.06, 0.18, 0.34);
             const corEscuro = rgb(0.09, 0.12, 0.18);
             const corCinza = rgb(0.36, 0.41, 0.49);
-            const corBorda = rgb(0.78, 0.83, 0.89);
-            const corFundo = ehMulta ? rgb(0.996, 0.96, 0.96) : rgb(0.998, 0.978, 0.93);
+            const corBorda = rgb(0.76, 0.81, 0.88);
+            const corFundo = ehMulta ? rgb(0.996, 0.96, 0.96) : rgb(0.996, 0.982, 0.94);
 
             const dataAuto = formatarDataBR(new Date());
             const cidadeAuto = (document.getElementById('mia-cidade')?.value || 'São Paulo - SP').trim();
@@ -12849,196 +13108,305 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
             const incluirAnexoFotos = document.getElementById('mia-incluir-anexo-fotos')?.checked !== false;
             const nivelNotif = document.getElementById('mia-notif-nivel')?.value || 'NOTIFICAÇÃO SANITÁRIA FORMAL';
             const miaCustomQrDataUrl = window.miaPixQrDataUrl || '';
-            const marcaAguaMIA = document.getElementById('docgen-marca-agua')?.checked === true;
-            const seloDouradoMIA = document.getElementById('docgen-selo-dourado')?.checked === true;
+            const marcaAguaMIA = document.getElementById('mia-marca-agua')?.checked === true;
+            const seloDouradoMIA = document.getElementById('mia-selo-dourado')?.checked === true;
             const orgaoSeloMIA = document.getElementById('docgen-orgao-selo')?.value || 'COVISA';
+            const hashDoc = gerarHashAutenticidadePDF(`${protocolo}|${cnpj}|${nome}|${dataAuto}`);
+
             const dados = {
-                nome,
-                cnpj,
-                protocolo,
-                validade: prazoData,
-                marcaAgua: marcaAguaMIA,
-                seloDourado: seloDouradoMIA,
-                orgaoSelo: orgaoSeloMIA
+                nome, cnpj, protocolo, validade: prazoData,
+                marcaAgua: marcaAguaMIA, seloDourado: seloDouradoMIA, orgaoSelo: orgaoSeloMIA
             };
             const fotosSel = miaFotosLista.filter(f => f.selecionado);
-
             const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
             const sigImg = usarAssinatura ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
 
-            // Moldura + Barra lateral de alerta fiscal
-            page.drawRectangle({ x: 18, y: 18, width: width - 36, height: height - 36, borderColor: corPrim, borderWidth: 2 });
-            page.drawRectangle({ x: 18, y: height - 100, width: width - 36, height: 82, color: corSec });
-
-            let hx = 34;
-            if (brasaoImg) {
-                const bd = brasaoImg.scaleToFit(50, 50);
-                page.drawImage(brasaoImg, { x: 30, y: height - 84, width: bd.width, height: bd.height });
-                hx = 90;
-            }
-            drawTextFitPDF(page, 'PREFEITURA DO MUNICÍPIO DE SÃO PAULO', hx, height - 42, fontBold, 11.2, 330, rgb(1, 1, 1));
-            drawTextFitPDF(page, 'SECRETARIA MUNICIPAL DA SAÚDE — VIGILÂNCIA SANITÁRIA (COVISA)', hx, height - 58, fontBold, 8.6, 330, rgb(0.95, 0.85, 0.55));
-            drawTextFitPDF(page, `Local e Data: ${cidadeAuto}, ${dataAuto}  •  Portal COVISA Digital 2026`, hx, height - 74, fontReg, 7.8, 330, rgb(0.84, 0.89, 0.96));
-
-            // Selo Protocolo no canto superior direito
-            page.drawRectangle({ x: width - 166, y: height - 88, width: 138, height: 56, color: corPrim });
-            drawTextFitPDF(page, ehMulta ? 'AUTO DE INFRAÇÃO' : 'NOTIFICAÇÃO OFICIAL', width - 158, height - 46, fontBold, 7.2, 124, rgb(1, 0.95, 0.82));
-            drawTextFitPDF(page, protocolo, width - 158, height - 63, fontMono, 8.8, 124, rgb(1, 1, 1));
-            drawTextFitPDF(page, ehMulta ? `GRAVIDADE: ${gravidade}` : `PRAZO: ${prazoData}`, width - 158, height - 79, fontBold, 7.2, 124, rgb(1, 1, 1));
-
-            // Faixa Título Principal
-            let y = height - 110;
-            page.drawRectangle({ x: 30, y: y - 34, width: width - 60, height: 34, color: corPrim });
-            const tituloFinal = tituloCustom
-                ? tituloCustom.toUpperCase()
-                : (ehMulta ? 'AUTO DE INFRAÇÃO E IMPOSIÇÃO DE PENALIDADE SANITÁRIA (AI)' : 'NOTIFICAÇÃO SANITÁRIA — FUNCIONAMENTO EM DESACORDO COM AS NORMAS');
-            const subFinal = ehMulta
-                ? `Lei Estadual nº 10.083/1998 (Art. ${artigo}) • Lei Municipal nº 13.725/2004 • Defesa em 10 dias`
-                : `${nivelNotif} • Lei Municipal nº 13.725/2004 e Portaria SMS nº 266/2025`;
-            drawTextFitPDF(page, tituloFinal, 40, y - 14, fontBold, 11.0, width - 80, rgb(1, 1, 1));
-            drawTextFitPDF(page, subFinal, 40, y - 27, fontReg, 7.5, width - 80, rgb(0.98, 0.94, 0.90));
-
-            y -= 44;
-
-            // Bloco 1: Identificação do Autuado / Notificado
-            const idH = 88;
-            page.drawRectangle({ x: 30, y: y - idH, width: width - 60, height: idH, color: rgb(0.97, 0.98, 0.996), borderColor: corBorda, borderWidth: 1 });
-            drawTextFitPDF(page, ehMulta ? '01. IDENTIFICAÇÃO DO ESTABELECIMENTO AUTUADO' : '01. IDENTIFICAÇÃO DO ESTABELECIMENTO NOTIFICADO', 40, y - 13, fontBold, 7.8, width - 80, corPrim);
-
-            const drawKv = (lbl, val, fx, fy, maxW) => {
-                page.drawText(sanitizarTextoPDF(lbl), { x: fx, y: fy, size: 6.7, font: fontBold, color: corCinza });
-                drawTextFitPDF(page, val || 'Não informado', fx, fy - 11, fontBold, 8.7, maxW, corEscuro, 6.4);
+            const drawKv = (lbl, val, fx, fy, maxW, valCor = corEscuro) => {
+                page.drawText(sanitizarTextoPDF(lbl), { x: fx, y: fy, size: 6.5, font: fontBold, color: corCinza });
+                drawTextFitPDF(page, val || 'Não informado', fx, fy - 11, fontBold, 8.7, maxW, valCor, 6.4);
             };
 
-            drawKv('RAZÃO SOCIAL / NOME', nome.toUpperCase(), 40, y - 28, 330);
-            drawKv((cnpj.replace(/\D/g, '').length === 11) ? 'CPF' : 'CNPJ / CPF', cnpj || 'Em apuração', 385, y - 28, 170);
-            drawKv('ENDEREÇO / LOCAL DA CONSTATAÇÃO', (endereco || 'Conforme cadastro').toUpperCase(), 40, y - 58, 280);
-            drawKv('MUNICÍPIO / UF', cidadeAuto.toUpperCase(), 332, y - 58, 118);
-            drawKv('RAMO / ATIVIDADE', (ramo || 'Comércio / Saúde').toUpperCase(), 458, y - 58, 98);
-
-            y = y - idH - 10;
-
-            // Bloco 2: Quadro de Destaque (Valor/UFESP na Multa OU Prazo Fatal na Notificação)
-            if (ehMulta) {
-                const mH = 52;
-                page.drawRectangle({ x: 30, y: y - mH, width: width - 60, height: mH, color: corFundo, borderColor: corPrim, borderWidth: 1.3 });
-                const valFmt = valorStr.startsWith('R$') ? valorStr : `R$ ${valorStr}`;
-                drawKv('PENALIDADE APLICADA (MULTA)', `${valFmt} (${ufesp} UFESP)`, 40, y - 15, 195);
-                drawKv('ENQUADRAMENTO LEGAL', `Art. ${artigo} — Lei 10.083/98`, 245, y - 15, 175);
-                drawKv('PRAZO DEFESA / PGTO', `${prazoData} (10d / 30d)`, 430, y - 15, 125);
-                y = y - mH - 12;
-            } else {
-                const nH = 48;
-                page.drawRectangle({ x: 30, y: y - nH, width: width - 60, height: nH, color: corFundo, borderColor: corPrim, borderWidth: 1.3 });
-                drawKv('PRAZO FATAL PARA REGULARIZAÇÃO', `ATÉ ${prazoData}`, 40, y - 14, 175);
-                drawKv('CONSEQUÊNCIA EM CASO DE DESCUMPRIMENTO', 'Multa de 10 a 10.000 UFESP e/ou Interdição Cautelar', 225, y - 14, 330);
-                y = y - nH - 12;
-            }
-
-            // Bloco 3: Relato Técnico / Texto Formal
+            let y = height - 110;
             const temPixBloco = incluirPix && (pixCode.length > 0 || !!miaCustomQrDataUrl);
-            const bottomLimit = temPixBloco ? 250 : 148;
 
-            drawTextFitPDF(page, ehMulta ? '02. RELATO TÉCNICO DA INFRAÇÃO CONSTATADA' : '02. FUNDAMENTAÇÃO E TERMO DE NOTIFICAÇÃO SANITÁRIA', 34, y, fontBold, 8.2, width - 68, corPrim);
-            y -= 14;
+            if (ehMulta) {
+                // =============================================================
+                // DESIGN 1: AUTO DE INFRAÇÃO FORENSE / FISCAL (ALTO IMPACTO)
+                // =============================================================
+                desenharMolduraOficialPDF(page, width, height, corPrim, corBorda);
+                // Barra vertical esquerda de alerta fiscal
+                page.drawRectangle({ x: 18, y: 18, width: 7, height: height - 36, color: corPrim });
+                // Cabeçalho grafite de autoridade fiscal
+                page.drawRectangle({ x: 25, y: height - 98, width: width - 43, height: 80, color: corSec });
+                page.drawRectangle({ x: 25, y: height - 101, width: width - 43, height: 3, color: corPrim });
 
-            const relatoFinal = relato || (ehMulta
-                ? `Em verificação fiscal motivada por denúncia registrada sob o protocolo ${protocolo}, constataram-se irregularidades sanitárias no estabelecimento acima qualificado, em infringência ao Art. ${artigo} da Lei Estadual nº 10.083/1998 e à Lei Municipal nº 13.725/2004. Fica assegurado ao autuado o prazo legal de 10 (dez) dias para defesa ou 30 (trinta) dias para quitação.`
-                : `Fica o estabelecimento acima qualificado formalmente NOTIFICADO de que foram constatadas não conformidades em relação às normas sanitárias vigentes (Lei Municipal nº 13.725/2004, Lei Estadual nº 10.083/1998 e Portaria SMS nº 266/2025), devendo regularizar integralmente as exigências abaixo até a data de ${prazoData}, sob pena de lavratura de Auto de Infração, multa pecuniária e interdição cautelar.`);
-
-            const rLines = quebrarLinhasPDF(relatoFinal, fontReg, 9.1, width - 72);
-            const maxRelatoLines = temPixBloco ? 10 : 16;
-            rLines.slice(0, maxRelatoLines).forEach(ln => {
-                if (y < bottomLimit + 55) return;
-                if (ln) page.drawText(ln, { x: 34, y, size: 9.1, font: fontReg, color: corEscuro });
-                y -= 12.6;
-            });
-
-            // Bloco 4: Exigências Corretivas (lista numerada limpa)
-            const exList = exigenciasRaw.split('\n').map(s => s.trim()).filter(Boolean);
-            if (exList.length > 0 && y > bottomLimit + 38) {
-                y -= 6;
-                drawTextFitPDF(page, '03. EXIGÊNCIAS / MEDIDAS OBRIGATÓRIAS', 34, y, fontBold, 8.2, width - 68, corPrim);
-                y -= 13;
-                exList.slice(0, temPixBloco ? 4 : 7).forEach((ex, idx) => {
-                    if (y < bottomLimit + 10) return;
-                    const itemLines = quebrarLinhasPDF(`${idx + 1}. ${ex}`, fontBold, 8.5, width - 76);
-                    itemLines.slice(0, 2).forEach(il => {
-                        if (y < bottomLimit + 6) return;
-                        page.drawText(il, { x: 38, y, size: 8.5, font: fontBold, color: corEscuro });
-                        y -= 11.8;
-                    });
-                });
-            }
-
-            if (incluirAnexoFotos && fotosSel.length > 0 && y > bottomLimit + 12) {
-                drawTextFitPDF(page, `>> ANEXO FOTOGRÁFICO: ${fotosSel.length} evidência(s) fotográfica(s) periciada(s) anexada(s) na Página 2 deste documento.`, 34, Math.max(bottomLimit + 6, y - 4), fontBold, 7.8, width - 68, corSec);
-            }
-
-            // Bloco PIX com QR Code real (quando habilitado e preenchido)
-            if (temPixBloco) {
-                const pixH = 104;
-                const pixY = 132;
-                page.drawRectangle({ x: 30, y: pixY, width: width - 60, height: pixH, color: rgb(0.96, 0.975, 0.996), borderColor: corPrim, borderWidth: 1.2 });
-                drawTextFitPDF(page, 'PAGAMENTO VIA PIX — QUITAÇÃO DA PENALIDADE / GUIA (QR CODE + COPIA E COLA)', 40, pixY + pixH - 14, fontBold, 7.8, width - 80, corPrim);
-
-                let qrPixImg = null;
-                if (miaCustomQrDataUrl) {
-                    qrPixImg = await carregarImagemEmbedPDF(pdfDoc, miaCustomQrDataUrl);
-                }
-                if (!qrPixImg && pixCode.length > 20) {
-                    const qrPixUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&format=png&data=${encodeURIComponent(pixCode)}`;
-                    qrPixImg = await carregarImagemEmbedPDF(pdfDoc, qrPixUrl);
-                }
-                let pxX = 40, pxW = width - 80;
-                if (qrPixImg) {
-                    page.drawImage(qrPixImg, { x: 40, y: pixY + 8, width: 78, height: 78 });
-                    pxX = 130; pxW = width - 172;
-                }
-                drawTextFitPDF(page, 'Escaneie o QR Code no aplicativo do banco ou utilize o código PIX Copia e Cola abaixo:', pxX, pixY + pixH - 29, fontReg, 7.8, pxW, corCinza);
-                if (pixCode) {
-                    const pLines = quebrarLinhasPDF(pixCode, fontMono, 7.1, pxW);
-                    let py = pixY + pixH - 42;
-                    pLines.slice(0, 5).forEach(pl => {
-                        page.drawText(pl, { x: pxX, y: py, size: 7.1, font: fontMono, color: corEscuro });
-                        py -= 9.5;
-                    });
+                let hx = 38;
+                if (brasaoImg) {
+                    const bd = brasaoImg.scaleToFit(48, 48);
+                    page.drawImage(brasaoImg, { x: 34, y: height - 83, width: bd.width, height: bd.height });
+                    hx = 92;
                 } else {
-                    drawTextFitPDF(page, '(QR Code anexado — preencha o Copia e Cola acima se desejar)', pxX, pixY + pixH - 44, fontReg, 7.3, pxW, corCinza);
+                    desenharBrasaoVetorialPDF(page, 56, height - 58, 22, rgb(0.95, 0.80, 0.35), fontBold, 'SP', 'COVISA');
+                    hx = 92;
                 }
+                drawTextFitPDF(page, 'PREFEITURA DO MUNICÍPIO DE SÃO PAULO', hx, height - 40, fontBold, 11.2, 325, rgb(1, 1, 1));
+                drawTextFitPDF(page, 'COORDENAÇÃO DE VIGILÂNCIA EM SAÚDE — DIVISÃO DE FISCALIZAÇÃO', hx, height - 56, fontBold, 8.2, 325, rgb(0.96, 0.82, 0.45));
+                drawTextFitPDF(page, `Lavrado em: ${cidadeAuto}, ${dataAuto}  •  Chave: #${hashDoc.slice(0, 10)}`, hx, height - 72, fontMono, 7.4, 325, rgb(0.80, 0.86, 0.94));
+                drawTextFitPDF(page, 'PODER DE POLÍCIA SANITÁRIA — LEI ESTADUAL Nº 10.083/1998', hx, height - 85, fontReg, 7.1, 325, rgb(0.72, 0.78, 0.88));
+
+                // Placa do Auto no canto superior direito
+                page.drawRectangle({ x: width - 164, y: height - 88, width: 136, height: 58, color: corPrim });
+                page.drawRectangle({ x: width - 162, y: height - 86, width: 132, height: 54, borderColor: rgb(1, 0.85, 0.85), borderWidth: 0.6 });
+                drawTextFitPDF(page, 'AUTO DE INFRAÇÃO (AI)', width - 156, height - 44, fontBold, 7.2, 122, rgb(1, 0.92, 0.75));
+                drawTextFitPDF(page, protocolo, width - 156, height - 60, fontMono, 8.9, 122, rgb(1, 1, 1));
+                drawTextFitPDF(page, `CLASSIF.: ${gravidade}`, width - 156, height - 76, fontBold, 7.3, 122, rgb(1, 1, 1));
+
+                // Faixa Título Principal
+                y = height - 110;
+                const tituloFinal = tituloCustom ? tituloCustom.toUpperCase() : 'AUTO DE INFRAÇÃO E IMPOSIÇÃO DE PENALIDADE SANITÁRIA';
+                drawTextFitPDF(page, tituloFinal, 34, y - 10, fontBold, 12.2, width - 68, corPrim);
+                drawTextFitPDF(page, `Enquadramento: Art. ${artigo} da Lei Estadual nº 10.083/1998 e Lei Municipal nº 13.725/2004`, 34, y - 23, fontReg, 7.8, width - 68, corCinza);
+                page.drawLine({ start: { x: 34, y: y - 29 }, end: { x: width - 28, y: y - 29 }, thickness: 1.2, color: corPrim });
+                y -= 39;
+
+                // Termômetro Visual de Gravidade (LEVE | GRAVE | GRAVÍSSIMA)
+                const gravNorm = gravidade.toUpperCase();
+                const levels = [
+                    { k: 'LEVE', lbl: 'LEVE (10–50 UFESP)', c: rgb(0.85, 0.60, 0.04) },
+                    { k: 'GRAVE', lbl: 'GRAVE (50–500 UFESP)', c: rgb(0.84, 0.28, 0.06) },
+                    { k: 'GRAVÍSSIMA', lbl: 'GRAVÍSSIMA (500–10.000 UFESP)', c: rgb(0.72, 0.08, 0.12) }
+                ];
+                const segW = (width - 66) / 3;
+                levels.forEach((lv, idx) => {
+                    const ativo = gravNorm.includes(lv.k.slice(0, 5));
+                    const sx = 34 + idx * (segW + 2);
+                    page.drawRectangle({
+                        x: sx, y: y - 18, width: segW - 2, height: 18,
+                        color: ativo ? lv.c : rgb(0.94, 0.95, 0.97),
+                        borderColor: ativo ? lv.c : corBorda, borderWidth: ativo ? 1.2 : 0.7
+                    });
+                    drawTextFitPDF(page, (ativo ? '▶ ' : '') + lv.lbl, sx + 8, y - 12, fontBold, 7.0, segW - 16, ativo ? rgb(1, 1, 1) : corCinza);
+                });
+                y -= 28;
+
+                // Bloco 01: Identificação do Autuado
+                const idH = 84;
+                page.drawRectangle({ x: 34, y: y - idH, width: width - 62, height: idH, color: rgb(0.975, 0.982, 0.996), borderColor: corBorda, borderWidth: 1 });
+                page.drawRectangle({ x: 34, y: y - 16, width: width - 62, height: 16, color: rgb(0.91, 0.93, 0.97) });
+                drawTextFitPDF(page, '01. QUALIFICAÇÃO DO ESTABELECIMENTO AUTUADO', 42, y - 11, fontBold, 7.4, width - 80, corSec);
+                drawKv('RAZÃO SOCIAL / NOME EMPRESARIAL', nome.toUpperCase(), 42, y - 28, 330);
+                drawKv((cnpj.replace(/\D/g, '').length === 11) ? 'CPF DO AUTUADO' : 'CNPJ / CPF', cnpj || 'Em apuração', 385, y - 28, 170);
+                drawKv('LOCAL DA INFRAÇÃO / ENDEREÇO', (endereco || 'Conforme cadastro').toUpperCase(), 42, y - 56, 275);
+                drawKv('MUNICÍPIO / UF', cidadeAuto.toUpperCase(), 328, y - 56, 118);
+                drawKv('ATIVIDADE / RAMO', (ramo || 'Comércio / Saúde').toUpperCase(), 454, y - 56, 102);
+                y = y - idH - 10;
+
+                // Bloco 02: Quadro Contábil UFESP (3 colunas estilizadas)
+                const mH = 54;
+                const valFmt = valorStr.startsWith('R$') ? valorStr : `R$ ${valorStr}`;
+                page.drawRectangle({ x: 34, y: y - mH, width: width - 62, height: mH, color: corFundo, borderColor: corPrim, borderWidth: 1.4 });
+                page.drawLine({ start: { x: 218, y }, end: { x: 218, y: y - mH }, thickness: 0.8, color: corPrim });
+                page.drawLine({ start: { x: 400, y }, end: { x: 400, y: y - mH }, thickness: 0.8, color: corPrim });
+                drawKv('VALOR TOTAL DA PENALIDADE', valFmt, 44, y - 15, 165, corPrim);
+                page.drawText(sanitizarTextoPDF(`Base: ${ufesp} UFESP x R$ 38,42 (2026)`), { x: 44, y: y - 43, size: 7.0, font: fontMono, color: corCinza });
+                drawKv('DISPOSITIVO INFRINGIDO', `Art. ${artigo} — Lei 10.083/98`, 228, y - 15, 162, corSec);
+                page.drawText(sanitizarTextoPDF('Código Sanitário Estadual / SP'), { x: 228, y: y - 43, size: 7.0, font: fontReg, color: corCinza });
+                drawKv('PRAZOS LEGAIS (DEFESA / PGTO)', `Até ${prazoData}`, 410, y - 15, 145, corPrim);
+                page.drawText(sanitizarTextoPDF('10 dias Defesa • 30 dias Quitação'), { x: 410, y: y - 43, size: 7.0, font: fontReg, color: corCinza });
+                y = y - mH - 12;
+
+                // Bloco 03: Relato Técnico da Infração
+                const bottomLimit = temPixBloco ? 248 : 146;
+                drawTextFitPDF(page, '02. RELATO TÉCNICO E CONSTATAÇÃO FISCAL', 34, y, fontBold, 8.2, width - 68, corPrim);
+                y -= 13;
+                const relatoFinal = relato || `Em verificação fiscal motivada por denúncia registrada sob o protocolo ${protocolo}, constataram-se irregularidades sanitárias no estabelecimento acima qualificado, em infringência ao Art. ${artigo} da Lei Estadual nº 10.083/1998 e à Lei Municipal nº 13.725/2004. Fica assegurado ao autuado o prazo legal de 10 (dez) dias para apresentação de defesa administrativa ou 30 (trinta) dias para quitação integral da penalidade.`;
+                const rLines = quebrarLinhasPDF(relatoFinal, fontReg, 8.9, width - 70);
+                rLines.slice(0, temPixBloco ? 9 : 15).forEach(ln => {
+                    if (y < bottomLimit + 52) return;
+                    if (ln) page.drawText(ln, { x: 34, y, size: 8.9, font: fontReg, color: corEscuro });
+                    y -= 12.2;
+                });
+
+                // Bloco 04: Exigências Corretivas
+                const exList = exigenciasRaw.split('\n').map(s => s.trim()).filter(Boolean);
+                if (exList.length > 0 && y > bottomLimit + 36) {
+                    y -= 6;
+                    drawTextFitPDF(page, '03. DETERMINAÇÕES E MEDIDAS CORRETIVAS IMEDIATAS', 34, y, fontBold, 8.2, width - 68, corPrim);
+                    y -= 13;
+                    exList.slice(0, temPixBloco ? 4 : 7).forEach((ex, idx) => {
+                        if (y < bottomLimit + 10) return;
+                        const itemLines = quebrarLinhasPDF(`${idx + 1}. ${ex}`, fontBold, 8.3, width - 74);
+                        itemLines.slice(0, 2).forEach(il => {
+                            if (y < bottomLimit + 6) return;
+                            page.drawText(il, { x: 38, y, size: 8.3, font: fontBold, color: corEscuro });
+                            y -= 11.4;
+                        });
+                    });
+                }
+
+                if (incluirAnexoFotos && fotosSel.length > 0 && y > bottomLimit + 12) {
+                    drawTextFitPDF(page, `>> ANEXO FOTOGRÁFICO PERICIAL: ${fotosSel.length} evidência(s) fotográfica(s) anexada(s) na Página 2.`, 34, Math.max(bottomLimit + 6, y - 4), fontBold, 7.7, width - 68, corSec);
+                }
+
+                // Bloco PIX com QR Code real
+                if (temPixBloco) {
+                    const pixH = 104;
+                    const pixY = 132;
+                    page.drawRectangle({ x: 34, y: pixY, width: width - 62, height: pixH, color: rgb(0.96, 0.975, 0.996), borderColor: corPrim, borderWidth: 1.3 });
+                    page.drawRectangle({ x: 34, y: pixY + pixH - 18, width: width - 62, height: 18, color: corPrim });
+                    drawTextFitPDF(page, 'GUIA DE QUITAÇÃO PIX — PENALIDADE SANITÁRIA (QR CODE + COPIA E COLA)', 42, pixY + pixH - 12, fontBold, 7.6, width - 80, rgb(1, 1, 1));
+
+                    let qrPixImg = null;
+                    if (miaCustomQrDataUrl) qrPixImg = await carregarImagemEmbedPDF(pdfDoc, miaCustomQrDataUrl);
+                    if (!qrPixImg && pixCode.length > 20) {
+                        qrPixImg = await carregarImagemEmbedPDF(pdfDoc, `https://api.qrserver.com/v1/create-qr-code/?size=220x220&format=png&data=${encodeURIComponent(pixCode)}`);
+                    }
+                    let pxX = 44, pxW = width - 84;
+                    if (qrPixImg) {
+                        page.drawRectangle({ x: 42, y: pixY + 6, width: 76, height: 76, color: rgb(1, 1, 1), borderColor: corBorda, borderWidth: 0.7 });
+                        page.drawImage(qrPixImg, { x: 44, y: pixY + 8, width: 72, height: 72 });
+                        pxX = 128; pxW = width - 166;
+                    }
+                    drawTextFitPDF(page, 'Escaneie o QR Code no aplicativo do banco ou utilize o código PIX Copia e Cola:', pxX, pixY + pixH - 30, fontReg, 7.6, pxW, corCinza);
+                    if (pixCode) {
+                        const pLines = quebrarLinhasPDF(pixCode, fontMono, 7.0, pxW);
+                        let py = pixY + pixH - 43;
+                        pLines.slice(0, 5).forEach(pl => {
+                            page.drawText(pl, { x: pxX, y: py, size: 7.0, font: fontMono, color: corEscuro });
+                            py -= 9.2;
+                        });
+                    } else {
+                        drawTextFitPDF(page, '(QR Code anexado — cole o Copia e Cola no campo correspondente se desejar)', pxX, pixY + pixH - 46, fontReg, 7.3, pxW, corCinza);
+                    }
+                }
+
+            } else {
+                // =============================================================
+                // DESIGN 2: NOTIFICAÇÃO SANITÁRIA / OFÍCIO DE INTIMAÇÃO SOLENE
+                // (Layout Editorial Limpo, Tipografia Serifada, Checklist [ ] e Quadro Ciência)
+                // =============================================================
+                // Moldura clássica elegante dupla (dourado/âmbar + cinza fino)
+                page.drawRectangle({ x: 22, y: 22, width: width - 44, height: height - 44, borderColor: corPrim, borderWidth: 1.6 });
+                page.drawRectangle({ x: 26, y: 26, width: width - 52, height: height - 52, borderColor: rgb(0.84, 0.78, 0.62), borderWidth: 0.6 });
+                // Faixa superior fina dourada/marinho
+                page.drawRectangle({ x: 22, y: height - 30, width: width - 44, height: 8, color: corSec });
+                page.drawRectangle({ x: 22, y: height - 33, width: width - 44, height: 3, color: corPrim });
+
+                // Cabeçalho institucional limpo (fundo branco estilo Ofício da Prefeitura)
+                let hx = 42;
+                if (brasaoImg) {
+                    const bd = brasaoImg.scaleToFit(50, 50);
+                    page.drawImage(brasaoImg, { x: 38, y: height - 92, width: bd.width, height: bd.height });
+                    hx = 98;
+                }
+                drawTextFitPDF(page, 'PREFEITURA DO MUNICÍPIO DE SÃO PAULO', hx, height - 52, fontSerifBold, 12.2, 330, corSec);
+                drawTextFitPDF(page, 'SECRETARIA MUNICIPAL DA SAÚDE • VIGILÂNCIA SANITÁRIA (COVISA)', hx, height - 67, fontBold, 8.2, 330, corPrim);
+                drawTextFitPDF(page, `Ofício / Notificação nº ${protocolo}   •   ${cidadeAuto}, ${dataAuto}`, hx, height - 81, fontReg, 8.0, 330, corCinza);
+
+                // Selo de Prazo Fatal no topo direito
+                page.drawRectangle({ x: width - 166, y: height - 94, width: 130, height: 52, color: corFundo, borderColor: corPrim, borderWidth: 1.3 });
+                page.drawRectangle({ x: width - 166, y: height - 56, width: 130, height: 14, color: corPrim });
+                drawTextFitPDF(page, 'PRAZO DE ADEQUAÇÃO', width - 158, height - 52, fontBold, 6.9, 116, rgb(1, 1, 1));
+                drawTextFitPDF(page, `ATÉ ${prazoData}`, width - 158, height - 74, fontBold, 11.2, 116, corPrim);
+                drawTextFitPDF(page, 'CUMPRIMENTO OBRIGATÓRIO', width - 158, height - 88, fontBold, 6.2, 116, corCinza);
+
+                page.drawLine({ start: { x: 38, y: height - 104 }, end: { x: width - 38, y: height - 104 }, thickness: 1.0, color: corBorda });
+
+                // Título Solene Serifado Centralizado
+                y = height - 124;
+                const tituloNotif = tituloCustom ? tituloCustom.toUpperCase() : 'TERMO DE NOTIFICAÇÃO E INTIMAÇÃO SANITÁRIA';
+                const tNW = Math.min(fontSerifBold.widthOfTextAtSize(sanitizarTextoPDF(tituloNotif), 14), width - 80);
+                drawTextFitPDF(page, tituloNotif, (width - tNW) / 2, y, fontSerifBold, 14, width - 80, corSec);
+                const subNotif = `${nivelNotif} • Lei Municipal nº 13.725/2004 e Portaria SMS nº 266/2025`;
+                const sNW = Math.min(fontReg.widthOfTextAtSize(sanitizarTextoPDF(subNotif), 7.8), width - 80);
+                drawTextFitPDF(page, subNotif, (width - sNW) / 2, y - 14, fontReg, 7.8, width - 80, corPrim);
+                y -= 30;
+
+                // Quadro Destinatário (Notificado)
+                const idH = 82;
+                page.drawRectangle({ x: 38, y: y - idH, width: width - 76, height: idH, color: rgb(0.985, 0.988, 0.994), borderColor: corBorda, borderWidth: 0.9 });
+                page.drawRectangle({ x: 38, y: y - idH, width: 4, height: idH, color: corPrim });
+                drawTextFitPDF(page, 'DESTINATÁRIO / ESTABELECIMENTO NOTIFICADO', 50, y - 13, fontBold, 7.3, 300, corPrim);
+                drawKv('RAZÃO SOCIAL / NOME', nome.toUpperCase(), 50, y - 27, 320);
+                drawKv((cnpj.replace(/\D/g, '').length === 11) ? 'CPF' : 'CNPJ / CPF', cnpj || 'Não informado', 382, y - 27, 165);
+                drawKv('ENDEREÇO DO ESTABELECIMENTO', (endereco || 'Conforme cadastro').toUpperCase(), 50, y - 55, 275);
+                drawKv('MUNICÍPIO / UF', cidadeAuto.toUpperCase(), 334, y - 55, 115);
+                drawKv('ATIVIDADE / RAMO', (ramo || 'Comércio / Serviços').toUpperCase(), 456, y - 55, 92);
+                y = y - idH - 16;
+
+                // Texto Formal da Notificação (Tipografia Serifada Editorial)
+                drawTextFitPDF(page, 'I. DA CONSTATAÇÃO E FUNDAMENTAÇÃO LEGAL', 38, y, fontBold, 8.4, width - 76, corSec);
+                y -= 14;
+                const relatoNotif = relato || `Pelo presente instrumento oficial, fica o estabelecimento acima qualificado formalmente NOTIFICADO de que foram identificadas pendências e não conformidades frente às normas sanitárias vigentes (Lei Municipal nº 13.725/2004, Lei Estadual nº 10.083/1998 e Portaria SMS nº 266/2025). O responsável legal deverá providenciar a integral adequação das exigências listadas abaixo até a data limite de ${prazoData}, sob pena de lavratura de Auto de Infração, imposição de multa pecuniária (10 a 10.000 UFESP) e medidas cautelares cabíveis.`;
+                const bottomNotif = 218;
+                const rLines = quebrarLinhasPDF(relatoNotif, fontSerif, 10.0, width - 80);
+                rLines.slice(0, 11).forEach(ln => {
+                    if (y < bottomNotif + 80) return;
+                    if (ln) page.drawText(ln, { x: 40, y, size: 10.0, font: fontSerif, color: corEscuro });
+                    y -= 13.8;
+                });
+
+                // Checklist de Exigências com caixas [ ]
+                const exList = exigenciasRaw.split('\n').map(s => s.trim()).filter(Boolean);
+                if (exList.length > 0 && y > bottomNotif + 40) {
+                    y -= 8;
+                    drawTextFitPDF(page, 'II. CHECKLIST DE EXIGÊNCIAS PARA REGULARIZAÇÃO', 38, y, fontBold, 8.4, width - 76, corSec);
+                    y -= 14;
+                    exList.slice(0, 6).forEach((ex) => {
+                        if (y < bottomNotif + 14) return;
+                        page.drawRectangle({ x: 42, y: y - 1, width: 8.5, height: 8.5, borderColor: corPrim, borderWidth: 1.0, color: rgb(1, 1, 1) });
+                        const itemLines = quebrarLinhasPDF(ex, fontBold, 8.6, width - 102);
+                        itemLines.slice(0, 2).forEach((il, ii) => {
+                            if (y < bottomNotif + 8) return;
+                            page.drawText(il, { x: 57, y, size: 8.6, font: ii === 0 ? fontBold : fontReg, color: corEscuro });
+                            y -= 12.2;
+                        });
+                        y -= 2;
+                    });
+                }
+
+                // Quadro de Ciência e Recebimento do Notificado
+                const ciY = 128;
+                const ciH = 74;
+                page.drawRectangle({ x: 38, y: ciY, width: width - 76, height: ciH, color: corFundo, borderColor: corPrim, borderWidth: 1.0 });
+                drawTextFitPDF(page, 'III. CIÊNCIA E RECEBIMENTO DO RESPONSÁVEL LEGAL / NOTIFICADO', 48, ciY + ciH - 13, fontBold, 7.6, width - 96, corPrim);
+                page.drawText(sanitizarTextoPDF('Declaro ter recebido cópia desta Notificação Sanitária e ciência do prazo fatal de regularização acima estipulado.'), { x: 48, y: ciY + ciH - 26, size: 7.4, font: fontReg, color: corCinza });
+                page.drawText(sanitizarTextoPDF('Nome Legível: _______________________________________   RG/CPF: ______________________'), { x: 48, y: ciY + 26, size: 8.0, font: fontReg, color: corEscuro });
+                page.drawText(sanitizarTextoPDF('Data/Hora: ____/____/2026  ____:____   Assinatura do Notificado: _____________________________'), { x: 48, y: ciY + 10, size: 8.0, font: fontReg, color: corEscuro });
             }
 
-            // Rodapé com Assinatura Fixa DIRETORIA23.png + QR Code de Consulta/Validação
+            // Rodapé comum com Assinatura Fixa DIRETORIA23.png + QR Code de Consulta/Validação
             const dadosAssinatura = {
                 usarAssinaturaFixa: usarAssinatura,
                 fiscal: document.getElementById('docgen-fiscal')?.value || 'Giliard De Oliveira Santiago',
                 cargo: document.getElementById('docgen-cargo')?.value || 'Assessor Técnico CEVISA/COVIS/SMS'
             };
-            desenharBlocoAssinaturaFixa(page, sigImg, dadosAssinatura, fontBold, fontReg, corEscuro, corCinza, width / 2, 44, 230, 74);
+            desenharBlocoAssinaturaFixa(page, sigImg, dadosAssinatura, fontBold, fontReg, corEscuro, corCinza, width / 2, 42, 230, 72);
 
             const qrPortalUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?protocolo=' + protocolo)}`;
             const qrPortalImg = await carregarImagemEmbedPDF(pdfDoc, qrPortalUrl);
             if (qrPortalImg) {
-                page.drawImage(qrPortalImg, { x: width - 92, y: 42, width: 54, height: 54 });
-                page.drawText('Consultar', { x: width - 85, y: 33, size: 6.4, font: fontBold, color: corCinza });
+                page.drawImage(qrPortalImg, { x: width - 92, y: 40, width: 54, height: 54 });
+                page.drawText('Validar', { x: width - 78, y: 31, size: 6.4, font: fontBold, color: corCinza });
             }
-            drawTextFitPDF(page, `Documento assinado eletronicamente em ${cidadeAuto}, ${dataAuto} • Protocolo ${protocolo}`, 32, 28, fontReg, 7.0, width - 135, corCinza);
+            drawTextFitPDF(page, `Assinado eletronicamente em ${cidadeAuto}, ${dataAuto} • Prot. ${protocolo}`, 34, 28, fontReg, 7.0, width - 135, corCinza);
 
             // =================================================================
-            // PÁGINA 2: ANEXO FOTOGRÁFICO PERICIAL (COM AS PROVAS DA DENÚNCIA!)
+            // PÁGINA 2: ANEXO FOTOGRÁFICO PERICIAL (VISUAL TÉCNICO DE PERÍCIA)
             // =================================================================
             if (incluirAnexoFotos && fotosSel.length > 0) {
                 const page2 = pdfDoc.addPage([595.28, 841.89]);
-                page2.drawRectangle({ x: 18, y: 18, width: width - 36, height: height - 36, borderColor: corPrim, borderWidth: 1.8 });
-                page2.drawRectangle({ x: 18, y: height - 78, width: width - 36, height: 60, color: corSec });
-                drawTextFitPDF(page2, 'ANEXO FOTOGRÁFICO PERICIAL — EVIDÊNCIAS DA CONSTATAÇÃO', 32, height - 42, fontBold, 12.2, width - 64, rgb(1, 1, 1));
-                drawTextFitPDF(page2, `Estabelecimento: ${nome.toUpperCase()}  •  Protocolo: ${protocolo}  •  ${cidadeAuto}, ${dataAuto}`, 32, height - 60, fontReg, 8.0, width - 64, rgb(0.86, 0.90, 0.96));
+                desenharMolduraOficialPDF(page2, width, height, corPrim, corBorda);
+                page2.drawRectangle({ x: 22, y: height - 80, width: width - 44, height: 58, color: corSec });
+                page2.drawRectangle({ x: 22, y: height - 83, width: width - 44, height: 3, color: corPrim });
+                drawTextFitPDF(page2, 'ANEXO FOTOGRÁFICO PERICIAL — REGISTRO DE EVIDÊNCIAS', 36, height - 44, fontBold, 12.2, width - 72, rgb(1, 1, 1));
+                drawTextFitPDF(page2, `Estabelecimento: ${nome.toUpperCase()}  •  Protocolo: ${protocolo}  •  ${cidadeAuto}, ${dataAuto}`, 36, height - 62, fontReg, 8.0, width - 72, rgb(0.86, 0.90, 0.96));
 
                 const fotosParaPdf = fotosSel.slice(0, 4);
                 const cols = fotosParaPdf.length === 1 ? 1 : 2;
                 const cellW = cols === 1 ? (width - 80) : ((width - 92) / 2);
                 const cellH = fotosParaPdf.length <= 2 ? 320 : 270;
-                const startY = height - 96;
+                const startY = height - 98;
 
                 for (let i = 0; i < fotosParaPdf.length; i++) {
                     const col = i % cols;
@@ -13047,43 +13415,45 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                     const cyTop = startY - row * (cellH + 18);
                     const cyBot = cyTop - cellH;
 
-                    page2.drawRectangle({ x: cx, y: cyBot, width: cellW, height: cellH, color: rgb(0.98, 0.985, 0.995), borderColor: corBorda, borderWidth: 1 });
-                    page2.drawRectangle({ x: cx, y: cyTop - 18, width: cellW, height: 18, color: corPrim });
-                    drawTextFitPDF(page2, `EVIDÊNCIA FOTOGRÁFICA #${i + 1}`, cx + 8, cyTop - 12, fontBold, 7.5, cellW - 16, rgb(1, 1, 1));
+                    page2.drawRectangle({ x: cx, y: cyBot, width: cellW, height: cellH, color: rgb(0.985, 0.99, 0.998), borderColor: corBorda, borderWidth: 1.0 });
+                    page2.drawRectangle({ x: cx, y: cyTop - 20, width: cellW, height: 20, color: corSec });
+                    page2.drawRectangle({ x: cx, y: cyTop - 20, width: 6, height: 20, color: corPrim });
+                    drawTextFitPDF(page2, `PROVA FOTOGRÁFICA #${String(i + 1).padStart(2, '0')}  •  ${dataAuto}`, cx + 12, cyTop - 13, fontBold, 7.6, cellW - 20, rgb(1, 1, 1));
 
                     const jpgBytes = await converterFotoParaJpegBytesPDF(fotosParaPdf[i].url);
                     if (jpgBytes) {
                         try {
                             const embImg = await pdfDoc.embedJpg(jpgBytes);
-                            const imgBoxH = cellH - 72;
-                            const imgBoxW = cellW - 16;
+                            const imgBoxH = cellH - 76;
+                            const imgBoxW = cellW - 18;
                             const dims = embImg.scaleToFit(imgBoxW, imgBoxH);
                             page2.drawImage(embImg, {
                                 x: cx + (cellW - dims.width) / 2,
-                                y: cyBot + 48 + (imgBoxH - dims.height) / 2,
+                                y: cyBot + 50 + (imgBoxH - dims.height) / 2,
                                 width: dims.width,
                                 height: dims.height
                             });
                         } catch (_) {}
                     }
 
-                    const leg = fotosParaPdf[i].legenda || `Registro fotográfico #${i + 1} anexado ao processo ${protocolo}`;
-                    const legLines = quebrarLinhasPDF(leg, fontBold, 7.6, cellW - 16);
-                    let ly = cyBot + 36;
+                    // Faixa sombreada de legenda pericial
+                    page2.drawRectangle({ x: cx, y: cyBot, width: cellW, height: 46, color: rgb(0.94, 0.96, 0.985), borderColor: corBorda, borderWidth: 0.6 });
+                    const leg = fotosParaPdf[i].legenda || `Evidência fotográfica #${i + 1} vinculada ao protocolo ${protocolo}`;
+                    const legLines = quebrarLinhasPDF(leg, fontBold, 7.5, cellW - 16);
+                    let ly = cyBot + 34;
                     legLines.slice(0, 3).forEach(ln => {
-                        page2.drawText(ln, { x: cx + 8, y: ly, size: 7.6, font: fontBold, color: corEscuro });
+                        page2.drawText(ln, { x: cx + 8, y: ly, size: 7.5, font: fontBold, color: corEscuro });
                         ly -= 10;
                     });
                 }
 
                 desenharBlocoAssinaturaFixa(page2, sigImg, dadosAssinatura, fontBold, fontReg, corEscuro, corCinza, width / 2, 40, 220, 70);
-                drawTextFitPDF(page2, `Página 2/2 — Anexo Fotográfico Oficial • Protocolo ${protocolo} • ${cidadeAuto}, ${dataAuto}`, 32, 26, fontReg, 7.0, width - 64, corCinza);
+                drawTextFitPDF(page2, `Página 2/2 — Anexo Fotográfico Pericial • Protocolo ${protocolo} • Hash #${hashDoc.slice(0, 10)}`, 34, 26, fontReg, 7.0, width - 68, corCinza);
             }
 
             let pdfBytes = await pdfDoc.save();
-            if (dados.marcaAgua || dados.seloDourado) {
-                pdfBytes = await aplicarSegurancaAntiFraudePDF(pdfBytes, dados);
-            }
+            pdfBytes = await aplicarSegurancaAntiFraudePDF(pdfBytes, dados);
+
             const docLimpo = (cnpj || protocolo).replace(/[^a-zA-Z0-9]/g, '') || 'COVISA';
             const filename = ehMulta
                 ? `Auto_Infracao_IA_${docLimpo}.pdf`
@@ -13107,7 +13477,7 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
 
             if (fazerDownload) dispararDownloadBytesPDF(pdfBytes, filename);
             registrarLog("Multas & Notificações IA", `Emitiu ${filename} para ${nome}`);
-            showToast(fazerDownload ? "PDF Assinado Baixado!" : "Prévia Pronta!", `${filename} gerado com assinatura fixa.`, "success");
+            showToast(fazerDownload ? "PDF Assinado Baixado!" : "Prévia Pronta!", `${filename} gerado com design exclusivo.`, "success");
         } catch (err) {
             console.error("Erro ao gerar PDF Multas/Notificações IA:", err);
             showToast("Erro PDF", err.message, "error");
@@ -15687,23 +16057,93 @@ Responda APENAS JSON válido:
         const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?doc=' + dados.protocolo)}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
-        page.drawRectangle({ x: 20, y: 20, width: width - 40, height: height - 40, borderColor: corPrim, borderWidth: 1.8 });
-        page.drawRectangle({ x: 24, y: height - 96, width: width - 48, height: 72, color: rgb(0.96, 0.98, 0.995) });
-        let hx = 38;
-        if (brasaoImg) {
-            const bd = brasaoImg.scaleToFit(48, 48);
-            page.drawImage(brasaoImg, { x: 34, y: height - 84, width: bd.width, height: bd.height });
-            hx = 92;
-        }
-        drawTextFitPDF(page, 'PREFEITURA DO MUNICÍPIO DE SÃO PAULO • COVISA DIGITAL 2026', hx, height - 44, fontBold, 10.5, 450, corEscuro);
-        drawTextFitPDF(page, 'Secretaria Municipal da Saúde • Vigilância Sanitária / ANVISA', hx, height - 59, fontBold, 8.6, 450, corPrim);
-        drawTextFitPDF(page, `Protocolo: ${dados.protocolo}  |  Emissão: ${cidadeAuto}, ${dataAuto}`, hx, height - 74, fontReg, 8.0, 450, corCinza);
-
+        const fontSerifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+        const fontMonoHdr = await pdfDoc.embedFont(StandardFonts.CourierBold);
         let y = height - 108;
-        page.drawRectangle({ x: 34, y: y - 38, width: width - 68, height: 38, color: corPrim });
-        drawTextFitPDF(page, meta.pdfTitle || meta.title.toUpperCase(), 44, y - 16, fontBold, 10.8, width - 88, rgb(1, 1, 1));
-        drawTextFitPDF(page, meta.pdfSub || meta.sub, 44, y - 30, fontReg, 7.6, width - 88, rgb(0.92, 0.96, 0.99));
-        y -= 50;
+
+        if (meta.cat === 'anvisa') {
+            // ESTILO A: DOCUMENTO FEDERAL ANVISA (Faixa Verde/Ouro + Cabeçalho Ministério da Saúde)
+            desenharMolduraOficialPDF(page, width, height, rgb(0.04, 0.42, 0.24), corBorda);
+            page.drawRectangle({ x: 22, y: height - 30, width: width - 44, height: 8, color: rgb(0.04, 0.46, 0.26) });
+            page.drawRectangle({ x: 22, y: height - 34, width: width - 44, height: 4, color: rgb(0.92, 0.72, 0.06) });
+            page.drawRectangle({ x: 22, y: height - 96, width: width - 44, height: 62, color: rgb(0.95, 0.985, 0.965) });
+            desenharBrasaoVetorialPDF(page, 56, height - 65, 22, rgb(0.04, 0.42, 0.24), fontBold, 'BR', 'ANVISA');
+            drawTextFitPDF(page, 'REPÚBLICA FEDERATIVA DO BRASIL • MINISTÉRIO DA SAÚDE', 88, height - 50, fontBold, 9.8, 360, rgb(0.04, 0.36, 0.20));
+            drawTextFitPDF(page, 'AGÊNCIA NACIONAL DE VIGILÂNCIA SANITÁRIA — ANVISA', 88, height - 64, fontBold, 9.2, 360, corEscuro);
+            drawTextFitPDF(page, `Processo Federal: ${dados.protocolo}  •  ${cidadeAuto}, ${dataAuto}`, 88, height - 78, fontMonoHdr, 7.6, 360, corCinza);
+            page.drawRectangle({ x: width - 134, y: height - 86, width: 100, height: 40, color: rgb(0.04, 0.42, 0.24) });
+            drawTextFitPDF(page, 'REGULAÇÃO', width - 124, height - 60, fontBold, 7.2, 82, rgb(0.96, 0.86, 0.35));
+            drawTextFitPDF(page, 'FEDERAL', width - 124, height - 74, fontBold, 9.0, 82, rgb(1, 1, 1));
+            y = height - 108;
+            page.drawRectangle({ x: 34, y: y - 38, width: width - 68, height: 38, color: rgb(0.04, 0.42, 0.24) });
+            drawTextFitPDF(page, meta.pdfTitle || meta.title.toUpperCase(), 44, y - 16, fontBold, 10.8, width - 88, rgb(1, 1, 1));
+            drawTextFitPDF(page, meta.pdfSub || meta.sub, 44, y - 30, fontReg, 7.6, width - 88, rgb(0.92, 0.98, 0.94));
+            y -= 50;
+        } else if (meta.engine === 'planilha' || meta.cat === 'boaspraticas') {
+            // ESTILO B: FORMULÁRIO TÉCNICO ISO / POP / BOAS PRÁTICAS (Grade de Cabeçalho Técnico)
+            page.drawRectangle({ x: 20, y: 20, width: width - 40, height: height - 40, borderColor: corPrim, borderWidth: 1.6 });
+            const hTop = height - 24;
+            page.drawRectangle({ x: 26, y: hTop - 68, width: width - 52, height: 68, color: rgb(0.975, 0.985, 0.998), borderColor: corPrim, borderWidth: 1.2 });
+            page.drawLine({ start: { x: 118, y: hTop }, end: { x: 118, y: hTop - 68 }, thickness: 1.0, color: corPrim });
+            page.drawLine({ start: { x: width - 154, y: hTop }, end: { x: width - 154, y: hTop - 68 }, thickness: 1.0, color: corPrim });
+            page.drawLine({ start: { x: width - 154, y: hTop - 23 }, end: { x: width - 26, y: hTop - 23 }, thickness: 0.7, color: corBorda });
+            page.drawLine({ start: { x: width - 154, y: hTop - 46 }, end: { x: width - 26, y: hTop - 46 }, thickness: 0.7, color: corBorda });
+            if (brasaoImg) {
+                const bd = brasaoImg.scaleToFit(46, 46);
+                page.drawImage(brasaoImg, { x: 48, y: hTop - 57, width: bd.width, height: bd.height });
+            } else {
+                desenharBrasaoVetorialPDF(page, 72, hTop - 34, 20, corPrim, fontBold, 'POP', 'BPF');
+            }
+            drawTextFitPDF(page, meta.pdfTitle || meta.title.toUpperCase(), 126, hTop - 24, fontBold, 10.4, width - 290, corPrim);
+            drawTextFitPDF(page, meta.pdfSub || meta.sub, 126, hTop - 40, fontReg, 7.8, width - 290, corEscuro);
+            drawTextFitPDF(page, 'CONTROLE DE QUALIDADE & BOAS PRÁTICAS SANITÁRIAS', 126, hTop - 55, fontBold, 7.0, width - 290, corCinza);
+            drawTextFitPDF(page, `CÓD: POP-${String(meta.num || '01').padStart(2, '0')}/26`, width - 146, hTop - 15, fontMonoHdr, 7.4, 114, corPrim);
+            drawTextFitPDF(page, `DATA: ${dataAuto}`, width - 146, hTop - 38, fontMonoHdr, 7.4, 114, corEscuro);
+            drawTextFitPDF(page, 'REVISÃO: 01 • ATIVO', width - 146, hTop - 60, fontBold, 7.0, 114, rgb(0.05, 0.48, 0.28));
+            y = hTop - 82;
+        } else if (meta.cat === 'defesa' || meta.cat === 'solicitacoes') {
+            // ESTILO C: PEÇA JURÍDICA / REQUERIMENTO SOLENE (Tipografia Serifada Limpa)
+            page.drawRectangle({ x: 24, y: 24, width: width - 48, height: height - 48, borderColor: corBorda, borderWidth: 1.0 });
+            page.drawRectangle({ x: 24, y: height - 30, width: width - 48, height: 6, color: corPrim });
+            let hx = 40;
+            if (brasaoImg) {
+                const bd = brasaoImg.scaleToFit(44, 44);
+                page.drawImage(brasaoImg, { x: 38, y: height - 86, width: bd.width, height: bd.height });
+                hx = 92;
+            }
+            drawTextFitPDF(page, 'PREFEITURA DO MUNICÍPIO DE SÃO PAULO', hx, height - 52, fontSerifBold, 11.8, 360, corEscuro);
+            drawTextFitPDF(page, 'Secretaria Municipal da Saúde • Coordenação de Vigilância em Saúde (COVISA)', hx, height - 66, fontReg, 8.2, 360, corPrim);
+            drawTextFitPDF(page, `Protocolo Administrativo: ${dados.protocolo}   •   ${cidadeAuto}, ${dataAuto}`, hx, height - 80, fontMonoHdr, 7.6, 360, corCinza);
+            page.drawLine({ start: { x: 36, y: height - 94 }, end: { x: width - 36, y: height - 94 }, thickness: 1.2, color: corPrim });
+            const tDef = meta.pdfTitle || meta.title.toUpperCase();
+            const tDefW = Math.min(fontSerifBold.widthOfTextAtSize(sanitizarTextoPDF(tDef), 13.0), width - 76);
+            drawTextFitPDF(page, tDef, (width - tDefW) / 2, height - 114, fontSerifBold, 13.0, width - 76, corPrim);
+            const sDef = meta.pdfSub || meta.sub;
+            const sDefW = Math.min(fontReg.widthOfTextAtSize(sanitizarTextoPDF(sDef), 7.8), width - 76);
+            drawTextFitPDF(page, sDef, (width - sDefW) / 2, height - 128, fontReg, 7.8, width - 76, corCinza);
+            y = height - 144;
+        } else {
+            // ESTILO D: CERTIFICADO / LICENÇA COMERCIAL & INSTITUCIONAL (Moldura Dupla + Selo)
+            desenharMolduraOficialPDF(page, width, height, corPrim, corBorda);
+            desenharSeloMarcaAguaFundoPDF(page, width / 2, height * 0.46, 108, corPrim, fontBold, 'COVISA SP', 'LICENCIADO', 'PORTAL OFICIAL');
+            page.drawRectangle({ x: 22, y: height - 96, width: width - 44, height: 74, color: rgb(0.96, 0.98, 0.996) });
+            page.drawRectangle({ x: 22, y: height - 99, width: width - 44, height: 3, color: corPrim });
+            let hx = 38;
+            if (brasaoImg) {
+                const bd = brasaoImg.scaleToFit(48, 48);
+                page.drawImage(brasaoImg, { x: 34, y: height - 84, width: bd.width, height: bd.height });
+                hx = 92;
+            }
+            drawTextFitPDF(page, 'PREFEITURA DO MUNICÍPIO DE SÃO PAULO • COVISA DIGITAL 2026', hx, height - 44, fontBold, 10.5, 450, corEscuro);
+            drawTextFitPDF(page, 'Secretaria Municipal da Saúde • Vigilância Sanitária / ANVISA', hx, height - 59, fontBold, 8.6, 450, corPrim);
+            drawTextFitPDF(page, `Protocolo: ${dados.protocolo}  |  Emissão: ${cidadeAuto}, ${dataAuto}`, hx, height - 74, fontReg, 8.0, 450, corCinza);
+
+            y = height - 108;
+            page.drawRectangle({ x: 34, y: y - 38, width: width - 68, height: 38, color: corPrim });
+            drawTextFitPDF(page, meta.pdfTitle || meta.title.toUpperCase(), 44, y - 16, fontBold, 10.8, width - 88, rgb(1, 1, 1));
+            drawTextFitPDF(page, meta.pdfSub || meta.sub, 44, y - 30, fontReg, 7.6, width - 88, rgb(0.92, 0.96, 0.99));
+            y -= 50;
+        }
 
         // Identificação do Estabelecimento
         const endFull = [dados.rua, dados.num ? `nº ${dados.num}` : '', dados.bairro, cidadeAuto].filter(Boolean).join(', ');
@@ -16499,8 +16939,14 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
         desenharMolduraOficialPDF(page, width, height, t.cor, corBorda);
         desenharSeloMarcaAguaFundoPDF(page, width / 2, height * 0.54, 105, t.cor, fontBold, 'GUIA DE ARRECADACAO', t.sigla, 'DOCUMENTO OFICIAL');
 
-        // Cabeçalho institucional (Via do Contribuinte)
+        // Cabeçalho institucional diferenciado (Federal GRU c/ faixa verde-ouro vs Municipal DAMSP)
         page.drawRectangle({ x: 22, y: height - 100, width: width - 44, height: 78, color: t.bg });
+        if (modelo.layout === 'gru') {
+            page.drawRectangle({ x: 22, y: height - 28, width: width - 44, height: 6, color: rgb(0.04, 0.46, 0.26) });
+            page.drawRectangle({ x: 22, y: height - 31, width: width - 44, height: 3, color: rgb(0.92, 0.72, 0.06) });
+        } else if (modelo.layout === 'multa') {
+            page.drawRectangle({ x: 22, y: height - 100, width: 8, height: 78, color: t.cor });
+        }
         page.drawRectangle({ x: 22, y: height - 104, width: width - 44, height: 4, color: t.cor });
 
         let hx = 36;
