@@ -2230,9 +2230,9 @@
         </a>
       </nav>
       
-      <div class="sidebar-footer">
-        <p style="margin-bottom:5px; font-weight:900; color:var(--gemini-purple);">Gemini 2.5 Flash Core</p>
-        <p>Status da IA: <span id="status-ia-sidebar" style="color:var(--success); font-weight:800;">Ativa e Conectada</span></p>
+      <div class="sidebar-footer" style="cursor:pointer;" onclick="abrirModalMultiIACentral()" title="Clique para configurar o token e ver as cotas da Central Multi-IA">
+        <p style="margin-bottom:5px; font-weight:900; color:var(--gemini-purple);"><i class="fas fa-microchip"></i> Central Multi-IA • 5 Provedores</p>
+        <p>Motor IA: <span id="status-ia-sidebar" style="color:var(--warning); font-weight:800;">Configurar Token</span></p>
       </div>
     </aside>
 
@@ -2246,6 +2246,9 @@
         </div>
 
         <div class="nasa-telemetry-strip">
+          <button type="button" class="nasa-pill" id="nasa-multiia-btn" onclick="abrirModalMultiIACentral()" style="cursor:pointer; border-color:rgba(251,191,36,0.55); color:#fde68a;" title="Configurar Token e Cotas da Central Multi-IA (Cloudflare)">
+            <i class="fas fa-brain" style="color:#c084fc;"></i> <span id="nasa-multiia-label">MULTI-IA: CONFIGURAR</span>
+          </button>
           <span class="nasa-pill" id="nasa-active-module"><i class="fas fa-satellite-dish" style="color:#38bdf8;"></i> CENTRO DE COMANDO</span>
           <span class="nasa-pill" id="nasa-live-clock"><i class="far fa-clock" style="color:#c084fc;"></i> --:--:-- SP</span>
           <span class="nasa-pill pill-live"><span class="pulse-online" style="width:8px; height:8px;"></span> ONLINE</span>
@@ -5086,6 +5089,65 @@
   </div>
 
 
+  <div class="modal-overlay" id="modalMultiIACentral" onclick="if(event.target===this) fecharModalMultiIACentral()">
+    <div class="modal-box" style="max-width: 780px; border: 1px solid rgba(0, 229, 255, 0.4);">
+      <div class="modal-header" style="padding: 20px 26px;">
+        <h3 style="font-size: 1.25rem; margin: 0;"><i class="fas fa-microchip" style="color: #00e5ff;"></i> Central Multi-IA (Cloudflare Workers)</h3>
+        <button class="btn-close" onclick="fecharModalMultiIACentral()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body" style="padding: 22px 26px; display: flex; flex-direction: column; gap: 16px;">
+        <div style="background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.3); border-radius: 12px; padding: 14px 16px; font-size: 0.88rem; color: #e2e8f0; line-height: 1.5;">
+          <strong style="color: #00e5ff;"><i class="fas fa-shield-alt"></i> Arquitetura Anti-429 Ativa:</strong> Todas as chamadas de IA do painel passam agora pela sua Central Multi-IA (<code>multi-ia-central.jeffinho1995sp.workers.dev</code>) com <strong>5 provedores gratuitos (9 modelos)</strong>. Nenhuma chave de API fica exposta no código HTML — o seu <code>LAB_ADMIN_TOKEN</code> fica guardado apenas no navegador deste PC.
+        </div>
+
+        <div class="docgen-box">
+          <div class="docgen-box-title">
+            <span><i class="fas fa-key" style="color: #fbbf24;"></i> Token Administrativo (LAB_ADMIN_TOKEN)</span>
+            <span id="multiia-modal-status-badge" class="wa-pill-status wa-pill-off">Não configurado</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <input type="password" id="multiia-token-input" class="form-input" placeholder="Cole aqui o seu LAB_ADMIN_TOKEN de 64 caracteres..." style="flex: 1; min-width: 240px; padding: 11px 14px; font-family: var(--font-code); font-size: 0.88rem;" />
+            <button type="button" class="wa-btn-sm" onclick="alternarVisibilidadeTokenMultiIA()" title="Mostrar/Ocultar token"><i class="fas fa-eye" id="multiia-eye-icon"></i></button>
+            <button type="button" class="btn btn-success" style="padding: 10px 18px; font-size: 0.88rem;" onclick="salvarTokenMultiIA()"><i class="fas fa-save"></i> Salvar & Conectar</button>
+            <button type="button" class="wa-btn-sm" style="border-color: var(--danger); color: #fca5a5;" onclick="limparTokenMultiIA()" title="Remover token deste navegador"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+
+        <div class="docgen-box">
+          <div class="docgen-box-title">
+            <span><i class="fas fa-route" style="color: #c084fc;"></i> Modo de Roteamento das IAs</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <label style="background: #060d1c; border: 1px solid #26385a; border-radius: 10px; padding: 11px 13px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start;">
+              <input type="radio" name="multiia-mode" id="multiia-mode-ai" value="ai" checked onchange="salvarModoMultiIA('ai')" style="margin-top: 3px; accent-color: #00e5ff;" />
+              <div>
+                <strong style="color: #ffffff; font-size: 0.85rem; display: block;">Failover Rápido (/api/ai)</strong>
+                <span style="color: #94a3b8; font-size: 0.75rem;">Recomendado. Tenta o principal e, se der 429/402, cai na hora para Groq, Workers AI, OpenRouter ou Z.AI.</span>
+              </div>
+            </label>
+            <label style="background: #060d1c; border: 1px solid #26385a; border-radius: 10px; padding: 11px 13px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start;">
+              <input type="radio" name="multiia-mode" id="multiia-mode-analyze" value="analyze" onchange="salvarModoMultiIA('analyze')" style="margin-top: 3px; accent-color: #c084fc;" />
+              <div>
+                <strong style="color: #ffffff; font-size: 0.85rem; display: block;">Consenso Multi-IA (/api/analyze)</strong>
+                <span style="color: #94a3b8; font-size: 0.75rem;">Consulta até 3 provedores diferentes em conjunto para máxima precisão (consome mais cota).</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="docgen-box">
+          <div class="docgen-box-title">
+            <span><i class="fas fa-server" style="color: #10b981;"></i> Status dos 9 Modelos & Cotas Diárias</span>
+            <button type="button" class="wa-btn-sm btn-chat" id="btn-multiia-check" onclick="consultarStatusMultiIACentral()" style="padding: 5px 12px; font-size: 0.76rem;"><i class="fas fa-sync-alt"></i> Consultar Status</button>
+          </div>
+          <div id="multiia-models-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; max-height: 230px; overflow-y: auto;">
+            <div style="grid-column: 1 / -1; color: #94a3b8; font-size: 0.82rem; text-align: center; padding: 14px;">Salve o token e clique em "Consultar Status" para ver as cotas em tempo real.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
     import { getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, query, where, orderBy, getDoc, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
@@ -5108,10 +5170,262 @@
     const db = getFirestore(app);
     const auth = getAuth(app);
 
-    const chaveOculta = "Idel4NPPfWBgTvpa-i8y_QjZgC1Mejx7BySazIA";
-    const GEMINI_API_KEY = chaveOculta.split('').reverse().join('');
+    // Chave direta removida por segurança — todas as IAs rodam via Central Multi-IA (Cloudflare Secrets)
+    const GEMINI_API_KEY = "MULTI_IA_CENTRAL";
 
     const CLOUDFLARE_WORKER_URL = "https://covisa.jeffinho1995sp.workers.dev";
+    const MULTI_IA_WORKER_URL = "https://multi-ia-central.jeffinho1995sp.workers.dev";
+    const MULTI_IA_TOKEN_KEY = "covisa_multi_ia_token_v1";
+    const MULTI_IA_MODE_KEY = "covisa_multi_ia_mode_v1";
+
+    function obterTokenMultiIA() {
+      return (localStorage.getItem(MULTI_IA_TOKEN_KEY) || '').trim();
+    }
+
+    function obterModoMultiIA() {
+      return localStorage.getItem(MULTI_IA_MODE_KEY) === 'analyze' ? 'analyze' : 'ai';
+    }
+
+    function atualizarBadgesMultiIA(ultimoModelo = '') {
+      const tok = obterTokenMultiIA();
+      const btn = document.getElementById('nasa-multiia-btn');
+      const lbl = document.getElementById('nasa-multiia-label');
+      const sb = document.getElementById('status-ia-sidebar');
+      const mb = document.getElementById('multiia-modal-status-badge');
+
+      if (tok && tok.length >= 32) {
+        if (btn) {
+          btn.style.borderColor = 'rgba(0, 245, 160, 0.55)';
+          btn.style.color = '#6ee7b7';
+        }
+        if (lbl) lbl.innerText = ultimoModelo ? `MULTI-IA: ${ultimoModelo.toUpperCase()}` : 'MULTI-IA: 5 PROVEDORES ON';
+        if (sb) {
+          sb.style.color = 'var(--success)';
+          sb.innerText = ultimoModelo ? `Online (${ultimoModelo})` : 'Central Multi-IA Ativa';
+        }
+        if (mb) {
+          mb.className = 'wa-pill-status wa-pill-on';
+          mb.innerText = 'Conectado';
+        }
+      } else {
+        if (btn) {
+          btn.style.borderColor = 'rgba(251, 191, 36, 0.6)';
+          btn.style.color = '#fde68a';
+        }
+        if (lbl) lbl.innerText = 'MULTI-IA: CONFIGURAR';
+        if (sb) {
+          sb.style.color = 'var(--warning)';
+          sb.innerText = 'Configurar Token';
+        }
+        if (mb) {
+          mb.className = 'wa-pill-status wa-pill-off';
+          mb.innerText = 'Token Pendente';
+        }
+      }
+    }
+
+    window.abrirModalMultiIACentral = () => {
+      const m = document.getElementById('modalMultiIACentral');
+      if (!m) return;
+      const inp = document.getElementById('multiia-token-input');
+      if (inp) inp.value = obterTokenMultiIA();
+      const modo = obterModoMultiIA();
+      const rAi = document.getElementById('multiia-mode-ai');
+      const rAn = document.getElementById('multiia-mode-analyze');
+      if (rAi) rAi.checked = (modo === 'ai');
+      if (rAn) rAn.checked = (modo === 'analyze');
+      atualizarBadgesMultiIA();
+      m.style.display = 'flex';
+      if (obterTokenMultiIA().length >= 32) {
+        consultarStatusMultiIACentral();
+      }
+    };
+
+    window.fecharModalMultiIACentral = () => {
+      const m = document.getElementById('modalMultiIACentral');
+      if (m) m.style.display = 'none';
+    };
+
+    window.alternarVisibilidadeTokenMultiIA = () => {
+      const inp = document.getElementById('multiia-token-input');
+      const ico = document.getElementById('multiia-eye-icon');
+      if (!inp) return;
+      const isPwd = inp.type === 'password';
+      inp.type = isPwd ? 'text' : 'password';
+      if (ico) ico.className = isPwd ? 'fas fa-eye-slash' : 'fas fa-eye';
+    };
+
+    window.salvarModoMultiIA = (modo) => {
+      localStorage.setItem(MULTI_IA_MODE_KEY, modo === 'analyze' ? 'analyze' : 'ai');
+      if (typeof showToast === 'function') {
+        showToast('Modo Multi-IA Atualizado', modo === 'analyze' ? 'Consenso Multi-IA (/api/analyze) ativado.' : 'Failover Rápido (/api/ai) ativado.', 'success');
+      }
+    };
+
+    window.salvarTokenMultiIA = async () => {
+      const val = (document.getElementById('multiia-token-input')?.value || '').trim();
+      if (val.length < 32) {
+        if (typeof showToast === 'function') showToast('Token Inválido', 'Cole o LAB_ADMIN_TOKEN completo (mínimo 32 caracteres).', 'warning');
+        return;
+      }
+      localStorage.setItem(MULTI_IA_TOKEN_KEY, val);
+      atualizarBadgesMultiIA();
+      await consultarStatusMultiIACentral();
+    };
+
+    window.limparTokenMultiIA = () => {
+      localStorage.removeItem(MULTI_IA_TOKEN_KEY);
+      const inp = document.getElementById('multiia-token-input');
+      if (inp) inp.value = '';
+      atualizarBadgesMultiIA();
+      const grid = document.getElementById('multiia-models-grid');
+      if (grid) grid.innerHTML = '<div style="grid-column:1/-1;color:#94a3b8;font-size:0.82rem;text-align:center;padding:14px;">Token removido deste navegador.</div>';
+      if (typeof showToast === 'function') showToast('Token Removido', 'O LAB_ADMIN_TOKEN foi apagado deste navegador.', 'warning');
+    };
+
+    const _nativeFetch = window.fetch.bind(window);
+
+    window.consultarStatusMultiIACentral = async () => {
+      const tok = obterTokenMultiIA();
+      const grid = document.getElementById('multiia-models-grid');
+      const btn = document.getElementById('btn-multiia-check');
+      if (!tok) {
+        if (grid) grid.innerHTML = '<div style="grid-column:1/-1;color:#fde68a;font-size:0.82rem;text-align:center;padding:14px;">Informe e salve o LAB_ADMIN_TOKEN acima primeiro.</div>';
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Consultando...'; }
+      try {
+        const r = await _nativeFetch(`${MULTI_IA_WORKER_URL}/api/status`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${tok}` },
+          cache: 'no-store'
+        });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        atualizarBadgesMultiIA();
+        if (grid) {
+          grid.innerHTML = (j.models || []).map(([id, prov, modelName]) => {
+            const on = (j.enabled || []).includes(id);
+            const cool = (j.cooldown || []).find(x => x.provider === prov);
+            const used = (j.quota || []).find(x => x.provider === prov)?.calls || 0;
+            const stCor = !on ? '#94a3b8' : (cool ? '#f59e0b' : '#10b981');
+            const stTxt = !on ? 'Desativado' : (cool ? `Pausa (${cool.reason})` : 'Habilitado');
+            return `<div style="background:#060d1c;border:1px solid #223557;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;">
+              <span style="font-size:0.68rem;color:#94a3b8;text-transform:uppercase;font-weight:800;">${prov}</span>
+              <strong style="font-size:0.8rem;color:#f8fafc;word-break:break-all;">${modelName}</strong>
+              <span style="font-size:0.74rem;color:${stCor};font-weight:800;">${stTxt}</span>
+              <span style="font-size:0.7rem;color:#64748b;font-family:var(--font-code);">Grupo: ${used}/${j.limit || 100} chamadas</span>
+            </div>`;
+          }).join('');
+        }
+        if (typeof showToast === 'function') showToast('Central Multi-IA Online!', `${(j.enabled || []).length} modelos prontos sem risco de 429.`, 'success');
+      } catch (err) {
+        if (grid) grid.innerHTML = `<div style="grid-column:1/-1;color:#fca5a5;font-size:0.82rem;text-align:center;padding:14px;">Erro ao conectar: ${err.message}</div>`;
+        if (typeof showToast === 'function') showToast('Erro Multi-IA', err.message, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt"></i> Consultar Status'; }
+      }
+    };
+
+    // Interceptor transparente: redireciona todas as chamadas Gemini do painel para a Central Multi-IA (Cloudflare)
+    window.fetch = async function(input, init) {
+      const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      if (urlStr.startsWith('https://generativelanguage.googleapis.com/')) {
+        const tok = obterTokenMultiIA();
+        if (!tok) {
+          abrirModalMultiIACentral();
+          if (typeof showToast === 'function') {
+            showToast('Configure a Central Multi-IA', 'Cole seu LAB_ADMIN_TOKEN na janela aberta para ativar os 5 provedores de IA.', 'warning');
+          }
+          return new Response(JSON.stringify({ error: { message: 'Token da Central Multi-IA não configurado. Cole o LAB_ADMIN_TOKEN no botão MULTI-IA no topo.' } }), {
+            status: 401,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+
+        let reqBody = {};
+        try {
+          if (init && typeof init.body === 'string') reqBody = JSON.parse(init.body);
+        } catch (_) {}
+
+        const contents = Array.isArray(reqBody.contents) ? reqBody.contents : [];
+        const parts = [];
+        if (contents.length === 1 && Array.isArray(contents[0].parts)) {
+          contents[0].parts.forEach(p => parts.push(p));
+        } else if (contents.length > 1) {
+          contents.forEach(c => {
+            const rolePrefix = c.role === 'model' ? '[Assistente]: ' : '[Usuário]: ';
+            (c.parts || []).forEach(p => {
+              if (typeof p.text === 'string') parts.push({ text: rolePrefix + p.text });
+              else parts.push(p);
+            });
+          });
+        }
+
+        const payload = {
+          parts: parts.length ? parts : [{ text: '' }],
+          maxTokens: reqBody.generationConfig?.maxOutputTokens || 2048
+        };
+        if (reqBody.generationConfig?.responseMimeType) {
+          payload.responseMimeType = reqBody.generationConfig.responseMimeType;
+        }
+        if (Array.isArray(reqBody.tools) && reqBody.tools.some(t => t && (t.google_search || t.googleSearch))) {
+          payload.useSearch = true;
+        }
+
+        const route = obterModoMultiIA() === 'analyze' ? '/api/analyze' : '/api/ai';
+        const workerResp = await _nativeFetch(`${MULTI_IA_WORKER_URL}${route}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${tok}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await workerResp.json().catch(() => ({}));
+        if (!workerResp.ok || !data.ok) {
+          const msgErro = data.error || `Erro HTTP ${workerResp.status} na Central Multi-IA`;
+          if (workerResp.status === 401) abrirModalMultiIACentral();
+          return new Response(JSON.stringify({ error: { message: msgErro, details: data } }), {
+            status: workerResp.status || 503,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+
+        const activeTag = data.provider ? `${data.provider}/${data.model || ''}` : 'Multi-IA';
+        atualizarBadgesMultiIA(activeTag);
+
+        const geminiCompat = {
+          candidates: [
+            {
+              content: {
+                parts: [{ text: data.text || '' }]
+              },
+              groundingMetadata: {
+                groundingChunks: (data.fontes || []).map(f => ({
+                  web: { title: f.title || 'Abrir Prova', uri: f.uri }
+                }))
+              }
+            }
+          ],
+          _multiIA: {
+            provider: data.provider || data.primary?.provider || null,
+            model: data.model || data.primary?.model || null,
+            collaborative: !!data.collaborative,
+            attempts: data.attempts || data.responses || []
+          }
+        };
+
+        return new Response(JSON.stringify(geminiCompat), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      return _nativeFetch(input, init);
+    };
+
+    setTimeout(() => atualizarBadgesMultiIA(), 250);
 
 
     let idProcessoAtual = null;
