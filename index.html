@@ -3720,6 +3720,24 @@
           const docsSelecionados = [];
           const anexosBase64 = [];
 
+          const WORKER_UPLOAD_URL = "https://covisa.jeffinho1995sp.workers.dev/api/upload";
+          const enviarArquivoParaR2 = async (file) => {
+              try {
+                  const fd = new FormData();
+                  fd.append("file", file, file.name || "documento");
+                  const r = await fetch(WORKER_UPLOAD_URL, { method: "POST", body: fd });
+                  const j = await r.json().catch(() => ({}));
+                  if (r.ok && j.success && j.url) {
+                      return { ok: true, url: j.url };
+                  }
+                  return { ok: false, limitReached: Boolean(j.limit_reached || r.status === 507 || r.status === 413) };
+              } catch (_) {
+                  return { ok: false, limitReached: false };
+              }
+          };
+
+          const docsExcedidosSet = new Set();
+          let r2LimiteAtingido = false;
           const wrappers = document.querySelectorAll('.doc-wrapper');
           for (const wrapper of wrappers) {
               const checkbox = wrapper.querySelector('.doc-check');
@@ -3730,19 +3748,42 @@
                   if (fileInput && fileInput.files && fileInput.files.length > 0) {
                       for (let i = 0; i < fileInput.files.length; i++) {
                           const fotoArquivo = fileInput.files[i];
-                          const base64String = await comprimirEConverterFoto(fotoArquivo);
-                          anexosBase64.push({
-                              nome: docName,
-                              arquivoNome: fotoArquivo.name,
-                              dados: base64String
-                          });
+                          let salvoNoR2 = false;
+
+                          if (!r2LimiteAtingido) {
+                              const up = await enviarArquivoParaR2(fotoArquivo);
+                              if (up.ok) {
+                                  anexosBase64.push({
+                                      nome: docName,
+                                      arquivoNome: fotoArquivo.name,
+                                      url: up.url,
+                                      dados: up.url,
+                                      storage: "r2"
+                                  });
+                                  salvoNoR2 = true;
+                              } else if (up.limitReached) {
+                                  r2LimiteAtingido = true;
+                              }
+                          }
+
+                          if (!salvoNoR2) {
+                              try {
+                                  const base64String = await comprimirEConverterFoto(fotoArquivo);
+                                  anexosBase64.push({
+                                      nome: docName,
+                                      arquivoNome: fotoArquivo.name,
+                                      dados: base64String
+                                  });
+                              } catch (_) {
+                                  docsExcedidosSet.add(docName);
+                              }
+                          }
                       }
                   }
               }
           }
 
           let anexosSalvosParaBase = anexosBase64;
-          let avisoLimiteDoc = "";
           const totalBytesEstimado = JSON.stringify(anexosBase64).length;
           if (totalBytesEstimado > 880000) {
               const reduzidos = [];
@@ -3753,11 +3794,12 @@
                       reduzidos.push(item);
                       acumulado += tam;
                   } else {
-                      avisoLimiteDoc += (avisoLimiteDoc ? ", " : "") + item.nome;
+                      docsExcedidosSet.add(item.nome);
                   }
               }
               anexosSalvosParaBase = reduzidos;
           }
+          const avisoLimiteDoc = Array.from(docsExcedidosSet).join(", ");
 
           const docRef = await addDoc(collection(db, "pedidos"), {
               cnpj,
