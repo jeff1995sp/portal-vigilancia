@@ -2296,6 +2296,19 @@
     .malha-tag.proto { cursor: pointer; transition: 0.18s; }
     .malha-tag.proto:hover { background: rgba(56, 189, 248, 0.22); color: #ffffff; }
 
+  
+    /* REFINAMENTO VISUAL LIMPO — CENTRO DE COMANDO */
+    #view-processos .page-title { margin-bottom: 12px !important; padding-bottom: 10px !important; }
+    #view-processos .stats-grid { gap: 12px !important; margin-bottom: 14px !important; }
+    #view-processos .stat-card { padding: 14px 16px !important; border-radius: 13px !important; }
+    #view-processos .stat-icon { width: 44px !important; height: 44px !important; font-size: 1.25rem !important; }
+    #view-processos .stat-info p { font-size: 1.6rem !important; }
+    #view-processos .data-header { padding: 14px 20px !important; }
+    #view-processos .malha-kpi-strip { padding: 12px 20px !important; gap: 10px !important; }
+    #view-processos .malha-kpi-item { padding: 11px 14px !important; }
+    #view-processos .malha-kpi-item strong { font-size: 1.2rem !important; }
+    #view-processos .malha-pills-bar { padding: 10px 20px !important; }
+
   </style>
 
 </head>
@@ -2486,19 +2499,6 @@
             </div>
           </div>
           
-          <div style="background: linear-gradient(90deg, rgba(244, 63, 94, 0.12), rgba(14, 165, 233, 0.1)); border: 1px solid rgba(56, 189, 248, 0.35); border-left: 4px solid #f43f5e; border-radius: 14px; padding: 14px 20px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
-            <div style="display:flex; align-items:center; gap:12px;">
-              <div style="width:42px; height:42px; border-radius:11px; background:rgba(244,63,94,0.18); border:1px solid rgba(244,63,94,0.45); display:flex; align-items:center; justify-content:center; color:#fb7185; font-size:1.2rem;"><i class="fas fa-crosshairs"></i></div>
-              <div>
-                <strong style="color:#ffffff; font-size:0.98rem; display:block;">Radar Hunter 360° ganhou uma aba exclusiva em tela cheia!</strong>
-                <span style="color:#94a3b8; font-size:0.82rem;">Captação real no mapa por raio (500m a 5km), Mini-Laudo PDF "Isca", CRM de vendas e script WhatsApp pronto.</span>
-              </div>
-            </div>
-            <button type="button" class="btn btn-primary" style="padding: 10px 18px; font-size: 0.86rem; background: linear-gradient(135deg, #f43f5e, #e11d48);" onclick="switchView('view-radar', document.getElementById('nav-item-radar'))">
-              <i class="fas fa-satellite-dish"></i> Abrir Radar Hunter 360°
-            </button>
-          </div>
-
           <section class="data-section">
             <div class="data-header" style="flex-wrap: wrap; gap: 12px;">
               <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -6883,12 +6883,13 @@ Retorne APENAS um JSON puro (deixe string vazia "" se não encontrar, NUNCA escr
     async function enriquecerLoteComMultiIA(loteAlvos, cidadeAlvo) {
         if (!loteAlvos.length) return;
         const resumo = loteAlvos.map((a, i) => `${i}: ${a.nome} | ${a.categoria} | ${a.endereco} | Tel:${a.telefone || 'sem'}`).join('\n');
-        const prompt = `Você é um estrategista comercial de Regularização Sanitária (COVISA SP / ANVISA).
-Analise estes estabelecimentos REAIS captados no mapa em "${cidadeAlvo}":
+        const prompt = `Você é um investigador de Vigilância Sanitária (COVISA SP) usando busca web em tempo real.
+Pesquise no Google Avaliações, Reclame Aqui e iFood estes estabelecimentos REAIS em "${cidadeAlvo}":
 ${resumo}
 
-Para cada índice, retorne JSON array avaliando risco sanitário real do ramo e criando uma abordagem comercial altamente persuasiva para WhatsApp (máx 42 palavras):
-[{"i":0,"nivel":"VERMELHO|AMARELO|VERDE","score":88,"perigo":"Diagnóstico objetivo de 18-30 palavras sobre o risco sanitário típico e oportunidade de regularização deste local.","script_whatsapp":"Mensagem natural citando o nome do estabelecimento oferecendo regularização sem burocracia."}]`;
+Para cada índice, procure RECLAMAÇÕES REAIS de clientes (higiene, alimento estragado/vencido, barata/inseto, sujeira, mal-estar, atendimento ou falta de cuidado) e a nota no Google Avaliações / Reclame Aqui.
+Retorne APENAS um JSON array (sem markdown):
+[{"i":0,"nivel":"VERMELHO|AMARELO|VERDE","score":92,"nota_google":"4.1 (Google) ou Sem nota","fonte":"Reclame Aqui + Google Avaliações","perigo":"Resumo fiel da reclamação real encontrada (ex: cliente relatou comida fria/higiene precária no Google Avaliações). Se não houver queixa pública, informe explicitamente 'Sem reclamação pública localizada no Google/Reclame Aqui — oportunidade preventiva.'","script_whatsapp":"Mensagem natural e respeitosa para WhatsApp citando o nome do estabelecimento oferecendo regularização sanitária preventiva."}]`;
 
         try {
             const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
@@ -6896,12 +6897,19 @@ Para cada índice, retorne JSON array avaliando risco sanitário real do ramo e 
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: prompt }] }],
-                    generationConfig: { maxOutputTokens: 1800, responseMimeType: 'application/json' }
+                    tools: [{ google_search: {} }],
+                    generationConfig: { maxOutputTokens: 2200 }
                 })
             });
             if (!resp.ok) return;
             const d = await resp.json();
             const txt = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const chunks = d.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+            const provasGlobais = chunks
+                .filter(c => c && c.web && c.web.uri)
+                .map(c => ({ title: c.web.title || 'Ver Avaliação / Reclamação', uri: c.web.uri }))
+                .slice(0, 6);
+
             const m = txt.match(/\[[\s\S]*\]/);
             if (!m) return;
             const arr = JSON.parse(m[0]);
@@ -6911,9 +6919,16 @@ Para cada índice, retorne JSON array avaliando risco sanitário real do ramo e 
                 if (!alvo) return;
                 if (item.nivel) alvo.nivel = normalizarNivelRadar(item.nivel);
                 if (item.score) alvo.score_oportunidade = Math.max(40, Math.min(99, Number(item.score) || alvo.score_oportunidade));
+                if (limparValorVazioIA(item.nota_google)) alvo.nota_google = limparValorVazioIA(item.nota_google);
                 if (limparValorVazioIA(item.perigo)) alvo.perigo = limparValorVazioIA(item.perigo);
                 if (limparValorVazioIA(item.script_whatsapp)) alvo.script_whatsapp = limparValorVazioIA(item.script_whatsapp);
-                alvo.fonte = 'Mapa Real + Multi-IA';
+                alvo.fonte = limparValorVazioIA(item.fonte) || 'Reclame Aqui + Google Avaliações';
+                const qBusca = encodeURIComponent(`"${alvo.nome}" ${cidadeAlvo}`);
+                alvo.provas_web = [
+                    ...provasGlobais.slice(0, 2),
+                    { title: 'Ver no Reclame Aqui', uri: `https://www.google.com/search?q=site:reclameaqui.com.br+${qBusca}` },
+                    { title: 'Ver Google Avaliações', uri: `https://www.google.com/search?q=${qBusca}+avaliacoes+google` }
+                ];
             });
         } catch (_) {}
     }
@@ -8685,7 +8700,7 @@ REGRAS OBRIGATÓRIAS:
         trExpanded.className = "row-expanded-content";
         
         let notaLimpa = processo.notas ? processo.notas : "Nenhuma anotação privada registrada pelo auditor.";
-        let docsLimpos = processo.docs ? processo.docs : "Nenhum relato descrito no preenchimento.";
+        let docsLimpos = Array.isArray(processo.docs) ? (processo.docs.length ? processo.docs.join(", ") : "Nenhum documento marcado.") : (processo.docs ? String(processo.docs) : "Nenhum relato descrito no preenchimento.");
         
         trExpanded.innerHTML = `
           <td colspan="6">
@@ -9031,7 +9046,7 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
           document.getElementById("modal-nome").innerText = dadosDoCliente.nome || "Sem registro";
           document.getElementById("modal-data").innerText = dadosDoCliente.data || 'Indisponível';
           document.getElementById("modal-ramo").innerText = dadosDoCliente.tipo || "Geral";
-          document.getElementById("modal-docs").innerText = dadosDoCliente.docs || "Nenhum relatório declarado.";
+          document.getElementById("modal-docs").innerText = (Array.isArray(dadosDoCliente.docs) ? (dadosDoCliente.docs.length ? dadosDoCliente.docs.join("\n• ") : "Nenhum documento marcado.") : (dadosDoCliente.docs || "Nenhum relatório declarado."));
           
           verificarAPI_CNPJ(dadosDoCliente.cnpj);
 
