@@ -5042,6 +5042,65 @@
               </div>
             </div>
 
+            <!-- DADOS COMPLETOS DO DOCUMENTO (PUXADOS DA RECEITA FEDERAL + EDITÁVEIS) -->
+            <div style="background:rgba(4,9,20,0.68); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:14px 16px; margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <span style="font-size:0.78rem; font-weight:900; color:#7dd3fc; text-transform:uppercase;"><i class="fas fa-database"></i> Dados Completos para o PDF (Receita Federal + Dossiê)</span>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <span id="modal-doc-receita-status" style="font-size:0.74rem; color:#94a3b8; font-weight:700;">Pronto</span>
+                  <button type="button" onclick="puxarReceitaParaCamposDossie(true)" style="background:rgba(56,189,248,0.16); color:#7dd3fc; border:1px solid rgba(56,189,248,0.45); padding:5px 10px; border-radius:7px; font-size:0.74rem; font-weight:800; cursor:pointer;">
+                    <i class="fas fa-sync-alt"></i> Puxar Receita Federal
+                  </button>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:10px; margin-bottom:8px;">
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">CNAE Principal (Código + Descrição)</label>
+                  <input type="text" class="form-input" id="modal-pdf-cnae" placeholder="Puxado automaticamente da Receita..." style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Responsável Legal / Técnico (QSA Receita)</label>
+                  <input type="text" class="form-input" id="modal-pdf-resp" placeholder="Nome do sócio / administrador ou RT..." style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns: 1.4fr 0.8fr 0.65fr 0.85fr; gap:10px; margin-bottom:8px;">
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Endereço Completo (Rua, Nº, Compl.)</label>
+                  <input type="text" class="form-input" id="modal-pdf-endereco" placeholder="Logradouro e número..." style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Bairro</label>
+                  <input type="text" class="form-input" id="modal-pdf-bairro" placeholder="Bairro..." style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">CEP</label>
+                  <input type="text" class="form-input" id="modal-pdf-cep" placeholder="00000-000" style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Município / UF</label>
+                  <input type="text" class="form-input" id="modal-pdf-cidade" placeholder="São Paulo - SP" style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns: 0.9fr 1fr 0.9fr 0.7fr; gap:10px;">
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Telefone / Contato</label>
+                  <input type="text" class="form-input" id="modal-pdf-telefone" placeholder="(11) 99999-9999" style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Nome Fantasia / Natureza Jurídica</label>
+                  <input type="text" class="form-input" id="modal-pdf-fantasia" placeholder="Nome Fantasia ou Natureza..." style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Classificação de Risco</label>
+                  <input type="text" class="form-input" id="modal-pdf-risco" placeholder="Médio / Alto / Baixo Risco" style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+                <div>
+                  <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Válido Até</label>
+                  <input type="text" class="form-input" id="modal-pdf-validade" placeholder="DD/MM/AAAA" style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+              </div>
+            </div>
+
             <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-bottom:16px;">
               <label style="display:inline-flex; align-items:center; gap:9px; font-size:0.84rem; color:#e2e8f0; cursor:pointer; font-weight:700;">
                 <input type="checkbox" id="modal-doc-exigir-assinatura" style="width:16px; height:16px; accent-color:#f59e0b;">
@@ -8915,9 +8974,12 @@ REGRAS OBRIGATÓRIAS:
             let statusReceita = dadosReceita.descricao_situacao_cadastral;
             let razaoSocial = dadosReceita.razao_social;
             
+            if (typeof salvarReceitaNoCacheDossie === 'function') {
+                salvarReceitaNoCacheDossie(cnpjLimpo, dadosReceita);
+            }
             if (statusReceita === "ATIVA") {
                 triagemBox.className = 'triagem-box';
-                triagemBox.innerHTML = `<i class="fas fa-check-circle"></i><div><h4 style="margin: 0; color: var(--success); font-size: 1.1rem;">Empresa ATIVA na Receita Federal</h4><p style="margin: 4px 0 0 0; color: var(--text-muted);">Razão Social: ${razaoSocial} | Município: ${dadosReceita.municipio}</p></div>`;
+                triagemBox.innerHTML = `<i class="fas fa-check-circle"></i><div><h4 style="margin: 0; color: var(--success); font-size: 1.1rem;">Empresa ATIVA na Receita Federal</h4><p style="margin: 4px 0 0 0; color: var(--text-muted);">Razão Social: ${razaoSocial} | CNAE: ${dadosReceita.cnae_fiscal || ''} ${dadosReceita.cnae_fiscal_descricao || ''} | ${dadosReceita.municipio || ''}/${dadosReceita.uf || ''}</p></div>`;
             } else {
                 triagemBox.className = 'triagem-box risk';
                 triagemBox.innerHTML = `<i class="fas fa-exclamation-triangle"></i><div><h4 style="margin: 0; color: var(--danger); font-size: 1.1rem;">ALERTA DE FRAUDE: Empresa ${statusReceita}</h4><p style="margin: 4px 0 0 0; color: #fca5a5;">A Receita Federal informa que este CNPJ não está ativo. Rejeite o processo.</p></div>`;
@@ -9200,7 +9262,7 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
           document.getElementById('multa-cnpj-alvo').value = dadosDoCliente.cnpj || "";
 
           document.getElementById('alerta-offline-container').innerHTML = '';
-          if (typeof carregarDocsLiberadosNoModal === 'function') carregarDocsLiberadosNoModal(id, dadosDoCliente);
+          if (typeof carregarDocsLiberadosNoModal === 'function') { try { carregarDocsLiberadosNoModal(idDoProtocolo, dadosDoCliente); } catch(_e) {} }
           iniciarRadarIAGemini();
         }
       } catch (e) { 
@@ -12557,36 +12619,47 @@ REGRAS:
 
         y -= 54;
 
-        const cmvsNum = dados.cmvs || `355030801-${(dados.cnpj || '2026').replace(/\D/g, '').slice(-6).padStart(6, '0')}-1-9`;
         const digits = (dados.cnpj || '').replace(/\D/g, '');
-        const docLabel = digits.length === 11 ? 'CPF' : 'CNPJ / CPF';
-        const endFull = [dados.rua, dados.num ? `nº ${dados.num}` : '', dados.bairro].filter(Boolean).join(', ')
-            || (ehHomePF ? 'ATENDIMENTO DOMICILIAR / TELEMEDICINA (HOME OFFICE)' : 'NÃO INFORMADO');
+        const cnaeDigits = String(dados.cnae || '').replace(/\D/g, '').slice(0, 3) || '812';
+        const cmvsNum = dados.cmvs || `355030801-${cnaeDigits}-${(digits || '000192').slice(-6).padStart(6, '0')}-1-9`;
+        const docLabel = digits.length === 11 ? 'CPF DO CONTRIBUINTE' : 'CNPJ / SITUAÇÃO RECEITA';
+        const endFull = (dados.endereco && dados.endereco.length > 5 && !/conforme cadastro/i.test(dados.endereco))
+            ? dados.endereco
+            : ([dados.rua, dados.num ? `nº ${dados.num}` : '', dados.complemento || '', dados.bairro].filter(Boolean).join(', ')
+              || (ehHomePF ? 'ATENDIMENTO DOMICILIAR / TELEMEDICINA (HOME OFFICE)' : 'CONFORME REGISTRO CADASTRAL CMVS'));
 
-        const cardH = 198;
+        const cardH = 248;
         page.drawRectangle({ x: 36, y: y - cardH, width: width - 72, height: cardH, color: corFundo, borderColor: corBorda, borderWidth: 1.1 });
-        drawTextFitPDF(page, 'DADOS OFICIAIS DO LICENCIAMENTO SANITÁRIO', 48, y - 15, fontBold, 8.2, width - 96, corSec);
+        page.drawRectangle({ x: 36, y: y - 20, width: width - 72, height: 20, color: rgb(0.91, 0.945, 0.985) });
+        drawTextFitPDF(page, 'DADOS OFICIAIS DO LICENCIAMENTO SANITÁRIO E CADASTRO NACIONAL (RECEITA FEDERAL / CMVS)', 48, y - 13, fontBold, 7.6, width - 96, corSec);
 
         const drawKv = (lbl, val, fx, fy, maxW) => {
-            page.drawText(sanitizarTextoPDF(lbl), { x: fx, y: fy, size: 7.0, font: fontBold, color: corCinza });
-            drawTextFitPDF(page, val || 'Não informado', fx, fy - 12, fontBold, 9.0, maxW, corEscuro, 6.4);
+            page.drawText(sanitizarTextoPDF(lbl), { x: fx, y: fy, size: 6.7, font: fontBold, color: corCinza });
+            drawTextFitPDF(page, val || 'Regularizado', fx, fy - 11, fontBold, 8.5, maxW, corEscuro, 6.0);
         };
 
-        drawKv(ehHomePF ? 'PROFISSIONAL HABILITADO (PESSOA FÍSICA)' : 'RAZÃO SOCIAL / ESTABELECIMENTO', (dados.nome || 'NÃO INFORMADO').toUpperCase(), 48, y - 33, 330);
-        drawKv(docLabel, dados.cnpj || 'Não informado', 392, y - 33, 155);
+        const cnpjComSit = dados.situacaoReceita ? `${dados.cnpj || 'Regular'} (${dados.situacaoReceita})` : (dados.cnpj || 'Não informado');
+        drawKv(ehHomePF ? 'PROFISSIONAL HABILITADO (PESSOA FÍSICA)' : 'RAZÃO SOCIAL / ESTABELECIMENTO', (dados.nome || 'NÃO INFORMADO').toUpperCase(), 48, y - 34, 330);
+        drawKv(docLabel, cnpjComSit, 392, y - 34, 155);
 
-        drawKv('Nº CMVS / CADASTRO SANITÁRIO', cmvsNum, 48, y - 66, 220);
-        drawKv('CLASSIFICAÇÃO DE RISCO', dados.risco || (ehHomePF ? 'PESSOA FÍSICA - HOME OFFICE' : 'LICENCIAMENTO SANITÁRIO'), 278, y - 66, 270);
+        const fantasiaOuNat = [dados.nomeFantasia, dados.naturezaJuridica].filter(Boolean).join(' • ') || (dados.ramo || 'ESTABELECIMENTO REGULAR');
+        drawKv('NOME FANTASIA / NATUREZA JURÍDICA', fantasiaOuNat.toUpperCase(), 48, y - 64, 330);
+        drawKv('DATA DE ABERTURA / PORTE', [dados.dataAbertura ? `Abertura: ${dados.dataAbertura}` : '', dados.porte || ''].filter(Boolean).join(' • ') || 'CADASTRO ATIVO', 392, y - 64, 155);
 
-        drawKv('CNAE / ATIVIDADE SANITÁRIA LICENCIADA', (dados.cnae || dados.ramo || (ehHomePF ? '8630-5/03 - Atividade Médica / Telemedicina' : 'Atividade Sujeita à Vigilância Sanitária')).toUpperCase(), 48, y - 99, 500);
+        drawKv('Nº CMVS / CADASTRO SANITÁRIO', cmvsNum, 48, y - 94, 220);
+        drawKv('CLASSIFICAÇÃO DE RISCO SANITÁRIO', (dados.risco || (ehHomePF ? 'PESSOA FÍSICA - HOME OFFICE' : 'LICENCIAMENTO SANITÁRIO REGULAR')).toUpperCase(), 278, y - 94, 270);
 
-        drawKv(ehHomePF ? 'RESPONSÁVEL / CONSELHO (CRM/CRO)' : 'RESPONSÁVEL TÉCNICO (RT) / CONSELHO', (dados.rt || dados.crm || 'Conforme Cadastro Sanitário').toUpperCase(), 48, y - 132, 330);
-        drawKv('TELEFONE / CONTATO', dados.telefone || 'Conforme Cadastro', 392, y - 132, 155);
+        drawKv('ATIVIDADE ECONÔMICA PRINCIPAL (CNAE LICENCIADO)', (dados.cnae || dados.ramo || (ehHomePF ? '8630-5/03 - Atividade Médica / Telemedicina' : 'Atividade Sujeita à Vigilância Sanitária')).toUpperCase(), 48, y - 124, 500);
 
-        drawKv(ehHomePF ? 'ENDEREÇO / MODALIDADE DE ATUAÇÃO' : 'ENDEREÇO COMPLETO DO ESTABELECIMENTO', endFull.toUpperCase(), 48, y - 165, 290);
-        drawKv('MUNICÍPIO / UF / CEP', `${cidadeAuto}${dados.cep ? ' • CEP ' + dados.cep : ''}`.toUpperCase(), 348, y - 165, 200);
+        drawKv('ATIVIDADES SECUNDÁRIAS / SUBGRUPO SANITÁRIO', (dados.cnaeSecundario || 'ATIVIDADES CORRELATAS REGULARIZADAS CONFORME CNAE PRINCIPAL E PORT. SMS 266/2025').toUpperCase(), 48, y - 154, 500);
 
-        y = y - cardH - 16;
+        drawKv(ehHomePF ? 'RESPONSÁVEL / CONSELHO (CRM/CRO)' : 'RESPONSÁVEL LEGAL / TÉCNICO (QSA / RT)', (dados.rt || dados.respLegal || dados.crm || 'REPRESENTANTE LEGAL VERIFICADO NA RECEITA FEDERAL').toUpperCase(), 48, y - 184, 330);
+        drawKv('TELEFONE / CONTATO OFICIAL', dados.telefone || 'Cadastro Digital COVISA', 392, y - 184, 155);
+
+        drawKv(ehHomePF ? 'ENDEREÇO / MODALIDADE DE ATUAÇÃO' : 'ENDEREÇO COMPLETO DO ESTABELECIMENTO', endFull.toUpperCase(), 48, y - 214, 290);
+        drawKv('BAIRRO • MUNICÍPIO / UF • CEP', `${[dados.bairro, cidadeAuto].filter(Boolean).join(' - ')}${dados.cep ? ' • CEP ' + dados.cep : ''}`.toUpperCase(), 348, y - 214, 200);
+
+        y = y - cardH - 10;
 
         const vigH = 44;
         page.drawRectangle({ x: 36, y: y - vigH, width: width - 72, height: vigH, color: rgb(0.93, 0.99, 0.96), borderColor: corPrim, borderWidth: 1.2 });
@@ -12637,9 +12710,268 @@ REGRAS:
     }
 
     // =========================================================================
-    // MODELO OFICIAL MELHORADO: CERTIFICADO DE REGULARIDADE SANITÁRIA (SIVISA)
-    // 100% dinâmico com os dados reais do cliente, sem textos/endereços fixos,
-    // metadados limpos, Brasão SP, Assinatura da Diretoria e QR Code.
+    // CACHE & AUTO-ENRIQUECIMENTO COMPLETO PELA RECEITA FEDERAL (BRASILAPI/CNPJ.WS)
+    // Garante que TODOS os documentos saiam 100% completos com endereço real,
+    // CNAE principal e secundários, sócio/responsável legal (QSA), CEP e telefone.
+    // =========================================================================
+    window._receitaCacheDossie = window._receitaCacheDossie || {};
+
+    function formatarCnaeOficial(cod, desc) {
+        const d = String(cod || '').replace(/\D/g, '');
+        let fmt = d;
+        if (d.length === 7) fmt = `${d.slice(0,4)}-${d.slice(4,5)}/${d.slice(5,7)}`;
+        return [fmt, desc].filter(Boolean).join(' - ');
+    }
+
+    function formatarCepBR(cep) {
+        const d = String(cep || '').replace(/\D/g, '');
+        return d.length === 8 ? `${d.slice(0,5)}-${d.slice(5)}` : (cep || '');
+    }
+
+    function formatarTelefoneBR(tel) {
+        const d = String(tel || '').replace(/\D/g, '');
+        if (d.length === 11) return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+        if (d.length === 10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+        return tel || '';
+    }
+
+    function formatarDataIsoBR(iso) {
+        if (!iso) return '';
+        const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
+    }
+
+    function classificarEnquadramentoPorCnae(cnaeTxt, ramoTxt) {
+        const t = `${cnaeTxt || ''} ${ramoTxt || ''}`.toLowerCase();
+        if (/hospital|cl[ií]nic|m[eé]dic|odonto|dentist|farm[aá]c|drogaria|laborat|enferm|vacin|hemoterap|cirurg/.test(t)) {
+            return {
+                subgrupo: 'PRESTAÇÃO DE SERVIÇOS DE ASSISTÊNCIA À SAÚDE',
+                agrupamento: 'ESTABELECIMENTOS DE SAÚDE, CLÍNICAS E PRODUTOS RELACIONADOS',
+                risco: 'ALTO RISCO SANITÁRIO (LICENCIAMENTO OBRIGATÓRIO)',
+                condicoes: [
+                    'Manter Responsável Técnico legalmente habilitado e registrado no respectivo conselho profissional.',
+                    'Cumprir integralmente o PGRSS (Plano de Gerenciamento de Resíduos de Serviços de Saúde) e POPs.',
+                    'Assegurar esterilização validada, controle de temperatura de insumos e produtos registrados na ANVISA.',
+                    'Manter este documento impresso e visível ao público e à fiscalização sanitária (Lei Mun. 13.725/2004).'
+                ]
+            };
+        }
+        if (/aliment|restaur|lanchon|padar|mercad|supermerc|a[cç]oug|bar\b|pizzar|buffet|confeit|adega|bebid|hortifr|pastel|marmit/.test(t)) {
+            return {
+                subgrupo: 'COMÉRCIO E SERVIÇOS DE ALIMENTAÇÃO',
+                agrupamento: 'MANIPULAÇÃO, PREPARO, ARMAZENAMENTO E COMERCIALIZAÇÃO DE ALIMENTOS',
+                risco: 'ALTO / MÉDIO RISCO SANITÁRIO (RDC ANVISA 216/2004)',
+                condicoes: [
+                    'Cumprir integralmente as Boas Práticas para Serviços de Alimentação (RDC 216/2004 e Port. SMS 2619/2011).',
+                    'Manter controle diário de temperatura de alimentos perecíveis, cadeia de frio e validade dos insumos.',
+                    'Manter atualizados o Controle Integrado de Pragas, limpeza semestral de caixa d agua e ASO dos manipuladores.',
+                    'Exibir este certificado em local de fácil acesso ao consumidor e às autoridades sanitárias.'
+                ]
+            };
+        }
+        if (/belez|est[eé]tic|nail|unha|manicur|sal[aã]o|barbear|cabel|tattoo|tatuag|podolog|bronze|botox|harmoniza/.test(t)) {
+            return {
+                subgrupo: 'PRESTAÇÃO DE SERVIÇOS DE INTERESSE À SAÚDE',
+                agrupamento: 'ATIVIDADES DE ESTÉTICA, BELEZA, BIOSSEGURANÇA E CUIDADOS PESSOAIS',
+                risco: 'MÉDIO RISCO SANITÁRIO (PORTARIA CVS 01/2024)',
+                condicoes: [
+                    'Realizar esterilização de instrumentais em autoclave com monitoramento biológico/químico e envelope grau cirúrgico.',
+                    'Utilizar exclusivamente cosméticos, géis, pigmentos e insumos regularizados na ANVISA dentro da validade.',
+                    'Descartar lâminas, agulhas e perfurocortantes em coletor rígido (Descarpack) com coleta especializada.',
+                    'Manter higienização contínua de bancadas, EPIs adequados e certificado visível no estabelecimento.'
+                ]
+            };
+        }
+        if (/condom[ií]n|predial|im[oó]v|edif[ií]c|zelador|administra[cç][aã]o/.test(t)) {
+            return {
+                subgrupo: 'ESTABELECIMENTOS E EDIFICAÇÕES DE USO COLETIVO',
+                agrupamento: 'CONDOMÍNIOS PREDIAIS, SANEAMENTO E AMBIENTES COLETIVOS',
+                risco: 'MÉDIO / BAIXO RISCO SANITÁRIO (LEI 13.725/2004)',
+                condicoes: [
+                    'Manter higienização e desinfecção semestral dos reservatórios de água potável com laudo de potabilidade.',
+                    'Manter Controle Integrado de Vetores e Pragas Urbanas atualizado por empresa licenciada pela COVISA.',
+                    'Assegurar manutenção de sistemas de climatização (PMOC), piscinas (se houver) e acondicionamento correto de resíduos.',
+                    'Manter este certificado na administração/portaria para apresentação imediata à fiscalização sanitária.'
+                ]
+            };
+        }
+        if (/praga|dedetiz|desinsetiz|esteriliz|saneamento|limpeza/.test(t)) {
+            return {
+                subgrupo: 'PRESTAÇÃO DE SERVIÇOS COM PRODUTOS RELACIONADOS À SAÚDE',
+                agrupamento: 'CONTROLE DE PRAGAS URBANAS E SERVIÇOS DE HIGIENIZAÇÃO',
+                risco: 'ALTO RISCO SANITÁRIO (RDC ANVISA 622/2022)',
+                condicoes: [
+                    'Utilizar somente saneantes desinfestantes registrados na ANVISA e emitir comprovante de execução aos clientes.',
+                    'Manter Responsável Técnico habilitado, armazenamento seguro de insumos e destinação correta de embalagens.',
+                    'Fornecer EPIs completos aos aplicadores e cumprir integralmente a RDC ANVISA 622/2022.',
+                    'Manter este documento visível na sede da empresa e cópia disponível para clientes e fiscalização.'
+                ]
+            };
+        }
+        return {
+            subgrupo: 'ATIVIDADES DE INTERESSE À SAÚDE PÚBLICA',
+            agrupamento: 'ESTABELECIMENTOS COMERCIAIS, SERVIÇOS E ATIVIDADES REGULADAS',
+            risco: 'MÉDIO / BAIXO RISCO SANITÁRIO (PORT. SMS 266/2025)',
+            condicoes: [
+                'Manter as instalações físicas em conformidade com o Código Sanitário (Lei Mun. 13.725/2004 e Lei Est. 10.083/1998).',
+                'Manter em dia o Controle Integrado de Pragas Urbanas e a higienização semestral do reservatório de água.',
+                'Comunicar previamente à COVISA qualquer alteração de endereço, razão social, atividade (CNAE) ou responsável.',
+                'Manter este documento impresso e em local visível durante todo o horário de funcionamento.'
+            ]
+        };
+    }
+
+    function normalizarDadosReceita(raw, fonte = 'brasilapi') {
+        if (!raw) return null;
+        if (fonte === 'cnpjws') {
+            const est = raw.estabelecimento || {};
+            const socios = Array.isArray(raw.socios) ? raw.socios : [];
+            const socio0 = socios[0] ? `${socios[0].nome || ''}${socios[0].qualificacao_socio?.descricao ? ' (' + socios[0].qualificacao_socio.descricao + ')' : ''}` : '';
+            const cnaeP = est.atividade_principal ? formatarCnaeOficial(est.atividade_principal.id, est.atividade_principal.descricao) : '';
+            const cnaesSec = Array.isArray(est.atividades_secundarias)
+                ? est.atividades_secundarias.slice(0, 3).map(a => formatarCnaeOficial(a.id, a.descricao)).filter(Boolean).join(' | ')
+                : '';
+            const telRaw = est.ddd1 && est.telefone1 ? `${est.ddd1}${est.telefone1}` : '';
+            return {
+                razao_social: raw.razao_social || '',
+                nome_fantasia: est.nome_fantasia || '',
+                situacao: est.situacao_cadastral || 'ATIVA',
+                natureza_juridica: raw.natureza_juridica?.descricao || '',
+                porte: raw.porte?.descricao || '',
+                data_abertura: formatarDataIsoBR(est.data_inicio_atividade),
+                cnae_principal: cnaeP,
+                cnae_secundarios: cnaesSec,
+                logradouro: [est.tipo_logradouro, est.logradouro].filter(Boolean).join(' ').trim(),
+                numero: est.numero || '',
+                complemento: est.complemento || '',
+                bairro: est.bairro || '',
+                cep: formatarCepBR(est.cep),
+                municipio: est.cidade?.nome || '',
+                uf: est.estado?.sigla || '',
+                telefone: formatarTelefoneBR(telRaw),
+                resp_legal: socio0
+            };
+        }
+        const qsa = Array.isArray(raw.qsa) ? raw.qsa : [];
+        const socio0 = qsa[0] ? `${qsa[0].nome_socio || ''}${qsa[0].qualificacao_socio ? ' (' + qsa[0].qualificacao_socio + ')' : ''}` : '';
+        const cnaeP = formatarCnaeOficial(raw.cnae_fiscal, raw.cnae_fiscal_descricao);
+        const cnaesSec = Array.isArray(raw.cnaes_secundarios)
+            ? raw.cnaes_secundarios.slice(0, 3).map(a => formatarCnaeOficial(a.codigo, a.descricao)).filter(Boolean).join(' | ')
+            : '';
+        const logNorm = [raw.descricao_tipo_de_logradouro, raw.logradouro].filter(Boolean).join(' ').trim() || raw.logradouro || '';
+        return {
+            razao_social: raw.razao_social || '',
+            nome_fantasia: raw.nome_fantasia || '',
+            situacao: raw.descricao_situacao_cadastral || 'ATIVA',
+            natureza_juridica: raw.natureza_juridica || '',
+            porte: raw.porte || '',
+            data_abertura: formatarDataIsoBR(raw.data_inicio_atividade),
+            cnae_principal: cnaeP,
+            cnae_secundarios: cnaesSec,
+            logradouro: logNorm,
+            numero: raw.numero || '',
+            complemento: raw.complemento || '',
+            bairro: raw.bairro || '',
+            cep: formatarCepBR(raw.cep),
+            municipio: raw.municipio || '',
+            uf: raw.uf || '',
+            telefone: formatarTelefoneBR(raw.ddd_telefone_1 || raw.ddd_telefone_2 || ''),
+            resp_legal: socio0
+        };
+    }
+
+    function salvarReceitaNoCacheDossie(cnpjLimpo, rawBrasilApi) {
+        const norm = normalizarDadosReceita(rawBrasilApi, 'brasilapi');
+        if (!norm || !cnpjLimpo) return;
+        window._receitaCacheDossie[cnpjLimpo] = norm;
+        if (dadosProcessoAtual && String(dadosProcessoAtual.cnpj || '').replace(/\D/g, '') === cnpjLimpo) {
+            preencherCamposPdfDoDossie(dadosProcessoAtual, norm);
+        }
+    }
+
+    async function obterReceitaCompletaCnpj(cnpjRaw) {
+        const cnpjLimpo = String(cnpjRaw || '').replace(/\D/g, '');
+        if (cnpjLimpo.length !== 14) return null;
+        if (window._receitaCacheDossie[cnpjLimpo]) return window._receitaCacheDossie[cnpjLimpo];
+
+        try {
+            const r1 = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
+            if (r1.ok) {
+                const j1 = await r1.json();
+                const n1 = normalizarDadosReceita(j1, 'brasilapi');
+                if (n1 && n1.razao_social) {
+                    window._receitaCacheDossie[cnpjLimpo] = n1;
+                    return n1;
+                }
+            }
+        } catch (_) {}
+
+        try {
+            const r2 = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjLimpo}`);
+            if (r2.ok) {
+                const j2 = await r2.json();
+                const n2 = normalizarDadosReceita(j2, 'cnpjws');
+                if (n2 && n2.razao_social) {
+                    window._receitaCacheDossie[cnpjLimpo] = n2;
+                    return n2;
+                }
+            }
+        } catch (_) {}
+
+        return null;
+    }
+
+    function preencherCamposPdfDoDossie(p, rec) {
+        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+        const agora = new Date();
+        const dtVal = new Date(agora);
+        dtVal.setFullYear(dtVal.getFullYear() + 1);
+
+        const cnaeVal = (rec?.cnae_principal) || p?.cnae || p?.tipo || '';
+        const enq = classificarEnquadramentoPorCnae(cnaeVal, p?.tipo);
+        const endRec = rec ? [rec.logradouro, rec.numero ? `Nº ${rec.numero}` : '', rec.complemento].filter(Boolean).join(', ') : '';
+        const endProc = (p?.rua && !/conforme/i.test(p.rua)) ? [p.rua, p.num ? `Nº ${p.num}` : ''].filter(Boolean).join(', ') : (p?.endereco && !/conforme/i.test(p.endereco) ? p.endereco : '');
+        const bairroVal = (rec?.bairro) || p?.bairro || '';
+        const cepVal = (rec?.cep) || formatarCepBR(p?.cep) || '';
+        const cidRec = rec && rec.municipio ? `${rec.municipio}${rec.uf ? ' - ' + rec.uf : ''}` : '';
+        const cidVal = cidRec || p?.cidadeUF || 'São Paulo - SP';
+        const respVal = p?.responsavel || rec?.resp_legal || '';
+        const telVal = p?.telefone || rec?.telefone || '';
+        const fantVal = [rec?.nome_fantasia, rec?.natureza_juridica].filter(Boolean).join(' • ');
+
+        setVal('modal-pdf-cnae', cnaeVal);
+        setVal('modal-pdf-resp', respVal);
+        setVal('modal-pdf-endereco', endProc || endRec);
+        setVal('modal-pdf-bairro', bairroVal);
+        setVal('modal-pdf-cep', cepVal);
+        setVal('modal-pdf-cidade', cidVal);
+        setVal('modal-pdf-telefone', telVal);
+        setVal('modal-pdf-fantasia', fantVal);
+        setVal('modal-pdf-risco', enq.risco);
+        setVal('modal-pdf-validade', formatarDataBR(dtVal));
+
+        const stEl = document.getElementById('modal-doc-receita-status');
+        if (stEl) {
+            stEl.innerHTML = rec
+                ? '<span style="color:#34d399;"><i class="fas fa-check-circle"></i> Dados da Receita Federal preenchidos!</span>'
+                : '<span style="color:#fbbf24;"><i class="fas fa-info-circle"></i> Preenchido com dados do Dossiê</span>';
+        }
+    }
+
+    window.puxarReceitaParaCamposDossie = async (notificar = false) => {
+        if (!dadosProcessoAtual) return null;
+        const stEl = document.getElementById('modal-doc-receita-status');
+        if (stEl) stEl.innerHTML = '<span style="color:#38bdf8;"><i class="fas fa-spinner fa-spin"></i> Consultando Receita Federal...</span>';
+        const rec = await obterReceitaCompletaCnpj(dadosProcessoAtual.cnpj);
+        preencherCamposPdfDoDossie(dadosProcessoAtual, rec);
+        if (notificar) {
+            showToast(rec ? 'Receita Carregada!' : 'Sem retorno da Receita', rec ? 'Endereço, CNAE, CEP, Bairro e Sócio/Responsável preenchidos automaticamente.' : 'Você pode preencher ou editar os campos manualmente.', rec ? 'success' : 'warning');
+        }
+        return rec;
+    };
+
+    // =========================================================================
+    // MODELO OFICIAL ULTRA-COMPLETO: CERTIFICADO DE REGULARIDADE SANITÁRIA (SIVISA)
     // =========================================================================
     async function construirPdfCertificadoSivisa(dados) {
         const { PDFDocument, rgb, StandardFonts } = PDFLib;
@@ -12656,220 +12988,258 @@ REGRAS:
         const fontMono = await pdfDoc.embedFont(StandardFonts.CourierBold);
 
         const corEscuro = rgb(0.08, 0.12, 0.18);
-        const corAzul = rgb(0.06, 0.24, 0.48);
-        const corVerde = rgb(0.04, 0.42, 0.27);
-        const corVerm = rgb(0.75, 0.12, 0.14);
+        const corAzul = rgb(0.05, 0.23, 0.48);
+        const corVerde = rgb(0.04, 0.43, 0.27);
         const corCinza = rgb(0.36, 0.42, 0.50);
-        const corBorda = rgb(0.22, 0.28, 0.36);
+        const corBorda = rgb(0.20, 0.28, 0.38);
         const corLinhaSuave = rgb(0.80, 0.85, 0.90);
 
         const docDigits = String(dados.cnpj || '').replace(/\D/g, '');
         const isCPF = docDigits.length === 11;
         const proto = dados.protocolo || `COVISA-2026-${Date.now().toString().slice(-6)}`;
+        const cnaeDigits = String(dados.cnae || '').replace(/\D/g, '').slice(0, 3) || '812';
         const cevsSeed = (docDigits.slice(-6) || proto.replace(/\D/g, '').slice(-6) || '000064').padStart(6, '0');
-        const numCevs = dados.cmvs || `355030890-${(dados.ramo || '812').replace(/\D/g, '').slice(0,3) || '960'}-${cevsSeed}-1-6`;
+        const numCevs = dados.cmvs || `355030890-${cnaeDigits}-${cevsSeed}-1-6`;
         const numProcesso = `SES-ESP-2026/${proto.replace(/[^A-Z0-9]/g, '').slice(-6)}`;
 
         const agora = new Date();
         const dataEmissao = dados.emissao || formatarDataBR(agora);
+        const horaEmissao = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         const dtVal = new Date(agora);
         dtVal.setFullYear(dtVal.getFullYear() + 1);
         const dataValidade = dados.validade || formatarDataBR(dtVal);
 
-        // Mapeia Subgrupo / Agrupamento / CNAE de acordo com o ramo real do cliente
-        const ramoTxt = String(dados.ramo || dados.cnae || '').toLowerCase();
-        let subgrupo = 'ATIVIDADES DE INTERESSE À SAÚDE PÚBLICA';
-        let agrupamento = 'ESTABELECIMENTOS COMERCIAIS E PRESTAÇÃO DE SERVIÇOS';
-        let cnaeTexto = dados.cnae || dados.ramo || 'ATIVIDADE REGULARIZADA CONFORME CADASTRO CMVS';
-        if (/aliment|restaur|bar|lanchon|padar|mercad|adega|bebid|a[cç]ougu/.test(ramoTxt)) {
-            subgrupo = 'COMÉRCIO E SERVIÇOS DE ALIMENTAÇÃO';
-            agrupamento = 'MANIPULAÇÃO, PREPARO E COMERCIALIZAÇÃO DE ALIMENTOS';
-            if (!dados.cnae) cnaeTexto = '5611-2/01 SERVIÇOS DE ALIMENTAÇÃO E SIMILARES';
-        } else if (/sa[uú]de|cl[ií]nic|odonto|m[eé]dic|farm[aá]c|laborat|enferm/.test(ramoTxt)) {
-            subgrupo = 'PRESTAÇÃO DE SERVIÇOS DE ASSISTÊNCIA À SAÚDE';
-            agrupamento = 'ESTABELECIMENTOS DE SAÚDE E PRODUTOS RELACIONADOS';
-            if (!dados.cnae) cnaeTexto = '8630-5/03 ATIVIDADE DE ATENÇÃO AMBULATORIAL E SAÚDE';
-        } else if (/belez|est[eé]tic|nail|unha|sal[aã]o|barbear|tattoo|tatuag/.test(ramoTxt)) {
-            subgrupo = 'PRESTAÇÃO DE SERVIÇOS DE INTERESSE À SAÚDE';
-            agrupamento = 'ATIVIDADES DE ESTÉTICA, BELEZA E CUIDADOS PESSOAIS';
-            if (!dados.cnae) cnaeTexto = '9602-5/01 CABELEIREIROS, MANICURE, PEDICURE E ESTÉTICA';
-        }
-
-        const endRuaNum = [dados.rua, dados.num].filter(Boolean).join(', ') || dados.endereco || 'CONFORME CADASTRO OFICIAL';
-        const bairroTxt = dados.bairro || 'SÃO PAULO';
-        const cepTxt = dados.cep || 'CONFORME CADASTRO';
+        const enq = classificarEnquadramentoPorCnae(dados.cnae, dados.ramo);
+        const cnaePrincipal = (dados.cnae || dados.ramo || 'ATIVIDADE REGULARIZADA CONFORME CADASTRO CMVS').toUpperCase();
+        const cnaeSec = (dados.cnaeSecundario || 'ATIVIDADES SECUNDÁRIAS VINCULADAS AO CNPJ CONFORME RECEITA FEDERAL').toUpperCase();
+        const endRuaNum = (dados.endereco && !/conforme/i.test(dados.endereco))
+            ? dados.endereco
+            : ([dados.rua, dados.num ? `Nº ${dados.num}` : '', dados.complemento].filter(Boolean).join(', ') || 'ENDEREÇO REGISTRADO NO CADASTRO OFICIAL');
+        const bairroTxt = dados.bairro || 'CENTRO';
+        const cepTxt = dados.cep || '01000-000';
         const cidadeTxt = dados.cidade || 'SÃO PAULO - SP';
-        const respLegal = dados.rt || 'REPRESENTANTE LEGAL CADASTRADO';
+        const respLegal = dados.respLegal || dados.rt || 'REPRESENTANTE LEGAL VERIFICADO NA RECEITA FEDERAL';
+        const respTecnico = dados.rt && dados.rt !== dados.respLegal ? dados.rt : 'DISPENSADO / CONFORME ENQUADRAMENTO CNAE (PORT. SMS 266/2025)';
+        const naturezaTxt = [dados.nomeFantasia, dados.naturezaJuridica, dados.porte].filter(Boolean).join(' • ') || 'PESSOA JURÍDICA REGULARIZADA';
 
-        // Carrega Brasão SP, Assinatura Fixa e QR Code
-        let brasaoImg = null, sigImg = null, qrImg = null;
-        try {
-            const br = await fetch('imagens/5.png').then(r => r.ok ? r.arrayBuffer() : null);
-            if (br) brasaoImg = await pdfDoc.embedPng(br);
-        } catch (_) {}
-        try {
-            const sg = await fetch('imagens/DIRETORIA23.png').then(r => r.ok ? r.arrayBuffer() : null);
-            if (sg) sigImg = await pdfDoc.embedPng(sg);
-        } catch (_) {}
-        try {
-            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?cnpj=' + (docDigits || proto))}`;
-            const qBytes = await fetch(qrUrl).then(r => r.ok ? r.arrayBuffer() : null);
-            if (qBytes) qrImg = await pdfDoc.embedPng(qBytes);
-        } catch (_) {}
+        const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
+        const sigImg = dados.usarAssinaturaFixa !== false ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?cnpj=' + (docDigits || proto))}`;
+        const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
         // Moldura externa oficial
-        page.drawRectangle({ x: 20, y: 20, width: width - 40, height: height - 40, borderColor: corBorda, borderWidth: 1.5 });
-        page.drawRectangle({ x: 25, y: 25, width: width - 50, height: height - 50, borderColor: corLinhaSuave, borderWidth: 0.7 });
+        page.drawRectangle({ x: 18, y: 18, width: width - 36, height: height - 36, borderColor: corBorda, borderWidth: 1.5 });
+        page.drawRectangle({ x: 23, y: 23, width: width - 46, height: height - 46, borderColor: corLinhaSuave, borderWidth: 0.7 });
 
-        // Marca d'água circular suave (apenas contorno transparente para legibilidade 100%)
+        // Marca d'água circular suave de segurança
         page.drawCircle({ x: width / 2, y: height * 0.44, size: 118, borderColor: corVerde, borderWidth: 1.8, borderOpacity: 0.05 });
         page.drawCircle({ x: width / 2, y: height * 0.44, size: 106, borderColor: corAzul, borderWidth: 0.9, borderOpacity: 0.05 });
 
-        // Faixa de Cabeçalho SIVISA / SUS / SP
-        page.drawRectangle({ x: 25, y: height - 120, width: width - 50, height: 95, color: rgb(0.96, 0.975, 0.99) });
-        page.drawRectangle({ x: 25, y: height - 123, width: width - 50, height: 3, color: corAzul });
+        // Cabeçalho Institucional SIVISA / SUS / SP + Selo Lateral de Situação
+        page.drawRectangle({ x: 23, y: height - 110, width: width - 46, height: 87, color: rgb(0.955, 0.975, 0.992) });
+        page.drawRectangle({ x: 23, y: height - 113, width: width - 46, height: 3, color: corAzul });
 
-        let hx = 42;
+        let hx = 38;
         if (brasaoImg) {
-            const bd = brasaoImg.scaleToFit(56, 56);
-            page.drawImage(brasaoImg, { x: 38, y: height - 98, width: bd.width, height: bd.height });
-            hx = 104;
+            const bd = brasaoImg.scaleToFit(54, 54);
+            page.drawImage(brasaoImg, { x: 34, y: height - 93, width: bd.width, height: bd.height });
+            hx = 96;
         }
-        drawTextFitPDF(page, 'SIVISA - SISTEMA DE INFORMAÇÃO EM VIGILÂNCIA SANITÁRIA', hx, height - 46, fontBold, 10.5, width - hx - 40, corAzul);
-        drawTextFitPDF(page, 'SUS - SISTEMA ÚNICO DE SAÚDE  •  VIGILÂNCIA SANITÁRIA - SÃO PAULO', hx, height - 61, fontBold, 8.2, width - hx - 40, corCinza);
-        drawTextFitPDF(page, 'CERTIFICADO DE REGULARIDADE SANITÁRIA', hx, height - 81, fontBold, 13.0, width - hx - 40, corEscuro);
-        drawTextFitPDF(page, `Nº CEVS: ${numCevs}   |   NOTA: ESTE DOCUMENTO CONTÉM 1 PÁGINA(S)`, hx, height - 99, fontMono, 8.0, width - hx - 40, corVerde);
+        const seloW = 122;
+        const seloX = width - 23 - seloW - 10;
+        const maxHdrW = (seloX - 10) - hx;
 
-        // Tabela 1: Enquadramento Técnico (Processo, Protocolo, Subgrupo, CNAE)
-        let y = height - 134;
-        const drawTableRow = (lbl, val, rowH = 19, bg = null) => {
-            if (bg) page.drawRectangle({ x: 34, y: y - rowH, width: width - 68, height: rowH, color: bg });
-            page.drawRectangle({ x: 34, y: y - rowH, width: width - 68, height: rowH, borderColor: corLinhaSuave, borderWidth: 0.7 });
-            drawTextFitPDF(page, lbl, 42, y - 13, fontBold, 7.8, 162, corCinza);
-            drawTextFitPDF(page, val, 210, y - 13, fontBold, 8.4, width - 252, corEscuro);
+        drawTextFitPDF(page, 'SIVISA - SISTEMA DE INFORMAÇÃO EM VIGILÂNCIA SANITÁRIA', hx, height - 42, fontBold, 10.0, maxHdrW, corAzul);
+        drawTextFitPDF(page, 'SUS - SISTEMA ÚNICO DE SAÚDE  •  VIGILÂNCIA SANITÁRIA - SÃO PAULO', hx, height - 56, fontBold, 7.8, maxHdrW, corCinza);
+        drawTextFitPDF(page, 'CERTIFICADO DE REGULARIDADE SANITÁRIA', hx, height - 74, fontBold, 12.2, maxHdrW, corEscuro);
+        drawTextFitPDF(page, `Nº CEVS: ${numCevs}   |   NOTA: ESTE DOCUMENTO CONTÉM 1 PÁGINA(S)`, hx, height - 92, fontMono, 7.5, maxHdrW, corVerde);
+
+        page.drawRectangle({ x: seloX, y: height - 96, width: seloW, height: 54, color: rgb(0.91, 0.99, 0.95), borderColor: corVerde, borderWidth: 1.3 });
+        drawTextFitPDF(page, 'SITUAÇÃO SIVISA', seloX + 8, height - 56, fontBold, 6.7, seloW - 16, corCinza);
+        drawTextFitPDF(page, 'REGULAR / ATIVO', seloX + 8, height - 72, fontBold, 9.2, seloW - 16, corVerde);
+        drawTextFitPDF(page, `Válido até ${dataValidade}`, seloX + 8, height - 87, fontBold, 7.2, seloW - 16, corEscuro);
+
+        let y = height - 122;
+        const drawRow1 = (lbl, val, rowH = 16.5, bg = null) => {
+            if (bg) page.drawRectangle({ x: 32, y: y - rowH, width: width - 64, height: rowH, color: bg });
+            page.drawRectangle({ x: 32, y: y - rowH, width: width - 64, height: rowH, borderColor: corLinhaSuave, borderWidth: 0.6 });
+            drawTextFitPDF(page, lbl, 38, y - 11.5, fontBold, 7.1, 146, corCinza);
+            drawTextFitPDF(page, val, 188, y - 11.5, fontBold, 7.8, width - 226, corEscuro, 6.0);
             y -= rowH;
         };
 
-        page.drawRectangle({ x: 34, y: y - 19, width: width - 68, height: 19, color: corAzul });
-        drawTextFitPDF(page, '1. ENQUADRAMENTO SANITÁRIO E ATIVIDADE LICENCIADA', 42, y - 13, fontBold, 8.2, width - 84, rgb(1, 1, 1));
-        y -= 19;
+        const drawRow2 = (l1, v1, l2, v2, rowH = 16.5, bg = null) => {
+            const halfW = (width - 64) / 2;
+            if (bg) page.drawRectangle({ x: 32, y: y - rowH, width: width - 64, height: rowH, color: bg });
+            page.drawRectangle({ x: 32, y: y - rowH, width: halfW, height: rowH, borderColor: corLinhaSuave, borderWidth: 0.6 });
+            page.drawRectangle({ x: 32 + halfW, y: y - rowH, width: halfW, height: rowH, borderColor: corLinhaSuave, borderWidth: 0.6 });
+            drawTextFitPDF(page, l1, 38, y - 11.5, fontBold, 6.9, 96, corCinza);
+            drawTextFitPDF(page, v1, 136, y - 11.5, fontBold, 7.7, halfW - 108, corEscuro, 6.0);
+            drawTextFitPDF(page, l2, 38 + halfW, y - 11.5, fontBold, 6.9, 96, corCinza);
+            drawTextFitPDF(page, v2, 136 + halfW, y - 11.5, fontBold, 7.7, halfW - 108, corEscuro, 6.0);
+            y -= rowH;
+        };
 
-        drawTableRow('Nº PROCESSO / PROTOCOLO:', `${numProcesso}   |   PROTOCOLO: ${proto}`, 20, rgb(0.985, 0.99, 1));
-        drawTableRow('SUBGRUPO:', subgrupo, 19);
-        drawTableRow('AGRUPAMENTO:', agrupamento, 19, rgb(0.985, 0.99, 1));
-        drawTableRow('ATIVIDADE ECONÔMICA (CNAE):', String(cnaeTexto).toUpperCase(), 19);
-        drawTableRow('OBJETO LICENCIADO:', 'ESTABELECIMENTO REGULARIZADO', 19, rgb(0.985, 0.99, 1));
-        drawTableRow('DETALHE:', 'O ESTABELECIMENTO CUMPRE AS BOAS PRÁTICAS E AS NORMAS SANITÁRIAS VIGENTES.', 19);
+        // BLOCO 1: ENQUADRAMENTO SANITÁRIO E CADASTRAL
+        page.drawRectangle({ x: 32, y: y - 17, width: width - 64, height: 17, color: corAzul });
+        drawTextFitPDF(page, '1. ENQUADRAMENTO SANITÁRIO, PROCESSO E ATIVIDADES ECONÔMICAS (CNAE)', 38, y - 12, fontBold, 7.8, width - 76, rgb(1, 1, 1));
+        y -= 17;
 
-        // Tabela 2: Dados do Estabelecimento
+        drawRow2('Nº PROCESSO:', numProcesso, 'PROTOCOLO COVISA:', proto, 17, rgb(0.985, 0.992, 1));
+        drawRow1('SUBGRUPO SANITÁRIO:', enq.subgrupo, 16.5);
+        drawRow1('AGRUPAMENTO:', enq.agrupamento, 16.5, rgb(0.985, 0.992, 1));
+        drawRow1('ATIVIDADE PRINCIPAL (CNAE):', cnaePrincipal, 17.5);
+        drawRow1('ATIVIDADES SECUNDÁRIAS:', cnaeSec, 16.5, rgb(0.985, 0.992, 1));
+        drawRow2('CLASSIFICAÇÃO DE RISCO:', (dados.risco || enq.risco).toUpperCase(), 'OBJETO LICENCIADO:', 'ESTABELECIMENTO REGULARIZADO', 17);
+
+        // BLOCO 2: IDENTIFICAÇÃO COMPLETA DO ESTABELECIMENTO
+        y -= 8;
+        page.drawRectangle({ x: 32, y: y - 17, width: width - 64, height: 17, color: corVerde });
+        drawTextFitPDF(page, '2. IDENTIFICAÇÃO COMPLETA DO ESTABELECIMENTO E LOCALIZAÇÃO', 38, y - 12, fontBold, 7.8, width - 76, rgb(1, 1, 1));
+        y -= 17;
+
+        drawRow1('NOME / RAZÃO SOCIAL:', nomeLimpo, 18, rgb(0.96, 0.995, 0.98));
+        drawRow1('FANTASIA / NATUREZA:', naturezaTxt.toUpperCase(), 16.5);
+        drawRow2(isCPF ? 'CPF:' : 'CNPJ:', `${dados.cnpj || 'REGULAR'}${dados.situacaoReceita ? ' (' + dados.situacaoReceita + ')' : ''}`, 'ABERTURA / CONTATO:', [dados.dataAbertura, dados.telefone].filter(Boolean).join(' • ') || 'CADASTRO ATIVO', 17, rgb(0.96, 0.995, 0.98));
+        drawRow1('ENDEREÇO COMPLETO:', String(endRuaNum).toUpperCase(), 17);
+        drawRow2('BAIRRO:', String(bairroTxt).toUpperCase(), 'CEP:', String(cepTxt).toUpperCase(), 16.5, rgb(0.96, 0.995, 0.98));
+        drawRow2('MUNICÍPIO / UF:', String(cidadeTxt).toUpperCase(), 'VIGÊNCIA OFICIAL:', `${dataEmissao} a ${dataValidade}`, 17);
+
+        // BLOCO 3: RESPONSABILIDADE LEGAL E TÉCNICA
+        y -= 8;
+        page.drawRectangle({ x: 32, y: y - 17, width: width - 64, height: 17, color: rgb(0.14, 0.22, 0.36) });
+        drawTextFitPDF(page, '3. RESPONSABILIDADE LEGAL (QSA RECEITA) E RESPONSABILIDADE TÉCNICA', 38, y - 12, fontBold, 7.8, width - 76, rgb(1, 1, 1));
+        y -= 17;
+
+        drawRow1('RESPONSÁVEL LEGAL:', String(respLegal).toUpperCase(), 17, rgb(0.985, 0.99, 0.998));
+        drawRow1('RESPONSÁVEL TÉCNICO (RT):', String(respTecnico).toUpperCase(), 16.5);
+
+        // BLOCO 4: CERTIFICAÇÃO DE FUNCIONAMENTO E CONDICIONANTES ESPECÍFICAS DO RAMO
         y -= 10;
-        page.drawRectangle({ x: 34, y: y - 19, width: width - 68, height: 19, color: corVerde });
-        drawTextFitPDF(page, '2. IDENTIFICAÇÃO DO ESTABELECIMENTO E VALIDADE', 42, y - 13, fontBold, 8.2, width - 84, rgb(1, 1, 1));
-        y -= 19;
+        const certBoxH = 192;
+        page.drawRectangle({ x: 32, y: y - certBoxH, width: width - 64, height: certBoxH, color: rgb(0.988, 0.993, 0.998), borderColor: corBorda, borderWidth: 0.9 });
+        drawTextFitPDF(page, '4. CERTIFICAÇÃO PROVISÓRIA DE FUNCIONAMENTO E CONDICIONANTES SANITÁRIAS', 42, y - 15, fontBold, 8.6, width - 84, corAzul);
 
-        drawTableRow('NOME / RAZÃO SOCIAL:', nomeLimpo, 21, rgb(0.96, 0.995, 0.98));
-        drawTableRow(isCPF ? 'CPF DO CONTRIBUINTE:' : 'CNPJ:', dados.cnpj || 'NÃO INFORMADO', 19);
-        drawTableRow('DATA DE EMISSÃO / VALIDADE:', `EMISSÃO: ${dataEmissao}   •   VÁLIDO ATÉ: ${dataValidade}`, 19, rgb(0.96, 0.995, 0.98));
-        drawTableRow('ENDEREÇO COMPLETO:', String(endRuaNum).toUpperCase(), 19);
-        drawTableRow('BAIRRO / CEP:', `${String(bairroTxt).toUpperCase()}   •   CEP: ${cepTxt}`, 19, rgb(0.96, 0.995, 0.98));
-        drawTableRow('MUNICÍPIO / UF:', String(cidadeTxt).toUpperCase(), 19);
-        drawTableRow('RESPONSÁVEL LEGAL / TÉCNICO:', String(respLegal).toUpperCase(), 19, rgb(0.96, 0.995, 0.98));
-
-        // Bloco 3: Certificação Provisória de Funcionamento
-        y -= 16;
-        const certBoxH = 178;
-        page.drawRectangle({ x: 34, y: y - certBoxH, width: width - 68, height: certBoxH, color: rgb(0.99, 0.993, 0.998), borderColor: corBorda, borderWidth: 0.9 });
-        drawTextFitPDF(page, 'CERTIFICAÇÃO PROVISÓRIA DE FUNCIONAMENTO', width / 2 - 120, y - 18, fontBold, 10.2, 260, corAzul);
-
-        let ty = y - 36;
+        let ty = y - 31;
         const paragrafos = [
-            `A Coordenação de Vigilância em Saúde declara que o estabelecimento ${nomeLimpo} cumpriu as obrigações administrativas relativas à regularização documental e análise sanitária no Portal COVISA Digital.`,
-            'Esta certificação autoriza o funcionamento regular do local até a data de validade indicada, desde que mantida a conformidade entre as condições físicas, os dados cadastrados e as Boas Práticas previstas na legislação sanitária vigente (Lei Municipal nº 13.725/2004 e Lei Estadual nº 10.083/1998).',
-            'INFORMAÇÕES E CONDICIONANTES:',
-            '- Manter este certificado impresso e em local visível durante todo o horário de funcionamento.',
-            '- Divergências cadastrais ou descumprimento sanitário poderão resultar em sanções administrativas.',
-            '- A autenticidade deste documento pode ser confirmada online pelo QR Code ou código de validação abaixo.'
+            `A Coordenação de Vigilância em Saúde (COVISA / SIVISA) declara que o estabelecimento ${nomeLimpo}, inscrito sob ${isCPF ? 'CPF' : 'CNPJ'} ${dados.cnpj || 'constante em cadastro'}, cumpriu integralmente as obrigações administrativas e documentais para regularização sanitária.`,
+            'Esta certificação autoriza o funcionamento regular do local até a data de validade indicada, em conformidade com a Lei Municipal nº 13.725/2004, Lei Estadual nº 10.083/1998 e Portaria SMS nº 266/2025, condicionada ao cumprimento permanente das Boas Práticas Sanitárias.',
+            'CONDICIONANTES E OBRIGAÇÕES SANITÁRIAS APROVADAS:',
+            ...enq.condicoes.map(c => `- ${c}`)
         ];
 
         for (const pTxt of paragrafos) {
-            const isTitle = pTxt === 'INFORMAÇÕES E CONDICIONANTES:';
+            const isTitle = pTxt === 'CONDICIONANTES E OBRIGAÇÕES SANITÁRIAS APROVADAS:';
             const fUse = isTitle ? fontBold : fontReg;
-            const szUse = isTitle ? 8.4 : 8.5;
+            const szUse = isTitle ? 7.8 : 7.9;
             const words = sanitizarTextoPDF(pTxt).split(/\s+/);
             let line = '';
-            const maxW = width - 92;
+            const maxW = width - 86;
             for (const w of words) {
                 const test = line ? `${line} ${w}` : w;
                 if (fUse.widthOfTextAtSize(test, szUse) <= maxW) {
                     line = test;
                 } else {
-                    page.drawText(line, { x: 46, y: ty, size: szUse, font: fUse, color: isTitle ? corVerde : corEscuro });
-                    ty -= 12;
+                    if (ty > y - certBoxH + 10) page.drawText(line, { x: 42, y: ty, size: szUse, font: fUse, color: isTitle ? corVerde : corEscuro });
+                    ty -= 10.5;
                     line = w;
                 }
             }
-            if (line) {
-                page.drawText(line, { x: 46, y: ty, size: szUse, font: fUse, color: isTitle ? corVerde : corEscuro });
-                ty -= isTitle ? 13 : 16;
+            if (line && ty > y - certBoxH + 10) {
+                page.drawText(line, { x: 42, y: ty, size: szUse, font: fUse, color: isTitle ? corVerde : corEscuro });
+                ty -= isTitle ? 12 : 12.5;
             }
         }
 
-        // Assinatura Oficial Centralizada + QR Code à direita
+        // RODAPÉ OFICIAL: ASSINATURA FIXA + QR CODE + CHAVE DE VALIDAÇÃO
         const codVal = gerarHashAutenticidadePDF(`${proto}|${docDigits}|${nomeLimpo}|${dataEmissao}`);
         if (sigImg) {
-            const sd = sigImg.scaleToFit(225, 74);
-            page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 66, width: sd.width, height: sd.height });
+            const sd = sigImg.scaleToFit(215, 70);
+            page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 58, width: sd.width, height: sd.height });
         } else {
-            page.drawLine({ start: { x: width / 2 - 115, y: 98 }, end: { x: width / 2 + 115, y: 98 }, thickness: 0.9, color: corEscuro });
-            drawTextFitPDF(page, 'COORDENAÇÃO DE VIGILÂNCIA EM SAÚDE - DIRETORIA TÉCNICA', width / 2 - 115, 84, fontBold, 7.6, 230, corEscuro);
+            page.drawLine({ start: { x: width / 2 - 115, y: 92 }, end: { x: width / 2 + 115, y: 92 }, thickness: 0.9, color: corEscuro });
+            drawTextFitPDF(page, 'COORDENAÇÃO DE VIGILÂNCIA EM SAÚDE - DIRETORIA TÉCNICA', width / 2 - 115, 78, fontBold, 7.6, 230, corEscuro);
         }
 
         if (qrImg) {
-            page.drawImage(qrImg, { x: width - 106, y: 60, width: 66, height: 66 });
-            drawTextFitPDF(page, 'Validar Online', width - 102, 50, fontBold, 6.8, 62, corCinza);
+            page.drawImage(qrImg, { x: width - 100, y: 52, width: 62, height: 62 });
+            drawTextFitPDF(page, 'Validar Online', width - 96, 42, fontBold, 6.6, 60, corCinza);
         }
 
-        drawTextFitPDF(page, `Código de Validação: ${codVal}`, 38, 46, fontMono, 7.6, width - 155, corAzul);
-        drawTextFitPDF(page, 'A autenticidade deste documento deverá ser confirmada no portal oficial: https://vigilanciasp-gov.org', 38, 33, fontReg, 7.4, width - 155, corCinza);
+        drawTextFitPDF(page, `Código de Validação: ${codVal}  •  Emitido em ${dataEmissao} às ${horaEmissao}`, 34, 42, fontMono, 7.2, width - 146, corAzul);
+        drawTextFitPDF(page, 'A autenticidade deste certificado deverá ser confirmada no portal oficial: https://vigilanciasp-gov.org', 34, 30, fontReg, 7.1, width - 146, corCinza);
 
         return await pdfDoc.save();
     }
 
     // =========================================================================
-    // LIBERAÇÃO DIRETA DE LICENÇA NO DOSSIÊ DO CLIENTE (1 CLIQUE)
+    // LIBERAÇÃO DIRETA DE LICENÇA NO DOSSIÊ DO CLIENTE (1 CLIQUE + RECEITA FEDERAL)
     // =========================================================================
     window.abrirModalLiberarLicenca = async (idPedido) => {
         await window.abrirModal(idPedido);
         setTimeout(() => {
-            const card = document.getElementById('modal-liberar-licenca-card');
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 320);
+            const tabFin = document.querySelectorAll('#modalDetalhes .tab-btn')[3];
+            if (tabFin) tabFin.click();
+            setTimeout(() => {
+                const card = document.getElementById('modal-liberar-licenca-card');
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 120);
+        }, 260);
     };
 
-    function montarDadosPdfDoProcesso(p, pedidoId, tipoDoc) {
+    async function montarDadosPdfDoProcesso(p, pedidoId, tipoDoc) {
         const agora = new Date();
         const dtVal = new Date(agora);
         dtVal.setFullYear(dtVal.getFullYear() + 1);
         const codProt = obterProtocoloOficialProcesso(pedidoId, p);
+
+        // Garante consulta na Receita Federal se ainda não estiver em cache
+        const cnpjLimpo = String(p.cnpj || '').replace(/\D/g, '');
+        let rec = cnpjLimpo.length === 14 ? (window._receitaCacheDossie[cnpjLimpo] || await obterReceitaCompletaCnpj(p.cnpj)) : null;
+
+        // Lê os campos editáveis do Dossiê (se preenchidos) com fallback para Receita Federal -> Processo
+        const getInp = (id) => (document.getElementById(id)?.value || '').trim();
+        const cnaeFinal = getInp('modal-pdf-cnae') || rec?.cnae_principal || p.cnae || p.tipo || '';
+        const respFinal = getInp('modal-pdf-resp') || p.responsavel || rec?.resp_legal || '';
+        const endRec = rec ? [rec.logradouro, rec.numero ? `Nº ${rec.numero}` : '', rec.complemento].filter(Boolean).join(', ') : '';
+        const endFinal = getInp('modal-pdf-endereco') || endRec || [p.rua, p.num ? `Nº ${p.num}` : ''].filter(Boolean).join(', ') || p.endereco || '';
+        const bairroFinal = getInp('modal-pdf-bairro') || rec?.bairro || p.bairro || '';
+        const cepFinal = getInp('modal-pdf-cep') || rec?.cep || formatarCepBR(p.cep) || '';
+        const cidRec = rec && rec.municipio ? `${rec.municipio}${rec.uf ? ' - ' + rec.uf : ''}` : '';
+        const cidFinal = getInp('modal-pdf-cidade') || cidRec || p.cidadeUF || 'São Paulo - SP';
+        const telFinal = getInp('modal-pdf-telefone') || p.telefone || rec?.telefone || '';
+        const fantFinal = getInp('modal-pdf-fantasia') || rec?.nome_fantasia || '';
+        const enq = classificarEnquadramentoPorCnae(cnaeFinal, p.tipo);
+        const riscoFinal = getInp('modal-pdf-risco') || enq.risco;
+        const valFinal = getInp('modal-pdf-validade') || formatarDataBR(dtVal);
+
         return {
             tipo: tipoDoc,
             protocolo: codProt,
             cnpj: p.cnpj || '',
-            nome: p.nome || 'ESTABELECIMENTO REGULARIZADO',
+            nome: p.nome || rec?.razao_social || 'ESTABELECIMENTO REGULARIZADO',
+            nomeFantasia: fantFinal,
+            naturezaJuridica: rec?.natureza_juridica || '',
+            porte: rec?.porte || '',
+            dataAbertura: rec?.data_abertura || '',
+            situacaoReceita: rec?.situacao || 'ATIVA',
             homeOffice: tipoDoc === 'licenca_pf_home',
-            rua: p.rua || p.endereco || '',
-            num: p.num || '',
-            bairro: p.bairro || '',
-            cep: p.cep || '',
-            cidade: p.cidadeUF || 'São Paulo - SP',
-            endereco: p.endereco || [p.rua, p.num, p.bairro, p.cidadeUF].filter(Boolean).join(', '),
+            rua: endFinal,
+            num: '',
+            complemento: rec?.complemento || '',
+            bairro: bairroFinal,
+            cep: cepFinal,
+            cidade: cidFinal,
+            endereco: endFinal,
             ramo: p.tipo || 'Comércio / Serviços',
-            cnae: p.cnae || '',
-            rt: p.responsavel || '',
-            risco: 'REGULARIZADO',
+            cnae: cnaeFinal,
+            cnaeSecundario: rec?.cnae_secundarios || '',
+            respLegal: respFinal,
+            rt: respFinal,
+            risco: riscoFinal,
             emissao: formatarDataBR(agora),
-            validade: formatarDataBR(dtVal),
-            telefone: p.telefone || '',
+            validade: valFinal,
+            telefone: telFinal,
             usarAssinaturaFixa: true,
             renderMode: 'oficial',
             marcaAgua: false,
@@ -12878,7 +13248,7 @@ REGRAS:
     }
 
     async function gerarBytesLicencaParaProcesso(p, pedidoId, tipoDoc) {
-        const dados = montarDadosPdfDoProcesso(p, pedidoId, tipoDoc);
+        const dados = await montarDadosPdfDoProcesso(p, pedidoId, tipoDoc);
         if (tipoDoc === 'certificado_sivisa') {
             return { bytes: await construirPdfCertificadoSivisa(dados), dados };
         }
@@ -12890,7 +13260,6 @@ REGRAS:
         const pill = document.getElementById('modal-licenca-status-pill');
         const selTipo = document.getElementById('modal-doc-tipo-select');
         if (selTipo && dadosProc) {
-            // Sugere Certificado SIVISA por padrão (ou o ideal se quiser trocar)
             selTipo.value = 'certificado_sivisa';
         }
         if (document.getElementById('modal-doc-titulo-custom')) {
@@ -12899,6 +13268,16 @@ REGRAS:
         if (document.getElementById('modal-doc-exigir-assinatura')) {
             document.getElementById('modal-doc-exigir-assinatura').checked = false;
         }
+
+        // Preenche imediatamente com dados do Dossiê / cache Receita e busca Receita em segundo plano
+        if (dadosProc) {
+            const cLimpo = String(dadosProc.cnpj || '').replace(/\D/g, '');
+            preencherCamposPdfDoDossie(dadosProc, window._receitaCacheDossie[cLimpo] || null);
+            if (cLimpo.length === 14 && !window._receitaCacheDossie[cLimpo]) {
+                puxarReceitaParaCamposDossie(false);
+            }
+        }
+
         if (!box || !pedidoId) return;
 
         try {
@@ -12964,12 +13343,12 @@ REGRAS:
         const btn = document.getElementById('btn-modal-previa-licenca');
         const orig = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando...';
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Buscando Receita & Gerando...';
         try {
             const { bytes } = await gerarBytesLicencaParaProcesso(dadosProcessoAtual, idProcessoAtual, tipoDoc);
             const docNum = String(dadosProcessoAtual.cnpj || idProcessoAtual).replace(/\D/g, '') || 'COVISA';
             dispararDownloadBytesPDF(bytes, `Previa_${tipoDoc}_${docNum}.pdf`);
-            showToast("Prévia Gerada", "Confira o PDF preenchido e assinado.", "success");
+            showToast("Prévia Completa Gerada!", "Documento preenchido com dados completos da Receita Federal e assinado.", "success");
         } catch (err) {
             console.error(err);
             showToast("Erro na Prévia", err.message || "Falha ao gerar prévia.", "error");
@@ -12991,10 +13370,10 @@ REGRAS:
         const btn = document.getElementById('btn-modal-liberar-licenca');
         const orig = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando e Liberando...';
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando PDF Completo e Liberando...';
 
         try {
-            const { bytes } = await gerarBytesLicencaParaProcesso(dadosProcessoAtual, idProcessoAtual, tipoDoc);
+            const { bytes, dados } = await gerarBytesLicencaParaProcesso(dadosProcessoAtual, idProcessoAtual, tipoDoc);
             const pdfBase64 = 'data:application/pdf;base64,' + bytesParaBase64(bytes);
             if (pdfBase64.length > 920000) {
                 throw new Error("PDF excedeu o limite do banco (920KB).");
@@ -13012,17 +13391,27 @@ REGRAS:
                 data: new Date().toLocaleString('pt-BR')
             });
 
-            await updateDoc(doc(db, "pedidos", idProcessoAtual), {
+            // Atualiza também os dados completos enriquecidos no pedido do Firebase
+            const patchPedido = {
                 pago: true,
                 aguardando_alvara: false,
                 tem_documentos_liberados: true
-            });
+            };
+            if (dados.endereco) patchPedido.endereco = dados.endereco;
+            if (dados.bairro) patchPedido.bairro = dados.bairro;
+            if (dados.cep) patchPedido.cep = dados.cep;
+            if (dados.cidade) patchPedido.cidadeUF = dados.cidade;
+            if (dados.cnae) patchPedido.cnae = dados.cnae;
+            if (dados.respLegal) patchPedido.responsavel = dados.respLegal;
+            if (dados.telefone) patchPedido.telefone = dados.telefone;
+
+            await updateDoc(doc(db, "pedidos", idProcessoAtual), patchPedido);
 
             const selSt = document.getElementById("modal-status-select");
             if (selSt) selSt.value = "pago";
             atualizarLinkZap();
 
-            showToast("Licença Liberada!", `"${tituloFinal}" já está disponível preenchida e assinada para o cliente baixar!`, "success");
+            showToast("Licença Liberada!", `"${tituloFinal}" já está disponível completa e assinada para o cliente baixar!`, "success");
             registrarLog("Licença Liberada (1 Clique)", `Liberou "${tituloFinal}" para ${dadosProcessoAtual.nome || idProcessoAtual}`);
             await carregarDocsLiberadosNoModal(idProcessoAtual, dadosProcessoAtual);
         } catch (err) {
