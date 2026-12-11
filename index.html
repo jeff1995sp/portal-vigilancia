@@ -782,7 +782,8 @@
       <div class="custom-alert-icon" style="color: var(--success-color); background: #dcfce3;"><i class="fas fa-check-circle"></i></div>
       <h3>Protocolo Gerado!</h3>
       <div id="success-protocolo-badge" style="background:#0f172a; color:#38bdf8; font-family:monospace; font-weight:900; font-size:1.05rem; padding:8px 14px; border-radius:8px; display:inline-block; margin-bottom:14px;">COVISA-2026-000000</div>
-      <p style="font-size: 0.94rem; color: #475569; margin-bottom: 18px;">Seu processo já está em análise em <strong>tempo real</strong>. Mantenha esta página aberta — assim que a guia for liberada pelo fiscal, o QR Code PIX aparecerá automaticamente na sua tela.</p>
+      <p style="font-size: 0.94rem; color: #475569; margin-bottom: 14px;">Seu processo já está em análise em <strong>tempo real</strong>. Mantenha esta página aberta — assim que a guia for liberada pelo fiscal, o QR Code PIX aparecerá automaticamente na sua tela.</p>
+      <div id="success-aviso-whatsapp-docs" style="display:none; background:#fffbeb; border:1px solid #f59e0b; border-left:4px solid #d97706; border-radius:10px; padding:12px 14px; margin-bottom:14px; text-align:left; font-size:0.86rem; color:#78350f; line-height:1.45;"></div>
       <button class="btn-primary" id="btn-baixar-protocolo-pdf" style="margin-bottom: 10px; width: 100%; padding: 13px; font-size: 0.92rem;" onclick="window.baixarComprovanteProtocoloPDF()"><i class="fas fa-file-pdf"></i> BAIXAR COMPROVANTE EM PDF</button>
       <button class="btn-success" id="btn-whats-comprovante" style="margin-bottom: 10px; width: 100%; padding: 13px; font-size: 0.92rem;"><i class="fab fa-whatsapp"></i> ENVIAR PROTOCOLO NO WHATSAPP</button>
       <button class="btn-alert-ok" style="background: #64748b; width: 100%; padding: 11px; font-size: 0.88rem;" onclick="document.getElementById('successSubmitModal').style.display='none'">ACOMPANHAR EM TEMPO REAL</button>
@@ -3914,7 +3915,7 @@
                                       dados: base64String
                                   });
                               } catch (_) {
-                                  docsExcedidosSet.add(docName);
+                                  docsExcedidosSet.add(fotoArquivo && fotoArquivo.name ? `${docName} (${fotoArquivo.name})` : docName);
                               }
                           }
                       }
@@ -3933,7 +3934,7 @@
                       reduzidos.push(item);
                       acumulado += tam;
                   } else {
-                      docsExcedidosSet.add(item.nome);
+                      docsExcedidosSet.add(item.arquivoNome ? `${item.nome} (${item.arquivoNome})` : item.nome);
                   }
               }
               anexosSalvosParaBase = reduzidos;
@@ -3995,10 +3996,24 @@
           const badgeEl = document.getElementById('success-protocolo-badge');
           if (badgeEl) badgeEl.innerText = codProtocolo;
 
+          const avisoBox = document.getElementById('success-aviso-whatsapp-docs');
           const btnWhatsComp = document.getElementById('btn-whats-comprovante');
+          if (avisoBox) {
+              if (avisoLimiteDoc) {
+                  avisoBox.style.display = 'block';
+                  avisoBox.innerHTML = `<strong><i class="fas fa-exclamation-triangle"></i> Atenção — Documento grande:</strong><br>O(s) arquivo(s) <strong>${avisoLimiteDoc}</strong> precisam ser enviados pelo botão do <strong>WhatsApp</strong> abaixo para completar seu protocolo.`;
+              } else {
+                  avisoBox.style.display = 'none';
+                  avisoBox.innerHTML = '';
+              }
+          }
           if (btnWhatsComp) {
+              btnWhatsComp.innerHTML = avisoLimiteDoc
+                  ? '<i class="fab fa-whatsapp"></i> ENVIAR PDF PENDENTE NO WHATSAPP'
+                  : '<i class="fab fa-whatsapp"></i> ENVIAR PROTOCOLO NO WHATSAPP';
               btnWhatsComp.onclick = () => {
-                  const txtW = `*PROTOCOLO COVISA DIGITAL*\n\n*Protocolo:* ${codProtocolo}\n*Empresa/Nome:* ${nome}\n*CPF/CNPJ:* ${cnpj}\n*WhatsApp:* ${whatsappSolicitante}\n*Ramo:* ${tipo}\n*Status:* Em Análise Técnica`;
+                  const extraDocs = avisoLimiteDoc ? `\n*Arquivos para enviar aqui:* ${avisoLimiteDoc}` : '';
+                  const txtW = `*PROTOCOLO COVISA DIGITAL*\n\n*Protocolo:* ${codProtocolo}\n*Empresa/Nome:* ${nome}\n*CPF/CNPJ:* ${cnpj}\n*WhatsApp:* ${whatsappSolicitante}\n*Ramo:* ${tipo}\n*Status:* Em Análise Técnica${extraDocs}`;
                   window.open(`https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent(txtW)}`, '_blank');
               };
           }
@@ -4007,10 +4022,6 @@
           if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
 
           window.iniciarAcompanhamentoTempoReal(docRef.id, cnpj);
-
-          if (avisoLimiteDoc) {
-              alert(`Protocolo ${codProtocolo} registrado! Observação: os arquivos de (${avisoLimiteDoc}) ultrapassaram o limite de tamanho direto no sistema e podem ser enviados pelo botão WhatsApp se necessário.`);
-          }
 
       } catch (err) {
           console.error("Erro ao enviar:", err);
@@ -4099,6 +4110,30 @@
                 window.registrarEtapaFunil('pagou', `Licença aprovada e selo liberado para: ${p.nome || cnpj}`);
             }
 
+            let docsLiberadosHtml = '';
+            try {
+                const snapDocsLib = await getDocs(collection(db, "pedidos", idDoc, "documentos_liberados"));
+                const listaLib = [];
+                snapDocsLib.forEach(dLib => listaLib.push({ id: dLib.id, ...dLib.data() }));
+                listaLib.sort((a, b) => (b.criado_em || 0) - (a.criado_em || 0));
+                window._docsLiberadosConsulta = listaLib;
+                if (listaLib.length > 0) {
+                    docsLiberadosHtml = `
+                      <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:16px; margin-bottom:18px; text-align:left;">
+                        <h4 style="color:#1e3a8a; font-size:0.98rem; margin-bottom:10px;"><i class="fas fa-folder-open"></i> Documentos Oficiais Liberados (${listaLib.length})</h4>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                          ${listaLib.map((dl, idx) => `
+                            <button type="button" onclick="window.baixarDocumentoLiberado(${idx})" style="background:#1351b4; color:#fff; border:none; padding:12px 16px; border-radius:9px; font-weight:800; font-size:0.92rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; text-align:left;">
+                              <span><i class="fas fa-file-pdf"></i> ${dl.titulo || dl.filename || 'Documento Oficial'}</span>
+                              <span style="font-size:0.76rem; background:rgba(255,255,255,0.2); padding:3px 9px; border-radius:999px;">BAIXAR PDF</span>
+                            </button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    `;
+                }
+            } catch (_) {}
+
             divPix.style.display = 'block';
             divPix.innerHTML = `
               <div class="invoice-card" style="text-align: center; padding: 30px; border-color: #2e7d32;">
@@ -4107,6 +4142,8 @@
                 <p style="font-size: 1rem; color: #555; margin-bottom: 20px;">
                     O estabelecimento <strong>${p.nome.toUpperCase()}</strong> está regularizado perante a Vigilância Sanitária.
                 </p>
+
+                ${docsLiberadosHtml}
 
                 <button type="button" id="btn-baixar-pdf" onclick="window.gerarPDF()" style="background: #d97706; color: white; border: none; padding: 15px 25px; font-size: 1.1rem; font-weight: bold; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 5px 15px rgba(217, 119, 6, 0.3); margin-bottom: 20px;">
                     <i class="fas fa-file-pdf"></i> Baixar Licença Provisória
@@ -4646,6 +4683,59 @@ Protocolo: ${codDen}`);
         }
     }, 12000);
 
+    window.baixarDocumentoLiberado = function(idx) {
+      const lista = window._docsLiberadosConsulta || [];
+      const item = lista[idx];
+      if (!item || !item.pdf_base64) return alert("Documento indisponível no momento.");
+      const a = document.createElement('a');
+      a.href = item.pdf_base64;
+      a.download = item.filename || 'Documento_COVISA.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+
+    // Leitura automática de parâmetros da URL (?cnpj=, ?protocolo=, ?selo=)
+    (function inicializarLinksDiretos() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const docParam = (params.get('cnpj') || params.get('doc') || '').trim();
+        const protParam = (params.get('protocolo') || params.get('selo') || '').trim();
+
+        if (docParam) {
+          const digits = docParam.replace(/\D/g, '');
+          if (digits.length === 11 || digits.length === 14) {
+            const inpTopo = document.getElementById('main-search-input');
+            const inpCons = document.getElementById('consulta_cnpj');
+            if (inpTopo) {
+              inpTopo.value = digits;
+              window.maskCPFinCNPJ(inpTopo);
+            }
+            if (inpCons) {
+              inpCons.value = inpTopo ? inpTopo.value : digits;
+              window.maskCPFinCNPJ(inpCons);
+            }
+            setTimeout(() => {
+              window.alternarAba('pagamento');
+              window.updateVisualSteps(2);
+              const fCons = document.getElementById('form-consulta');
+              if (fCons) fCons.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+              const reg = document.getElementById('regularize');
+              if (reg) reg.scrollIntoView({ behavior: 'smooth' });
+            }, 500);
+          }
+        } else if (protParam) {
+          setTimeout(() => {
+            window.alternarAba('pagamento');
+            window.updateVisualSteps(2);
+            const reg = document.getElementById('regularize');
+            if (reg) reg.scrollIntoView({ behavior: 'smooth' });
+          }, 400);
+        }
+      } catch (_) {}
+    })();
+
+    const _chatHistorySite = [];
     document.getElementById('chat-form').addEventListener('submit', async function(e) {
       e.preventDefault();
       const input = document.getElementById('chat-msg');
@@ -4653,32 +4743,56 @@ Protocolo: ${codDen}`);
       if(!msg) return;
 
       const chatBody = document.getElementById('chat-body');
-      chatBody.innerHTML += `<div class="chat-bubble bubble-user">${msg}</div>`;
+      chatBody.innerHTML += `<div class="chat-bubble bubble-user">${msg.replace(/</g, '&lt;')}</div>`;
       input.value = '';
       chatBody.scrollTop = chatBody.scrollHeight;
+
+      _chatHistorySite.push({ role: 'user', content: msg });
 
       const loadingId = 'msg-ai-' + Date.now();
       chatBody.innerHTML += `<div id="${loadingId}" class="chat-bubble bubble-ai"><i class="fas fa-spinner fa-spin"></i> Ana está pensando...</div>`;
       chatBody.scrollTop = chatBody.scrollHeight;
 
       try {
-        const promptSystem = "Você é Ana, a assistente oficial de Inteligência Artificial da COVISA (Vigilância Sanitária de São Paulo). Responda de forma clara, objetiva, educada e em português. Se o usuário perguntar sobre licenciamento, taxas, multas, documentos ou denúncias, oriente-o sobre as seções do portal ou o WhatsApp oficial (11) 92066-5012. Pergunta do usuário: ";
-        
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+        const response = await fetch('https://covisa.jeffinho1995sp.workers.dev/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: promptSystem + msg }] }]
-          })
+          body: JSON.stringify({ messages: _chatHistorySite.slice(-10) })
         });
 
-        const data = await response.json();
-        const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Desculpe, estou com instabilidade no momento. Por favor, entre em contato pelo WhatsApp (11) 92066-5012.";
+        if (!response.ok) throw new Error('Worker chat indisponível');
 
-        document.getElementById(loadingId).innerHTML = aiText.replace(/\n/g, '<br>');
+        const rawText = await response.text();
+        let aiText = '';
+        if (rawText.includes('data:')) {
+          const lines = rawText.split('\n');
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === '[DONE]') continue;
+            try {
+              const obj = JSON.parse(payload);
+              if (typeof obj.response === 'string') aiText += obj.response;
+            } catch (_) {}
+          }
+        } else {
+          try {
+            const j = JSON.parse(rawText);
+            aiText = j.response || j.text || j.error || '';
+          } catch (_) {
+            aiText = rawText;
+          }
+        }
+
+        aiText = (aiText || 'Desculpe, estou com instabilidade no momento. Por favor, entre em contato pelo WhatsApp (11) 92066-5012.').trim();
+        _chatHistorySite.push({ role: 'assistant', content: aiText });
+
+        const elAi = document.getElementById(loadingId);
+        if (elAi) elAi.innerHTML = aiText.replace(/</g, '&lt;').replace(/\n/g, '<br>');
       } catch(err) {
         console.error(err);
-        document.getElementById(loadingId).innerHTML = "Erro na conexão com a IA. Para atendimento imediato, chame no WhatsApp: (11) 92066-5012.";
+        const elAi = document.getElementById(loadingId);
+        if (elAi) elAi.innerHTML = "Erro na conexão com a IA. Para atendimento imediato, chame no WhatsApp: (11) 92066-5012.";
       }
       chatBody.scrollTop = chatBody.scrollHeight;
     });
