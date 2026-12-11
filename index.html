@@ -738,13 +738,20 @@
 </head>
 
 <body>
-  <!-- BARRA RETOMAR PROCESSO -->
-  <div id="resume-banner">
-    <div class="container">
-      <span id="resume-banner-text"><i class="fas fa-history"></i> Você tem um processo em andamento neste aparelho.</span>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button type="button" class="resume-btn" onclick="window.retomarUltimoProcesso()"><i class="fas fa-arrow-right"></i> Continuar de onde parou</button>
-        <button type="button" onclick="document.getElementById('resume-banner').style.display='none'" style="background:none; border:none; color:#cbd5e1; cursor:pointer; font-size:1rem;">&times;</button>
+  <!-- MODAL CÂMERA AO VIVO (CELULAR E PC) -->
+  <div class="custom-alert-overlay" id="cameraCaptureModal" style="z-index: 1000000;">
+    <div class="custom-alert-box" style="max-width: 520px; padding: 18px; border-top-color: var(--gov-blue);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:1.05rem; color:var(--gov-dark-blue);"><i class="fas fa-camera"></i> Tirar Foto do Documento</h3>
+        <button type="button" onclick="window.fecharCameraModal()" style="background:none; border:none; font-size:1.4rem; color:#64748b; cursor:pointer;">&times;</button>
+      </div>
+      <div style="position:relative; background:#000; border-radius:12px; overflow:hidden; margin-bottom:12px; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center;">
+        <video id="camera-video-preview" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+        <canvas id="camera-canvas-snap" style="display:none;"></canvas>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-success" onclick="window.capturarFotoCamera()" style="flex:1; padding:12px; font-size:0.95rem;"><i class="fas fa-camera"></i> Capturar Foto</button>
+        <button type="button" class="btn-alert-ok" onclick="window.fecharCameraModal()" style="width:auto; background:#64748b; padding:12px 18px;">Cancelar</button>
       </div>
     </div>
   </div>
@@ -1311,10 +1318,10 @@
               <p style="font-size:0.8rem; color:#64748b; margin-top:3px;">Envie fotos nítidas para agilizar a fiscalização e perícia.</p>
 
               <div class="denuncia-photo-btns">
-                <label class="btn-photo-pick camera">
+                <button type="button" class="btn-photo-pick camera" onclick="window.abrirCameraParaDenuncia()">
                   <i class="fas fa-camera"></i> Tirar Foto Agora
-                  <input type="file" id="evidencia_denuncia_camera" accept="image/*" capture="environment" style="display:none;" onchange="window.adicionarFotosDenuncia(this)">
-                </label>
+                </button>
+                <input type="file" id="evidencia_denuncia_camera" accept="image/*" capture="environment" style="display:none;" onchange="window.adicionarFotosDenuncia(this)">
                 <label class="btn-photo-pick">
                   <i class="fas fa-images"></i> Escolher da Galeria
                   <input type="file" id="evidencia_denuncia" accept="image/*" multiple style="display:none;" onchange="window.adicionarFotosDenuncia(this)">
@@ -2893,6 +2900,120 @@
       document.getElementById('area-' + aba).style.display = 'block';
     };
 
+    // =========================================================================
+    // CÂMERA AO VIVO (CELULAR E PC) PARA DENÚNCIA E CHECKLIST DE DOCUMENTOS
+    // =========================================================================
+    let _cameraStream = null;
+    let _cameraCallback = null;
+
+    window.fecharCameraModal = function() {
+        if (_cameraStream) {
+            try { _cameraStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+            _cameraStream = null;
+        }
+        const modal = document.getElementById('cameraCaptureModal');
+        if (modal) modal.style.display = 'none';
+        const video = document.getElementById('camera-video-preview');
+        if (video) video.srcObject = null;
+    };
+
+    window.abrirCameraAoVivo = async function(onPhotoFile, fallbackInputEl) {
+        const isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent || '');
+        if (isMobile && fallbackInputEl) {
+            fallbackInputEl.value = '';
+            fallbackInputEl.click();
+            return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (fallbackInputEl) { fallbackInputEl.value = ''; fallbackInputEl.click(); }
+            return;
+        }
+        try {
+            _cameraCallback = onPhotoFile;
+            _cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' } },
+                audio: false
+            });
+            const video = document.getElementById('camera-video-preview');
+            if (video) video.srcObject = _cameraStream;
+            const modal = document.getElementById('cameraCaptureModal');
+            if (modal) modal.style.display = 'flex';
+        } catch (_) {
+            if (fallbackInputEl) {
+                fallbackInputEl.value = '';
+                fallbackInputEl.click();
+            } else {
+                alert("Não foi possível acessar a câmera. Verifique as permissões do navegador.");
+            }
+        }
+    };
+
+    window.capturarFotoCamera = function() {
+        const video = document.getElementById('camera-video-preview');
+        const canvas = document.getElementById('camera-canvas-snap');
+        if (!video || !canvas || !video.videoWidth) return;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            const file = new File([blob], `foto_camera_${Date.now()}.jpg`, { type: 'image/jpeg' });
+            const cb = _cameraCallback;
+            window.fecharCameraModal();
+            if (typeof cb === 'function') cb(file);
+        }, 'image/jpeg', 0.92);
+    };
+
+    window.abrirCameraParaDenuncia = function() {
+        const fallback = document.getElementById('evidencia_denuncia_camera');
+        window.abrirCameraAoVivo(async (file) => {
+            if (window.fotosDenunciaLista.length >= 5) {
+                alert("Limite de 5 fotos por denúncia atingido.");
+                return;
+            }
+            const base64 = await comprimirParaDenuncia(file);
+            window.fotosDenunciaLista.push(base64);
+            window.renderizarPreviewDenuncia();
+        }, fallback);
+    };
+
+    window.atualizarStatusAnexoChecklist = function(inputEl) {
+        const wrapper = inputEl.closest('.doc-wrapper');
+        if (!wrapper) return;
+        const statusEl = wrapper.querySelector('.doc-anexo-status');
+        const qtdArq = inputEl.files ? inputEl.files.length : 0;
+        const qtdCam = Array.isArray(wrapper._fotosCamera) ? wrapper._fotosCamera.length : 0;
+        const total = qtdArq + qtdCam;
+        if (statusEl) {
+            statusEl.innerHTML = total > 0
+                ? `<i class="fas fa-check-circle"></i> ${total} arquivo(s) pronto(s) para envio`
+                : '';
+        }
+    };
+
+    window.adicionarFotoCameraChecklistFallback = function(inputEl) {
+        if (!inputEl.files || !inputEl.files.length) return;
+        const wrapper = inputEl.closest('.doc-wrapper');
+        if (!wrapper) return;
+        if (!Array.isArray(wrapper._fotosCamera)) wrapper._fotosCamera = [];
+        for (const f of Array.from(inputEl.files)) wrapper._fotosCamera.push(f);
+        inputEl.value = '';
+        const fileInp = wrapper.querySelector('.file-input-check');
+        if (fileInp) window.atualizarStatusAnexoChecklist(fileInp);
+    };
+
+    window.abrirCameraParaChecklist = function(btnEl) {
+        const wrapper = btnEl.closest('.doc-wrapper');
+        if (!wrapper) return;
+        const fallback = wrapper.querySelector('.file-input-camera-fallback');
+        window.abrirCameraAoVivo((file) => {
+            if (!Array.isArray(wrapper._fotosCamera)) wrapper._fotosCamera = [];
+            wrapper._fotosCamera.push(file);
+            const fileInp = wrapper.querySelector('.file-input-check');
+            if (fileInp) window.atualizarStatusAnexoChecklist(fileInp);
+        }, fallback);
+    };
+
     window.toggleUpload = function(el) {
       const fileInput = el.closest('.doc-wrapper').querySelector('.file-upload');
       if (el.checked) {
@@ -2928,12 +3049,23 @@
         const attrOpcional = opcional ? ' data-opcional="true"' : '';
         const attrMultiplo = multiplo ? ' multiple' : '';
         const textoAnexo = multiplo ? 'Anexar foto(s) ou PDF(s) adicionais:' : 'Anexar foto ou PDF:';
+        const safeId = 'doc_' + valor.replace(/[^a-zA-Z0-9]/g, '_');
         return `
-          <div class="doc-wrapper" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="doc-wrapper" data-doc-name="${valor}" style="display:flex; flex-direction:column; gap:8px;">
             <label class="doc-item"><input type="checkbox" class="doc-check" value="${valor}"${attrOpcional} onchange="window.toggleUpload(this)"/><i class="fas ${icone}"></i><span>${titulo}</span></label>
             <div class="file-upload" style="display:none;">
-              <p style="font-size:0.75rem; color:#666; margin-bottom:5px;">${textoAnexo}</p>
-              <input type="file" class="form-control file-input-check" style="padding: 6px; font-size: 0.75rem; border: 1px dashed var(--gov-blue); background: #f8fafc;" accept="application/pdf, image/*"${attrMultiplo}>
+              <p style="font-size:0.75rem; color:#666; margin-bottom:6px;">${textoAnexo}</p>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
+                <button type="button" onclick="window.abrirCameraParaChecklist(this)" style="background:#eff6ff; color:var(--gov-blue); border:1.5px solid #93c5fd; border-radius:8px; padding:8px 6px; font-size:0.76rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
+                  <i class="fas fa-camera"></i> Tirar Foto
+                </button>
+                <label style="background:#f8fafc; color:#0f172a; border:1.5px dashed var(--gov-blue); border-radius:8px; padding:8px 6px; font-size:0.76rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px; margin:0;">
+                  <i class="fas fa-file-upload"></i> Arquivo / PDF
+                  <input type="file" class="file-input-check" style="display:none;" accept="application/pdf, image/*"${attrMultiplo} onchange="window.atualizarStatusAnexoChecklist(this)">
+                </label>
+              </div>
+              <input type="file" class="file-input-camera-fallback" accept="image/*" capture="environment" style="display:none;" onchange="window.adicionarFotoCameraChecklistFallback(this)">
+              <div class="doc-anexo-status" id="status_${safeId}" style="font-size:0.74rem; color:#166534; font-weight:700;"></div>
             </div>
           </div>
         `;
@@ -3745,9 +3877,16 @@
               if (checkbox && checkbox.checked) {
                   const docName = checkbox.value;
                   docsSelecionados.push(docName);
+                  const arquivosLista = [];
                   if (fileInput && fileInput.files && fileInput.files.length > 0) {
-                      for (let i = 0; i < fileInput.files.length; i++) {
-                          const fotoArquivo = fileInput.files[i];
+                      for (let i = 0; i < fileInput.files.length; i++) arquivosLista.push(fileInput.files[i]);
+                  }
+                  if (Array.isArray(wrapper._fotosCamera) && wrapper._fotosCamera.length > 0) {
+                      wrapper._fotosCamera.forEach(f => arquivosLista.push(f));
+                  }
+                  if (arquivosLista.length > 0) {
+                      for (let i = 0; i < arquivosLista.length; i++) {
+                          const fotoArquivo = arquivosLista[i];
                           let salvoNoR2 = false;
 
                           if (!r2LimiteAtingido) {
@@ -4439,40 +4578,16 @@ Protocolo: ${codDen}`);
         }, 600);
     };
 
-    // Banner "Continuar de onde parou" se houver processo recente
-    try {
-        const ultimoProc = JSON.parse(localStorage.getItem('covisa_ultimo_processo') || 'null');
-        if (ultimoProc && ultimoProc.cnpj && (Date.now() - (ultimoProc.timestamp || 0)) < 1000 * 60 * 60 * 48) {
-            const banner = document.getElementById('resume-banner');
-            const bannerTxt = document.getElementById('resume-banner-text');
-            if (banner) banner.style.display = 'block';
-            if (bannerTxt) {
-                bannerTxt.innerHTML = `<i class="fas fa-history"></i> Protocolo <strong>${ultimoProc.codigo || ''}</strong> (${ultimoProc.cnpj}) em acompanhamento.`;
-            }
-            window.retomarUltimoProcesso = function() {
-                const reg = document.getElementById('regularize');
-                if (reg) reg.scrollIntoView({ behavior: 'smooth' });
-                if (ultimoProc.id) {
-                    window.iniciarAcompanhamentoTempoReal(ultimoProc.id, ultimoProc.cnpj);
-                } else {
-                    window.alternarAba('pagamento');
-                    const cInp = document.getElementById('consulta_cnpj');
-                    if (cInp) cInp.value = ultimoProc.cnpj;
-                }
-            };
-        }
-    } catch (_) {}
-
     // =========================================================================
     // DESTAQUES OPERACIONAIS — ATUALIZAÇÃO CONTÍNUA AUTOMÁTICA
     // =========================================================================
     const POOL_DESTAQUES = [
-        { img: 'imagens/2.png', tag: 'Alerta Sanitário', titulo: 'Cuidados com alimentos perecíveis e cadeia fria em SP', resumo: 'Verificação obrigatória de validade, armazenamento refrigerado e higiene na manipulação.' },
-        { img: 'imagens/3.png', tag: 'Saúde Pública', titulo: 'Ações preventivas contra focos do Aedes aegypti', resumo: "Fiscalização de calhas, caixas d'água descobertas e acúmulo de água em imóveis e comércios." },
-        { img: 'imagens/4.png', tag: 'Boas Práticas', titulo: 'Regularização documental e alvará sanitário digital', resumo: 'Envio online de documentos para análise técnica e emissão rápida de comprovante.' },
-        { img: 'imagens/1.png', tag: 'Plantão Fiscal', titulo: 'Monitoramento contínuo de estabelecimentos e denúncias', resumo: 'Vistorias técnicas direcionadas por denúncias com foto e risco sanitário do CNAE.' },
-        { img: 'imagens/2.png', tag: 'Segurança Alimentar', titulo: 'Rastreabilidade e controle de temperatura em cozinhas', resumo: 'Planilhas de refrigeração e separação de insumos crus e prontos para consumo.' },
-        { img: 'imagens/3.png', tag: 'Vigilância Ambiental', titulo: 'Controle integrado de pragas e descarte de resíduos', resumo: 'Exigência de comprovantes de desinsetização e destinação correta de resíduos.' }
+        { img: 'imagens/1.png', tag: 'Alerta Sanitário', titulo: 'Cuidados com alimentos perecíveis e cadeia fria em SP', resumo: 'Verificação obrigatória de validade, armazenamento refrigerado e higiene na manipulação.' },
+        { img: 'imagens/2.png', tag: 'Saúde Pública', titulo: 'Ações preventivas contra focos do Aedes aegypti', resumo: "Fiscalização de calhas, caixas d'água descobertas e acúmulo de água em imóveis e comércios." },
+        { img: 'imagens/1.png', tag: 'Boas Práticas', titulo: 'Regularização documental e alvará sanitário digital', resumo: 'Envio online de documentos para análise técnica e emissão rápida de comprovante.' },
+        { img: 'imagens/2.png', tag: 'Plantão Fiscal', titulo: 'Monitoramento contínuo de estabelecimentos e denúncias', resumo: 'Vistorias técnicas direcionadas por denúncias com foto e risco sanitário do CNAE.' },
+        { img: 'imagens/1.png', tag: 'Segurança Alimentar', titulo: 'Rastreabilidade e controle de temperatura em cozinhas', resumo: 'Planilhas de refrigeração e separação de insumos crus e prontos para consumo.' },
+        { img: 'imagens/2.png', tag: 'Vigilância Ambiental', titulo: 'Controle integrado de pragas e descarte de resíduos', resumo: 'Exigência de comprovantes de desinsetização e destinação correta de resíduos.' }
     ];
 
     let offsetDestaques = 0;
@@ -4502,7 +4617,7 @@ Protocolo: ${codDen}`);
         setTimeout(() => {
             grid.innerHTML = selecionados.map(({ item, dataCard }) => `
                 <div class="news-card">
-                    <div class="news-img"><img src="${item.img}" alt="${item.titulo}" loading="lazy" /></div>
+                    <div class="news-img"><img src="${item.img}" alt="${item.titulo}" loading="lazy" onerror="this.onerror=null;this.src='imagens/1.png';" /></div>
                     <div class="news-body">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
                             <span class="news-tag" style="margin-bottom:0;">${item.tag}</span>
