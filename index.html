@@ -2833,8 +2833,15 @@
         }
     } catch(e) {}
 
-    const chaveOculta = "Idel4NPPfWBgTvpa-i8y_QjZgC1Mejx7BySazIA";
-    const GEMINI_API_KEY = chaveOculta.split('').reverse().join('');
+    function formatarMoedaSite(v) {
+      let s = String(v || '').replace(/R\$/gi, '').trim();
+      if (!s) return 'R$ 0,00';
+      let num = (s.includes(',') && s.includes('.'))
+        ? parseFloat(s.replace(/\./g, '').replace(',', '.'))
+        : (s.includes(',') ? parseFloat(s.replace(',', '.')) : parseFloat(s.replace(/[^0-9.]/g, '')));
+      if (!Number.isFinite(num)) return `R$ ${s}`;
+      return 'R$ ' + num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
 
     window.idPedidoConsultaAtual = null; 
     window.dadosPedidoAtual = {}; 
@@ -4199,7 +4206,7 @@
 
           let tipoCobranca = p.tipo_cobranca || "Taxa de Licenciamento Sanitário";
           document.getElementById('titulo-cobranca').innerText = tipoCobranca;
-          document.getElementById('valor-cobrado').innerText = `R$ ${p.valor}`;
+          document.getElementById('valor-cobrado').innerText = formatarMoedaSite(p.valor);
 
           const motivoContainer = document.getElementById('motivo-cobranca-container');
           const textoMotivo = document.getElementById('texto-motivo-cobranca');
@@ -4337,7 +4344,7 @@
                           ${m.local ? `<div style="font-size:0.88rem; color:#475569; margin-bottom:8px;"><strong>Local:</strong> ${m.local}</div>` : ''}
                           <div style="background:#fef2f2; padding:12px; border-radius:8px; text-align:center; margin:12px 0;">
                               <span style="font-size:0.78rem; text-transform:uppercase; font-weight:700; color:#991b1b;">Valor da Penalidade</span>
-                              <div style="font-size:1.7rem; font-weight:900; color:#dc2626;">R$ ${m.valor || '0,00'}</div>
+                              <div style="font-size:1.7rem; font-weight:900; color:#dc2626;">${formatarMoedaSite(m.valor || '0,00')}</div>
                           </div>
                           ${galeriaHtml}
                           ${pixMultaHtml}

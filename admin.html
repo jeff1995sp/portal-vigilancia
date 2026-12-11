@@ -3516,6 +3516,13 @@
                           <i class="fas fa-qrcode"></i> Gerar PIX
                         </button>
                       </div>
+                      <div style="background:#040914; border:1px solid #223557; border-radius:9px; padding:8px 11px;">
+                        <label style="display:flex; align-items:center; gap:8px; color:#bae6fd; cursor:pointer; margin-bottom:5px;">
+                          <input type="checkbox" id="docgen-incluir-barcode" style="width:15px; height:15px; accent-color:#38bdf8;" />
+                          <span><i class="fas fa-barcode"></i> Incluir Código de Barras + Linha Digitável (FEBRABAN)</span>
+                        </label>
+                        <input type="text" id="docgen-barcode-code" placeholder="Opcional: cole a linha digitável / código de barras (vazio = automático)" />
+                      </div>
                       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#040914; border:1px dashed #2b4470; border-radius:9px; padding:8px 11px; margin-top:2px;">
                         <div style="display:flex; align-items:center; gap:9px; flex:1; min-width:190px;">
                           <img id="docgen-pix-qr-thumb" src="" alt="QR PIX" style="display:none; width:42px; height:42px; object-fit:contain; background:#ffffff; border-radius:6px; padding:2px; border:1px solid #38bdf8;" />
@@ -3929,6 +3936,13 @@
                       <button type="button" class="wa-btn-sm" id="btn-mia-gerar-pix" style="border-color: var(--success); color: #6ee7b7; padding: 9px 12px; white-space: nowrap;" onclick="gerarPixParaMultasIA()">
                         <i class="fas fa-qrcode"></i> Gerar PIX
                       </button>
+                    </div>
+                    <div style="background:#040914; border:1px solid #223557; border-radius:9px; padding:8px 11px;">
+                      <label style="display:flex; align-items:center; gap:8px; color:#bae6fd; cursor:pointer; margin-bottom:5px;">
+                        <input type="checkbox" id="mia-incluir-barcode" style="width:15px; height:15px; accent-color:#38bdf8;" />
+                        <span><i class="fas fa-barcode"></i> Incluir Código de Barras + Linha Digitável (FEBRABAN)</span>
+                      </label>
+                      <input type="text" id="mia-barcode-code" placeholder="Opcional: cole a linha digitável / código de barras (vazio = automático)" />
                     </div>
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#040914; border:1px dashed #2b4470; border-radius:9px; padding:8px 11px;">
                       <div style="display:flex; align-items:center; gap:9px; flex:1; min-width:190px;">
@@ -4475,6 +4489,14 @@
                         <i class="fas fa-qrcode"></i> Gerar PIX
                       </button>
                     </div>
+                  </div>
+
+                  <div class="docgen-field" style="background:#040914; border:1px solid #223557; border-radius:9px; padding:9px 11px;">
+                    <label style="display:flex; align-items:center; gap:8px; color:#bae6fd; cursor:pointer; margin-bottom:5px;">
+                      <input type="checkbox" id="cobr-incluir-barcode" checked style="width:15px; height:15px; accent-color:#38bdf8;" />
+                      <span><i class="fas fa-barcode"></i> Incluir Código de Barras + Linha Digitável (FEBRABAN)</span>
+                    </label>
+                    <input type="text" id="cobr-barcode-code" placeholder="Opcional: cole sua linha digitável / código de barras (vazio = automático pelo valor)" />
                   </div>
 
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#040914; border:1px dashed #2b4470; border-radius:9px; padding:8px 11px;">
@@ -5223,7 +5245,7 @@
                 <span style="background: #f59e0b;"></span>
                 <span style="background: #10b981;"></span>
               </div>
-              <span id="live-device-url-bar">vigilancia-sp-gov.netlify.app</span>
+              <span id="live-device-url-bar">vigilanciasp-gov.org</span>
               <span id="live-device-zoom-label">100%</span>
             </div>
             <div class="live-viewport-scaler" id="live-viewport-scaler">
@@ -8233,7 +8255,7 @@ Retorne APENAS um JSON array (sem markdown):
             ? hist.map(m => `${m.role === 'user' ? 'Cliente' : 'Atendimento'}: ${m.content}`).join('\n')
             : 'Sem mensagens anteriores.';
 
-        const prompt = `Você é o assistente de redação do atendente ${nomeAtendente}, da Vigilância Sanitária (Portal COVISA Digital - https://vigilancia-sp-gov.netlify.app).
+        const prompt = `Você é o assistente de redação do atendente ${nomeAtendente}, da Vigilância Sanitária (Portal COVISA Digital - https://vigilanciasp-gov.org).
 Histórico recente da conversa no WhatsApp:
 ${resumoHist}
 
@@ -9762,7 +9784,7 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
             const instrucaoExtra = (document.getElementById('lab-wa-extra-prompt')?.value || '').trim();
             const nomeAtendente = (document.getElementById('wa-modal-sign-name')?.value || 'Giliard').trim() || 'Giliard';
 
-            const promptMaster = `Você é o Perito Auditor Sênior da Vigilância Sanitária (COVISA Digital - Prefeitura de São Paulo, portal https://vigilancia-sp-gov.netlify.app).
+            const promptMaster = `Você é o Perito Auditor Sênior da Vigilância Sanitária (COVISA Digital - Prefeitura de São Paulo, portal https://vigilanciasp-gov.org).
 Você recebeu uma conversa completa de WhatsApp do número ${formatarTelefoneWA(labWaPhoneSelecionado)} junto com TODOS os arquivos enviados (PDFs, imagens, documentos e áudios anexados abaixo na ordem exata).
 
 HISTÓRICO COMPLETO DA CONVERSA:
@@ -11081,7 +11103,7 @@ REGRAS:
         const endEmitRaw = [dados.rua, dados.num ? `nº ${dados.num}` : '', dados.bairro].filter(Boolean).join(', ');
         const endEmit = endEmitRaw || (dados.homeOffice ? 'Atendimento Home Office / Telemedicina' : 'Conforme Cadastro');
 
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?receita=' + dados.protocolo)}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?receita=' + dados.protocolo)}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
         const drawBlankLine = (page, label, prefillVal, lx, ly, endX, size = 8.0) => {
@@ -11552,7 +11574,7 @@ REGRAS:
 
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
         const sigImg = dados.usarAssinaturaFixa ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?doc=' + dados.protocolo)}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?doc=' + dados.protocolo)}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
         const drawBlank = (lbl, val, lx, ly, endX, sz = 8.4) => {
@@ -12141,45 +12163,69 @@ REGRAS:
         return `${hex.slice(0,4)}-${hex.slice(4,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20,24)}`;
     }
 
+    function formatarMoedaBRLPDF(valorRaw) {
+        let s = String(valorRaw || '').replace(/R\$/gi, '').trim();
+        if (!s) return 'R$ 0,00';
+        let num = NaN;
+        if (s.includes(',') && s.includes('.')) {
+            num = parseFloat(s.replace(/\./g, '').replace(',', '.'));
+        } else if (s.includes(',')) {
+            num = parseFloat(s.replace(',', '.'));
+        } else {
+            num = parseFloat(s.replace(/[^0-9.]/g, ''));
+        }
+        if (!Number.isFinite(num)) return `R$ ${s}`;
+        return 'R$ ' + num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
     function desenharMolduraOficialPDF(page, width, height, corPrim, corSec) {
-        page.drawRectangle({ x: 16, y: 16, width: width - 32, height: height - 32, borderColor: corPrim, borderWidth: 2.2 });
-        page.drawRectangle({ x: 21, y: 21, width: width - 42, height: height - 42, borderColor: corSec, borderWidth: 0.7 });
-        const cs = 7;
-        [[16, 16], [width - 16 - cs, 16], [16, height - 16 - cs], [width - 16 - cs, height - 16 - cs]].forEach(([cx, cy]) => {
-            page.drawRectangle({ x: cx, y: cy, width: cs, height: cs, color: corPrim });
-        });
+        page.drawRectangle({ x: 16, y: 16, width: width - 32, height: height - 32, borderColor: corPrim, borderWidth: 1.6 });
+        page.drawRectangle({ x: 20, y: 20, width: width - 40, height: height - 40, borderColor: corSec, borderWidth: 0.6 });
     }
 
     function desenharBrasaoVetorialPDF(page, cx, cy, r, cor, fontBold, txtTopo, txtCentro) {
         const { rgb } = PDFLib;
-        page.drawCircle({ x: cx, y: cy, size: r, color: rgb(1, 1, 1), borderColor: cor, borderWidth: 2.0 });
-        page.drawCircle({ x: cx, y: cy, size: r - 3.5, borderColor: cor, borderWidth: 0.7 });
-        page.drawCircle({ x: cx, y: cy, size: r - 9, color: cor, opacity: 0.10 });
+        page.drawCircle({ x: cx, y: cy, size: r, color: rgb(1, 1, 1), borderColor: cor, borderWidth: 1.6 });
+        page.drawCircle({ x: cx, y: cy, size: r - 3.2, borderColor: cor, borderWidth: 0.6, borderOpacity: 0.55 });
+        page.drawCircle({ x: cx, y: cy, size: r - 6.5, color: cor, opacity: 0.08 });
+        // Faixa central institucional elegante
+        const bandH = r * 0.42;
+        page.drawRectangle({ x: cx - r * 0.72, y: cy - bandH / 2, width: r * 1.44, height: bandH, color: cor });
         const t1 = sanitizarTextoPDF(txtTopo || 'SP');
         const t2 = sanitizarTextoPDF(txtCentro || 'OFICIAL');
-        const w1 = fontBold.widthOfTextAtSize(t1, r * 0.34);
-        const w2 = fontBold.widthOfTextAtSize(t2, r * 0.23);
-        page.drawText(t1, { x: cx - w1 / 2, y: cy + 1, size: r * 0.34, font: fontBold, color: cor });
-        page.drawText(t2, { x: cx - w2 / 2, y: cy - r * 0.36, size: r * 0.23, font: fontBold, color: cor });
+        const sz1 = Math.max(6.2, r * 0.30);
+        const sz2 = Math.max(5.2, r * 0.21);
+        const w1 = fontBold.widthOfTextAtSize(t1, sz1);
+        const w2 = fontBold.widthOfTextAtSize(t2, sz2);
+        page.drawText(t1, { x: cx - w1 / 2, y: cy - sz1 * 0.34, size: sz1, font: fontBold, color: rgb(1, 1, 1) });
+        page.drawText(t2, { x: cx - w2 / 2, y: cy - r * 0.56, size: sz2, font: fontBold, color: cor });
     }
 
     function desenharSeloMarcaAguaFundoPDF(page, cx, cy, r, cor, fontBold, linha1, linha2, linha3) {
-        page.drawCircle({ x: cx, y: cy, size: r, borderColor: cor, borderWidth: 3.0, opacity: 0.075 });
-        page.drawCircle({ x: cx, y: cy, size: r - 10, borderColor: cor, borderWidth: 1.1, opacity: 0.075 });
-        page.drawCircle({ x: cx, y: cy, size: r * 0.58, borderColor: cor, borderWidth: 1.0, opacity: 0.065 });
+        // borderOpacity obrigatório no pdf-lib (sem ele a borda sai 100% escura cobrindo as letras!)
+        page.drawCircle({ x: cx, y: cy, size: r, borderColor: cor, borderWidth: 2.0, borderOpacity: 0.06 });
+        page.drawCircle({ x: cx, y: cy, size: r - 9, borderColor: cor, borderWidth: 0.9, borderOpacity: 0.055 });
+        page.drawCircle({ x: cx, y: cy, size: r * 0.58, borderColor: cor, borderWidth: 0.8, borderOpacity: 0.05 });
         const drawC = (txt, dy, sz) => {
             const safe = sanitizarTextoPDF(txt || '');
             if (!safe) return;
             const tw = fontBold.widthOfTextAtSize(safe, sz);
-            page.drawText(safe, { x: cx - tw / 2, y: cy + dy, size: sz, font: fontBold, color: cor, opacity: 0.08 });
+            page.drawText(safe, { x: cx - tw / 2, y: cy + dy, size: sz, font: fontBold, color: cor, opacity: 0.055 });
         };
-        drawC(linha1, r * 0.66, 11);
-        drawC(linha2, -7, 22);
-        drawC(linha3, -r * 0.76, 10);
+        drawC(linha1, r * 0.66, 9.5);
+        drawC(linha2, -6, 18);
+        drawC(linha3, -r * 0.74, 8.5);
     }
 
-    function gerarLinhaDigitavelArrecadacao(valorStr, codStr, protStr) {
-        const valLimpo = String(valorStr || '0').replace(/\D/g, '').padStart(11, '0').slice(-11);
+    function gerarLinhaDigitavelArrecadacao(valorStr, codStr, protStr, customCode = '') {
+        const customDigits = String(customCode || '').replace(/\D/g, '');
+        if (customDigits.length >= 20) {
+            const base44 = customDigits.slice(0, 44).padEnd(44, '0');
+            const linhaTxt = String(customCode).trim().length >= 20 ? String(customCode).trim() : base44;
+            return { linha: linhaTxt, raw: base44 };
+        }
+        const fmt = formatarMoedaBRLPDF(valorStr);
+        const valLimpo = fmt.replace(/\D/g, '').padStart(11, '0').slice(-11);
         const seed = (String(codStr || '') + String(protStr || '')).replace(/[^0-9]/g, '') + '35503080120269876543210';
         const base44 = ('8167' + valLimpo + '0355' + seed).replace(/\D/g, '').slice(0, 44).padEnd(44, '0');
         const dv = (bloco) => {
@@ -12408,7 +12454,7 @@ REGRAS:
 
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
         const sigImg = dados.usarAssinaturaFixa ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?alvara=' + dados.protocolo)}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?alvara=' + dados.protocolo)}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
         desenharMolduraOficialPDF(page, width, height, corPrim, corBorda);
@@ -12519,7 +12565,7 @@ REGRAS:
 
         const hashAlv = gerarHashAutenticidadePDF(`${dados.protocolo}|${dados.cnpj}|${dados.nome}|${dataAuto}`);
         drawTextFitPDF(page, `Chave de Autenticidade: ${hashAlv}`, 38, 41, fontMono, 6.8, width - 148, corPrim);
-        drawTextFitPDF(page, `Documento emitido eletronicamente em ${cidadeAuto}, ${dataAuto} • Conferir em vigilancia-sp-gov.netlify.app`, 38, 29, fontReg, 7.0, width - 148, corCinza);
+        drawTextFitPDF(page, `Documento emitido eletronicamente em ${cidadeAuto}, ${dataAuto} • Conferir em vigilanciasp-gov.org`, 38, 29, fontReg, 7.0, width - 148, corCinza);
 
         return await pdfDoc.save();
     }
@@ -12868,18 +12914,28 @@ REGRAS:
             }
         }
 
+        const temBarcodeInst = (tipo === 'guia' || tipo === 'infracao') && dados.incluirBarcode;
+        if (temBarcodeInst) {
+            const arrecInst = gerarLinhaDigitavelArrecadacao(dados.valor || '0,00', dados.artigo || '14021', dados.protocolo || '2026', dados.barcodeCode || '');
+            const bY = 38;
+            page.drawRectangle({ x: 38, y: bY, width: width - 76, height: 64, color: rgb(0.99, 0.995, 1), borderColor: corGovAzul, borderWidth: 0.9 });
+            const ldW = Math.min(fontMono.widthOfTextAtSize(sanitizarTextoPDF(arrecInst.linha), 8.2), width - 96);
+            drawTextFitPDF(page, arrecInst.linha, Math.max(46, (width - ldW) / 2), bY + 50, fontMono, 8.2, width - 96, corEscuro, 6.2);
+            desenharCodigoBarrasArrecadacaoPDF(page, 52, bY + 8, width - 104, 34, arrecInst.raw, fontMono, corEscuro);
+        }
+
         const sigImg = dados.usarAssinaturaFixa ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
-        desenharBlocoAssinaturaFixa(page, sigImg, dados, fontBold, fontReg, corEscuro, corCinza, width / 2, 50, 235, 76);
+        desenharBlocoAssinaturaFixa(page, sigImg, dados, fontBold, fontReg, corEscuro, corCinza, width / 2, temBarcodeInst ? 108 : 50, 220, temBarcodeInst ? 56 : 76);
 
         if (!temBlocoPix) {
-            const qrValUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?protocolo=' + dados.protocolo)}`;
+            const qrValUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?protocolo=' + dados.protocolo)}`;
             const qrVal = await carregarImagemEmbedPDF(pdfDoc, qrValUrl);
             if (qrVal) page.drawImage(qrVal, { x: width - 92, y: 48, width: 52, height: 52 });
         }
 
         const hashInst = gerarHashAutenticidadePDF(`${dados.protocolo}|${dados.cnpj}|${dados.nome}|${tipo}`);
         drawTextFitPDF(page, `Chave de Autenticidade: ${hashInst}`, 40, 44, fontMono, 6.8, width - 140, tema.cor);
-        drawTextFitPDF(page, `Documento emitido eletronicamente em ${cidadeAuto}, ${dataAuto} • vigilancia-sp-gov.netlify.app`, 40, 32, fontReg, 7.0, width - 140, corCinza);
+        drawTextFitPDF(page, `Documento emitido eletronicamente em ${cidadeAuto}, ${dataAuto} • vigilanciasp-gov.org`, 40, 32, fontReg, 7.0, width - 140, corCinza);
         return await pdfDoc.save();
     }
 
@@ -12917,6 +12973,8 @@ REGRAS:
             tipoTaxa: (document.getElementById('docgen-tipo-taxa')?.value || '').trim(),
             artigo: (document.getElementById('docgen-artigo')?.value || '').trim(),
             pixCode: (document.getElementById('docgen-pix-code')?.value || '').trim(),
+            incluirBarcode: document.getElementById('docgen-incluir-barcode')?.checked === true,
+            barcodeCode: (document.getElementById('docgen-barcode-code')?.value || '').trim(),
             pixQrDataUrl: window.docGenPixQrDataUrl || '',
             corpo: (document.getElementById('docgen-corpo')?.value || '').trim(),
             tituloCustom: (document.getElementById('docgen-titulo-custom')?.value || '').trim(),
@@ -13911,6 +13969,8 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
             const valorStr = (document.getElementById('mia-valor')?.value || '0,00').trim();
             const incluirPix = document.getElementById('mia-incluir-pix')?.value === '1';
             const pixCode = (document.getElementById('mia-pix-code')?.value || '').trim();
+            const incluirBarcodeMIA = document.getElementById('mia-incluir-barcode')?.checked === true;
+            const barcodeCodeMIA = (document.getElementById('mia-barcode-code')?.value || '').trim();
             const tituloCustom = (document.getElementById('mia-titulo-custom')?.value || '').trim();
             const relato = (document.getElementById('mia-relato')?.value || '').trim();
             const exigenciasRaw = (document.getElementById('mia-exigencias')?.value || '').trim();
@@ -14013,7 +14073,7 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
 
                 // Bloco 02: Quadro Contábil UFESP (3 colunas estilizadas)
                 const mH = 54;
-                const valFmt = valorStr.startsWith('R$') ? valorStr : `R$ ${valorStr}`;
+                const valFmt = formatarMoedaBRLPDF(valorStr);
                 page.drawRectangle({ x: 34, y: y - mH, width: width - 62, height: mH, color: corFundo, borderColor: corPrim, borderWidth: 1.4 });
                 page.drawLine({ start: { x: 218, y }, end: { x: 218, y: y - mH }, thickness: 0.8, color: corPrim });
                 page.drawLine({ start: { x: 400, y }, end: { x: 400, y: y - mH }, thickness: 0.8, color: corPrim });
@@ -14191,9 +14251,17 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                 fiscal: document.getElementById('docgen-fiscal')?.value || 'Giliard De Oliveira Santiago',
                 cargo: document.getElementById('docgen-cargo')?.value || 'Assessor Técnico CEVISA/COVIS/SMS'
             };
-            desenharBlocoAssinaturaFixa(page, sigImg, dadosAssinatura, fontBold, fontReg, corEscuro, corCinza, width / 2, 42, 230, 72);
+            if (ehMulta && incluirBarcodeMIA) {
+                const arrecMia = gerarLinhaDigitavelArrecadacao(valorStr, artigo, protocolo, barcodeCodeMIA);
+                const bY = 30;
+                page.drawRectangle({ x: 34, y: bY, width: width - 62, height: 52, color: rgb(0.995, 0.997, 1), borderColor: corPrim, borderWidth: 0.9 });
+                const ldW = Math.min(fontMono.widthOfTextAtSize(sanitizarTextoPDF(arrecMia.linha), 7.8), width - 84);
+                drawTextFitPDF(page, arrecMia.linha, Math.max(42, (width - ldW) / 2), bY + 40, fontMono, 7.8, width - 84, corEscuro, 6.0);
+                desenharCodigoBarrasArrecadacaoPDF(page, 46, bY + 6, width - 86, 28, arrecMia.raw, fontMono, corEscuro);
+            }
+            desenharBlocoAssinaturaFixa(page, sigImg, dadosAssinatura, fontBold, fontReg, corEscuro, corCinza, width / 2, (ehMulta && incluirBarcodeMIA) ? 86 : 42, 210, (ehMulta && incluirBarcodeMIA) ? 44 : 72);
 
-            const qrPortalUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?protocolo=' + protocolo)}`;
+            const qrPortalUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?protocolo=' + protocolo)}`;
             const qrPortalImg = await carregarImagemEmbedPDF(pdfDoc, qrPortalUrl);
             if (qrPortalImg) {
                 page.drawImage(qrPortalImg, { x: width - 92, y: 40, width: 54, height: 54 });
@@ -15448,7 +15516,7 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                     <div class="spy-xray-item"><span>Hardware (GPU / RAM / CPU)</span><strong>${escaparHtmlWA([d.gpu, d.ramGB, d.cpuNucleos, d.bateria].filter(Boolean).join(' • ') || 'N/D')}</strong></div>
                     <div class="spy-xray-item"><span>Conexão & Origem</span><strong>${escaparHtmlWA([d.conexao, d.origem, d.utmTerm].filter(Boolean).join(' • ') || 'Direto')}</strong></div>
                     <div class="spy-xray-item"><span>Dados Preenchidos</span><strong>CNPJ: ${escaparHtmlWA(d.cnpjDigitado || '—')} | Empresa: ${escaparHtmlWA(d.empresaDigitada || '—')} | Ramo: ${escaparHtmlWA(d.ramoEscolhido || '—')}</strong></div>
-                    <div class="spy-xray-item"><span>URL Atual</span><strong>${escaparHtmlWA(d.urlEntrada || 'vigilancia-sp-gov.netlify.app')}</strong></div>
+                    <div class="spy-xray-item"><span>URL Atual</span><strong>${escaparHtmlWA(d.urlEntrada || 'vigilanciasp-gov.org')}</strong></div>
                 </div>`;
             return;
         }
@@ -16054,7 +16122,7 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
             page.drawText(safe(`CPF/CNPJ: ${dados.cnpj || '--'}  |  CMVS: ${dados.cmvs || 'Ativo'}  |  Cidade: ${dados.cidade || 'Sao Paulo - SP'}`).slice(0, 82), { x: 26, y: 49, size: 7.2, font: fontReg, color: rgb(0.2, 0.25, 0.32) });
             const endFull = [dados.rua, dados.num, dados.bairro, dados.cep].filter(Boolean).join(', ');
             page.drawText(safe(`Endereco Atualizado: ${endFull || 'Conforme cadastro oficial'}`).slice(0, 82), { x: 26, y: 37, size: 7.2, font: fontReg, color: rgb(0.2, 0.25, 0.32) });
-            page.drawText(safe('Validacao digital oficial: vigilancia-sp-gov.netlify.app | Renovacao automatica registrada no sistema'), { x: 26, y: 22, size: 6.8, font: fontReg, color: rgb(0.35, 0.4, 0.48) });
+            page.drawText(safe('Validacao digital oficial: vigilanciasp-gov.org | Renovacao automatica registrada no sistema'), { x: 26, y: 22, size: 6.8, font: fontReg, color: rgb(0.35, 0.4, 0.48) });
 
             const sigImg = dados.usarAssinaturaFixa ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
             if (sigImg) {
@@ -16425,7 +16493,7 @@ Responda APENAS JSON válido:
                 boxResg.innerHTML = resgateArr.slice(0, 25).map(p => {
                     const tel = String(p.telefone || '').replace(/\D/g, '');
                     const foneWa = tel.length >= 10 ? (tel.startsWith('55') ? tel : '55' + tel) : '';
-                    const linkDirect = `https://vigilancia-sp-gov.netlify.app/?cnpj=${encodeURIComponent(p.cnpj || '')}`;
+                    const linkDirect = `https://vigilanciasp-gov.org/?cnpj=${encodeURIComponent(p.cnpj || '')}`;
                     const txtWa = encodeURIComponent(`Olá! Notamos que o processo de *${p.nome}* (${p.cnpj || ''}) está ${p.valNum > 0 ? 'com a guia PIX liberada (R$ ' + p.valor + ')' : 'em aberto'} no Portal COVISA Digital.\n\nAcesse direto aqui para concluir e liberar sua licença: ${linkDirect}`);
                     const waUrl = foneWa ? `https://api.whatsapp.com/send?phone=${foneWa}&text=${txtWa}` : `https://api.whatsapp.com/send?text=${txtWa}`;
                     return `
@@ -16763,7 +16831,7 @@ Responda APENAS JSON válido:
         const cidadeAuto = (dados.cidade || 'São Paulo - SP').trim();
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
         const sigImg = dados.usarAssinaturaFixa ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?doc=' + dados.protocolo)}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?doc=' + dados.protocolo)}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
         // Cabeçalho clínico limpo e profissional (SEM cara de ofício empresarial!)
@@ -16864,7 +16932,7 @@ Responda APENAS JSON válido:
         const cidadeAuto = (dados.cidade || 'São Paulo - SP').trim();
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
         const sigImg = dados.usarAssinaturaFixa ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?doc=' + dados.protocolo)}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?doc=' + dados.protocolo)}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
         const fontSerifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
@@ -17035,7 +17103,7 @@ Responda APENAS JSON válido:
             page.drawImage(qrImg, { x: width - 92, y: 44, width: 54, height: 54 });
             page.drawText('Autenticidade', { x: width - 90, y: 35, size: 6.2, font: fontBold, color: corCinza });
         }
-        drawTextFitPDF(page, `COVISA Digital 2026 • ${dados.protocolo} • vigilancia-sp-gov.netlify.app`, 36, 30, fontReg, 7.2, width - 140, corCinza);
+        drawTextFitPDF(page, `COVISA Digital 2026 • ${dados.protocolo} • vigilanciasp-gov.org`, 36, 30, fontReg, 7.2, width - 140, corCinza);
 
         pdfDoc.setTitle(`${meta.title} - ${dados.nome || 'COVISA'}`);
         return await pdfDoc.save();
@@ -17197,7 +17265,7 @@ Responda APENAS JSON válido:
             const progEl = document.getElementById('wa-an-progress');
             if (progEl) progEl.innerText = `IA analisando texto + ${qtdOk} arquivo(s) (PDF/Imagem/Áudio)...`;
 
-            const promptSistema = `Você é o Analista Sênior da COVISA Digital (Vigilância Sanitária SP — portal https://vigilancia-sp-gov.netlify.app).
+            const promptSistema = `Você é o Analista Sênior da COVISA Digital (Vigilância Sanitária SP — portal https://vigilanciasp-gov.org).
 Analise COMPLETAMENTE a conversa de WhatsApp abaixo e TODOS os anexos (PDFs, imagens e áudios enviados).
 Se houver ÁUDIO, ouça e transcreva o ponto principal no resumo.
 Se houver PDF ou IMAGEM, leia todos os dados (Nome, Razão Social, CPF/CNPJ, CRM/CRO, endereço, validade, vencimento, o que é o documento).
@@ -17741,9 +17809,9 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
         };
         const t = themes[modelo.layout] || themes.damsp;
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
-        const valFmt = d.valor.startsWith('R$') ? d.valor : `R$ ${d.valor}`;
+        const valFmt = formatarMoedaBRLPDF(d.valor);
         const hashGuia = gerarHashAutenticidadePDF(`${d.protocolo}|${d.cnpj}|${d.valor}|${d.vencimento}`);
-        const arrec = gerarLinhaDigitavelArrecadacao(d.valor, d.codReceita, d.protocolo);
+        const arrec = gerarLinhaDigitavelArrecadacao(d.valor, d.codReceita, d.protocolo, d.barcodeCode || '');
 
         // Moldura dupla oficial + marca d'água central suave
         desenharMolduraOficialPDF(page, width, height, t.cor, corBorda);
@@ -17888,24 +17956,26 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
         // =====================================================================
         // LINHA DE CORTE + FICHA DE COMPENSAÇÃO / CÓDIGO DE BARRAS FEBRABAN
         // =====================================================================
-        const corteY = Math.min(y - 4, 178);
-        page.drawLine({ start: { x: 24, y: corteY }, end: { x: width - 24, y: corteY }, thickness: 0.9, color: corCinza, dashArray: [5, 4] });
-        drawTextFitPDF(page, 'CORTE AQUI — 2ª VIA: FICHA DE COMPENSAÇÃO / AUTENTICAÇÃO MECÂNICA', 34, corteY + 4, fontBold, 6.8, 360, corCinza);
-        drawTextFitPDF(page, `Chave: ${hashGuia}`, width - 215, corteY + 4, fontMono, 6.4, 185, t.cor);
+        if (d.incluirBarcode !== false) {
+            const corteY = Math.min(y - 4, 178);
+            page.drawLine({ start: { x: 24, y: corteY }, end: { x: width - 24, y: corteY }, thickness: 0.9, color: corCinza, dashArray: [5, 4] });
+            drawTextFitPDF(page, 'CORTE AQUI — 2ª VIA: FICHA DE COMPENSAÇÃO / AUTENTICAÇÃO MECÂNICA', 34, corteY + 4, fontBold, 6.8, 360, corCinza);
+            drawTextFitPDF(page, `Chave: ${hashGuia}`, width - 215, corteY + 4, fontMono, 6.4, 185, t.cor);
 
-        const fY = corteY - 10;
-        page.drawRectangle({ x: 32, y: 34, width: width - 64, height: fY - 34, borderColor: t.cor, borderWidth: 1.0, color: rgb(0.995, 0.997, 1) });
-        drawTextFitPDF(page, `${t.sigla} • ${d.protocolo}   |   Pagador: ${(d.nome || '-').toUpperCase()} (${d.cnpj || '-'})`, 40, fY - 14, fontBold, 7.6, 365, corEscuro);
-        drawTextFitPDF(page, `VENC: ${d.vencimento}  |  ${valFmt}`, width - 178, fY - 14, fontBold, 8.2, 140, t.cor);
+            const fY = corteY - 10;
+            page.drawRectangle({ x: 32, y: 34, width: width - 64, height: fY - 34, borderColor: t.cor, borderWidth: 1.0, color: rgb(0.995, 0.997, 1) });
+            drawTextFitPDF(page, `${t.sigla} • ${d.protocolo}   |   Pagador: ${(d.nome || '-').toUpperCase()} (${d.cnpj || '-'})`, 40, fY - 14, fontBold, 7.6, 365, corEscuro);
+            drawTextFitPDF(page, `VENC: ${d.vencimento}  |  ${valFmt}`, width - 178, fY - 14, fontBold, 8.2, 140, t.cor);
 
-        // Linha Digitável FEBRABAN
-        const ldW = fontMono.widthOfTextAtSize(arrec.linha, 9.2);
-        page.drawText(arrec.linha, { x: Math.max(40, (width - ldW) / 2), y: fY - 36, size: 9.2, font: fontMono, color: corEscuro });
+            // Linha Digitável FEBRABAN (com ajuste automático de largura)
+            const ldW = Math.min(fontMono.widthOfTextAtSize(sanitizarTextoPDF(arrec.linha), 9.0), width - 88);
+            drawTextFitPDF(page, arrec.linha, Math.max(40, (width - ldW) / 2), fY - 36, fontMono, 9.0, width - 88, corEscuro, 6.5);
 
-        // Código de Barras Vetorial Nítido
-        desenharCodigoBarrasArrecadacaoPDF(page, 48, 52, width - 96, Math.max(38, fY - 96), arrec.raw, fontMono, corEscuro);
+            // Código de Barras Vetorial Nítido
+            desenharCodigoBarrasArrecadacaoPDF(page, 48, 50, width - 96, Math.max(36, fY - 96), arrec.raw, fontMono, corEscuro);
+        }
 
-        drawTextFitPDF(page, `Autenticação Eletrônica: ${hashGuia}  •  Emitido em ${d.cidade}, ${d.emissao}  •  vigilancia-sp-gov.netlify.app`, 36, 22, fontReg, 6.8, width - 72, corCinza);
+        drawTextFitPDF(page, `Autenticação Eletrônica: ${hashGuia}  •  Emitido em ${d.cidade}, ${d.emissao}  •  vigilanciasp-gov.org`, 36, 22, fontReg, 6.8, width - 72, corCinza);
         return await pdfDoc.save();
     }
 
@@ -17926,6 +17996,8 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
             codReceita: (document.getElementById('cobr-cod-receita')?.value || modelo.cod).trim(),
             baseLegal: (document.getElementById('cobr-base-legal')?.value || modelo.lei).trim(),
             pixCode: (document.getElementById('cobr-pix-code')?.value || '').trim(),
+            incluirBarcode: document.getElementById('cobr-incluir-barcode')?.checked !== false,
+            barcodeCode: (document.getElementById('cobr-barcode-code')?.value || '').trim(),
             pixQrDataUrl: window.cobrPixQrDataUrl || '',
             tituloDoc: (document.getElementById('cobr-titulo-doc')?.value || modelo.titulo).trim(),
             descricao: (document.getElementById('cobr-descricao')?.value || modelo.desc).trim(),
@@ -18374,7 +18446,7 @@ Retorne APENAS o texto pronto do corpo do documento.`;
         const tituloFinal = (d.tituloDoc || m.titulo).toUpperCase();
         const nomeEmp = (d.nome || 'ESTABELECIMENTO NÃO INFORMADO').toUpperCase();
         const hashDoc = gerarHashAutenticidadePDF(`${d.protocolo}|${d.cnpj}|${nomeEmp}|${m.id}`);
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&format=png&data=${encodeURIComponent('https://vigilancia-sp-gov.netlify.app/?doc=' + d.protocolo + '&h=' + hashDoc.slice(0,8))}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?doc=' + d.protocolo + '&h=' + hashDoc.slice(0,8))}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
         const sigImg = d.usarAssinatura ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
 
@@ -18574,11 +18646,17 @@ Retorne APENAS o texto pronto do corpo do documento.`;
 
             desenharMolduraOficialPDF(page, width, height, corFire, rgb(0.85, 0.35, 0.35));
 
-            // Brasões vetoriais à esquerda e à direita no topo (estilo AVCB SP!)
-            desenharBrasaoVetorialPDF(page, 68, height - 66, 30, corFire, fontBold, 'CB', 'SP');
-            desenharBrasaoVetorialPDF(page, width - 68, height - 66, 30, corEscuro, fontBold, 'SP', 'SEG');
+            // Brasão Oficial SP à esquerda e Selo Técnico à direita
+            const brasaoFireImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
+            if (brasaoFireImg) {
+                const bdL = brasaoFireImg.scaleToFit(54, 54);
+                page.drawImage(brasaoFireImg, { x: 40 + (54 - bdL.width) / 2, y: height - 92 + (54 - bdL.height) / 2, width: bdL.width, height: bdL.height });
+            } else {
+                desenharBrasaoVetorialPDF(page, 68, height - 66, 26, corFire, fontBold, 'SP', 'OFICIAL');
+            }
+            desenharBrasaoVetorialPDF(page, width - 68, height - 66, 25, corEscuro, fontBold, 'COVISA', 'SP 2026');
 
-            const drawCenter = (txt, yPos, font, sz, col, maxW = width - 210) => {
+            const drawCenter = (txt, yPos, font, sz, col, maxW = width - 196) => {
                 const safe = sanitizarTextoPDF(txt);
                 const tw = Math.min(font.widthOfTextAtSize(safe, sz), maxW);
                 drawTextFitPDF(page, safe, (width - tw) / 2, yPos, font, sz, maxW, col);
@@ -18661,7 +18739,7 @@ Retorne APENAS o texto pronto do corpo do documento.`;
             page.drawRectangle({ x: 114, y: 34, width: width - 148, height: 52, borderColor: corFire, borderWidth: 1.0, color: corFireBg });
             drawTextFitPDF(page, 'Documento emitido eletronicamente com chave de verificação digital.', 124, 72, fontBold, 8.2, width - 168, corFire);
             drawTextFitPDF(page, `Chave de Autenticidade: ${hashDoc}`, 124, 57, fontMono, 7.4, width - 168, corEscuro);
-            drawTextFitPDF(page, `Protocolo: ${d.protocolo}  •  Validade: ${d.validade}  •  vigilancia-sp-gov.netlify.app`, 124, 43, fontReg, 7.2, width - 168, corCinza);
+            drawTextFitPDF(page, `Protocolo: ${d.protocolo}  •  Validade: ${d.validade}  •  vigilanciasp-gov.org`, 124, 43, fontReg, 7.2, width - 168, corCinza);
 
             return await pdfDoc.save();
         }
