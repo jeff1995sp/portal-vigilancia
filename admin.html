@@ -12582,7 +12582,7 @@ REGRAS:
 
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
         const sigImg = dados.usarAssinaturaFixa ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?alvara=' + dados.protocolo)}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?validar=' + dados.protocolo + '&doc=' + String(dados.cnpj || '').replace(/\D/g, '') + '&n=' + String(dados.nome || '').slice(0, 60))}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
         desenharMolduraOficialPDF(page, width, height, corPrim, corBorda);
@@ -13024,7 +13024,7 @@ REGRAS:
 
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
         const sigImg = dados.usarAssinaturaFixa !== false ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?cnpj=' + (docDigits || proto))}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?validar=' + proto + '&doc=' + docDigits + '&n=' + nomeLimpo.slice(0, 60))}`;
         const qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
 
         // Moldura externa oficial
