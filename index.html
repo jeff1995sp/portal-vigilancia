@@ -129,21 +129,6 @@
     .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
     .flex-between { display: flex; justify-content: space-between; align-items: center; }
 
-    /* Resume Banner (Continuar de onde parou) */
-    #resume-banner {
-      display: none;
-      background: linear-gradient(90deg, #0c326f, #1351b4);
-      color: #fff;
-      padding: 10px 16px;
-      font-size: 0.85rem;
-      position: relative;
-      z-index: 2002;
-    }
-    #resume-banner .container { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .resume-btn {
-      background: #22c55e; color: #052e16; border: none; padding: 6px 14px; border-radius: 999px;
-      font-weight: 800; font-size: 0.8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    }
 
     .security-bar { background: #090f1d; color: #34d399; font-size: 0.72rem; padding: 6px 0; text-align: center; font-family: ui-monospace, monospace; border-bottom: 1px solid rgba(255,255,255,0.06); }
     .gov-bar { background: var(--sp-red); color: #fff; padding: 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -345,6 +330,7 @@
     /* Regularization Section */
     .checklist-section { padding: 56px 0; background: var(--bg-light); }
     .checklist-wrapper { display: grid; grid-template-columns: 0.92fr 1.18fr; gap: 36px; align-items: start; }
+    @media (min-width: 901px) { .checklist-intro { position: sticky; top: 96px; } }
     .checklist-intro h2 { font-size: 2rem; color: var(--gov-dark-blue); margin-bottom: 12px; line-height: 1.2; }
     .checklist-intro p.lead { font-size: 0.96rem; color: var(--text-light); margin-bottom: 22px; }
 
@@ -738,17 +724,6 @@
 </head>
 
 <body>
-  <!-- BARRA RETOMAR PROCESSO (CONTINUAR DE ONDE PAROU) -->
-  <div id="resume-banner">
-    <div class="container">
-      <span><i class="fas fa-history"></i> Você tem o protocolo <strong id="resume-protocolo-txt">COVISA-2026</strong> em andamento (<span id="resume-empresa-txt"></span>).</span>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <button type="button" class="resume-btn" onclick="window.retomarUltimoProcesso()"><i class="fas fa-arrow-right"></i> Ver Status / PIX</button>
-        <button type="button" onclick="document.getElementById('resume-banner').style.display='none'" style="background:transparent; border:none; color:#cbd5e1; font-size:1.15rem; cursor:pointer; padding:2px 6px;" title="Fechar">&times;</button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL CÂMERA AO VIVO (CELULAR E PC) -->
   <div class="custom-alert-overlay" id="cameraCaptureModal" style="z-index: 1000000;">
     <div class="custom-alert-box" style="max-width: 520px; padding: 18px; border-top-color: var(--gov-blue);">
@@ -1046,20 +1021,6 @@
             </form>
           </div>
 
-          <div id="selo-qualidade-container" class="selo-holo-card" style="display: none;">
-            <div class="selo-holo-badge"><i class="fas fa-shield-check"></i> SELO AUTENTICADO • HOLOGRÁFICO 2026</div>
-            <h3 style="font-size: 1.45rem; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px;">Selo COVISA de Qualidade</h3>
-            <p id="selo-holo-empresa" style="font-size: 0.92rem; font-weight: 800; color: #fde047; margin-bottom: 6px;">ESTABELECIMENTO REGULARIZADO</p>
-            <p style="font-size: 0.84rem; opacity: 0.92; margin-bottom: 10px;">Imprima e fixe na vitrine ou balcão. Autenticidade verificável via QR Code oficial.</p>
-            <div class="selo-holo-qr-wrap">
-              <img id="selo-holo-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://vigilanciasp-gov.org/" alt="QR Code Selo Autenticado" style="width:150px; height:150px; display:block;" />
-            </div>
-            <div class="selo-holo-meta" id="selo-holo-meta">
-              PROTOCOLO: COVISA-2026-ATIVO<br>
-              SITUAÇÃO: REGULAR / AUTENTICADO • VÁLIDO 2026/2027
-            </div>
-            <button type="button" onclick="window.print()" style="background: linear-gradient(90deg, #facc15, #eab308); color: #422006; border: none; padding: 12px 26px; font-size: 0.92rem; font-weight: 900; border-radius: 999px; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.25);"><i class="fas fa-print"></i> Imprimir Selo Autenticado</button>
-          </div>
 
           <div id="area-pagamento" style="display: none;">
             <div style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid var(--border-soft); margin-bottom: 20px;">
@@ -1114,6 +1075,21 @@
             <div id="mensagem-status" style="display: none; padding: 20px; border-radius: 12px; border-left: 4px solid; margin-top: 16px; text-align: center;">
               <div id="texto-mensagem" style="font-size: 0.98rem;">Em análise técnica...</div>
             </div>
+
+          <div id="selo-qualidade-container" class="selo-holo-card" style="display: none;">
+            <div class="selo-holo-badge"><i class="fas fa-shield-check"></i> SELO AUTENTICADO • HOLOGRÁFICO 2026</div>
+            <h3 style="font-size: 1.45rem; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px;">Selo COVISA de Qualidade</h3>
+            <p id="selo-holo-empresa" style="font-size: 0.92rem; font-weight: 800; color: #fde047; margin-bottom: 6px;">ESTABELECIMENTO REGULARIZADO</p>
+            <p style="font-size: 0.84rem; opacity: 0.92; margin-bottom: 10px;">Imprima e fixe na vitrine ou balcão. Autenticidade verificável via QR Code oficial.</p>
+            <div class="selo-holo-qr-wrap">
+              <img id="selo-holo-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://vigilanciasp-gov.org/" alt="QR Code Selo Autenticado" style="width:150px; height:150px; display:block;" />
+            </div>
+            <div class="selo-holo-meta" id="selo-holo-meta">
+              PROTOCOLO: COVISA-2026-ATIVO<br>
+              SITUAÇÃO: REGULAR / AUTENTICADO • VÁLIDO 2026/2027
+            </div>
+            <button type="button" onclick="window.print()" style="background: linear-gradient(90deg, #facc15, #eab308); color: #422006; border: none; padding: 12px 26px; font-size: 0.92rem; font-weight: 900; border-radius: 999px; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.25);"><i class="fas fa-print"></i> Imprimir Selo Autenticado</button>
+          </div>
           </div>
 
           <div id="area-multas" style="display: none;">
@@ -3473,87 +3449,186 @@
     };
 
     window.gerarPDF = async function() {
+        const btn = document.getElementById('btn-baixar-pdf');
+        const txtOriginal = btn ? btn.innerHTML : '';
         try {
-            const btn = document.getElementById('btn-baixar-pdf');
-            const txtOriginal = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando Documento Oficial...';
-            btn.disabled = true;
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando Documento Oficial...';
+                btn.disabled = true;
+            }
 
             const p = window.dadosPedidoAtual || {};
-            const nome = p.nome ? p.nome.toUpperCase() : "NÃO INFORMADO";
+            const idDoc = window.idPedidoConsultaAtual || 'ATIVO';
+            const codProt = `COVISA-2026-${String(idDoc).substring(0, 6).toUpperCase()}`;
+            const nome = (p.nome || "NÃO INFORMADO").toUpperCase();
             const cnpj = p.cnpj || "NÃO INFORMADO";
+            const ramo = (p.tipo || "ATIVIDADE COMERCIAL / SERVIÇOS").toUpperCase();
 
-            let rua = p.rua || "Avenida Rotary"; 
-            let num = p.num || "79";
-            let bairro = p.bairro || "Serraria";
-            let cep = p.cep || "09980-000";
-            let municipioUF = p.cidadeUF || "Diadema - SP";
+            // Usa APENAS os dados reais salvos no processo (nunca endereço falso de Diadema)
+            let enderecoFinal = "";
+            if (p.rua) {
+                enderecoFinal = [p.rua, p.num ? `Nº ${p.num}` : '', p.bairro, p.cidadeUF, p.cep ? `CEP ${p.cep}` : ''].filter(Boolean).join(', ');
+            } else if (p.endereco) {
+                enderecoFinal = p.endereco;
+            } else {
+                enderecoFinal = "Conforme cadastro oficial da Receita Federal / CMVS";
+            }
 
-            const endereco = `${rua}, ${num}`;
-
-            const dataAtual = new Date();
-            const dataEmissao = dataAtual.toLocaleDateString('pt-BR');
-            const dataValidade = new Date(dataAtual.setFullYear(dataAtual.getFullYear() + 1)).toLocaleDateString('pt-BR');
-
-            const urlArquivoMolde = 'certificacao_provisoria.pdf'; 
-            const existingPdfBytes = await fetch(urlArquivoMolde).then(res => res.arrayBuffer());
+            const agora = new Date();
+            const dataEmissao = agora.toLocaleDateString('pt-BR');
+            const dtVal = new Date(agora);
+            dtVal.setFullYear(dtVal.getFullYear() + 1);
+            const dataValidade = dtVal.toLocaleDateString('pt-BR');
 
             const { PDFDocument, rgb, StandardFonts } = PDFLib;
-            const pdfDoc = await PDFDocument.load(existingPdfBytes);
-            const page = pdfDoc.getPages()[0]; 
+            const pdfDoc = await PDFDocument.create();
+            pdfDoc.setTitle(`Licença Sanitária COVISA - ${nome}`);
+            pdfDoc.setAuthor('COVISA Digital - Prefeitura de São Paulo');
+            pdfDoc.setSubject('Licença de Funcionamento Sanitária Provisória');
 
-            const fontNormal = await pdfDoc.embedFont(StandardFonts.TimesRoman);     
-            const fontBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold); 
-            const black = rgb(0, 0, 0); 
+            const page = pdfDoc.addPage([595.28, 841.89]);
+            const { width, height } = page.getSize();
+            const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+            const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+            const fontMono = await pdfDoc.embedFont(StandardFonts.CourierBold);
 
-            const margemEsquerdaTextos = 23;
-            const margemEsquerdaDados = 200;
-            let alturaAtual = 534;
-            const espacoEntreLinhas = 10;
-            const maxWidthDados = 375;
+            const corVerde = rgb(0.04, 0.42, 0.27);
+            const corAzul = rgb(0.05, 0.22, 0.48);
+            const corEscuro = rgb(0.10, 0.14, 0.20);
+            const corCinza = rgb(0.38, 0.44, 0.52);
+            const corBorda = rgb(0.78, 0.84, 0.88);
+            const safe = (s) => String(s || '').replace(/[•–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 
-            const drawTextFit = (text, x, y, font, defaultSize, maxWidth) => {
-                const textoSeguro = String(text || "");
-                let size = defaultSize;
-                let textWidth = font.widthOfTextAtSize(textoSeguro, size);
-                while (textWidth > maxWidth && size > 6) {
-                    size -= 0.25;
-                    textWidth = font.widthOfTextAtSize(textoSeguro, size);
-                }
-                page.drawText(textoSeguro, { x, y, size, font, color: black });
+            const drawFit = (txt, x, y, font, sz, maxW, col) => {
+                let s = safe(txt).replace(/\s+/g, ' ').trim();
+                let size = sz;
+                while (font.widthOfTextAtSize(s, size) > maxW && size > 6.5) size -= 0.25;
+                page.drawText(s, { x, y, size, font, color: col });
             };
 
-            const labelDoc = (cnpj.replace(/\D/g, '').length === 11) ? 'CPF:' : 'CNPJ:';
+            // Moldura dupla limpa
+            page.drawRectangle({ x: 18, y: 18, width: width - 36, height: height - 36, borderColor: corVerde, borderWidth: 1.8 });
+            page.drawRectangle({ x: 23, y: 23, width: width - 46, height: height - 46, borderColor: corBorda, borderWidth: 0.7 });
 
-            const linhas = [
-                { rotulo: 'NOME / RAZÃO SOCIAL:', valor: nome },
-                { rotulo: labelDoc, valor: cnpj },
-                { rotulo: 'DATA DE EMISSÃO:', valor: dataEmissao },
-                { rotulo: 'VÁLIDO ATÉ:', valor: dataValidade },
-                { rotulo: 'ENDEREÇO COMPLETO:', valor: endereco.toUpperCase() },
-                { rotulo: 'BAIRRO:', valor: bairro.toUpperCase() },
-                { rotulo: 'CEP:', valor: cep },
-                { rotulo: 'MUNICÍPIO / UF:', valor: municipioUF.toUpperCase() }
+            // Marca d'água circular suave (borderOpacity para não cobrir letras)
+            page.drawCircle({ x: width / 2, y: height * 0.45, size: 112, borderColor: corVerde, borderWidth: 1.8, borderOpacity: 0.06 });
+            page.drawCircle({ x: width / 2, y: height * 0.45, size: 102, borderColor: corVerde, borderWidth: 0.8, borderOpacity: 0.05 });
+
+            // Cabeçalho oficial
+            page.drawRectangle({ x: 23, y: height - 108, width: width - 46, height: 85, color: rgb(0.95, 0.985, 0.97) });
+            page.drawRectangle({ x: 23, y: height - 112, width: width - 46, height: 4, color: corVerde });
+
+            let hx = 40;
+            try {
+                const brBytes = await fetch('imagens/5.png').then(r => r.ok ? r.arrayBuffer() : null);
+                if (brBytes) {
+                    const brImg = await pdfDoc.embedPng(brBytes);
+                    const d = brImg.scaleToFit(54, 54);
+                    page.drawImage(brImg, { x: 36, y: height - 92, width: d.width, height: d.height });
+                    hx = 100;
+                }
+            } catch (_) {}
+
+            drawFit('PREFEITURA DO MUNICÍPIO DE SÃO PAULO', hx, height - 48, fontBold, 11.5, width - hx - 40, corEscuro);
+            drawFit('SECRETARIA MUNICIPAL DA SAÚDE - COORDENAÇÃO DE VIGILÂNCIA EM SAÚDE (COVISA)', hx, height - 64, fontBold, 8.2, width - hx - 40, corVerde);
+            drawFit('LICENÇA DE FUNCIONAMENTO SANITÁRIA PROVISÓRIA (LFS 2026)', hx, height - 82, fontBold, 10.2, width - hx - 40, corAzul);
+            drawFit(`Protocolo: ${codProt}   |   Situação: REGULAR / APROVADO`, hx, height - 98, fontMono, 8.2, width - hx - 40, corCinza);
+
+            // Quadro de Identificação
+            let y = height - 134;
+            const boxH = 196;
+            page.drawRectangle({ x: 36, y: y - boxH, width: width - 72, height: boxH, color: rgb(0.985, 0.992, 0.99), borderColor: corVerde, borderWidth: 1.0 });
+            page.drawRectangle({ x: 36, y: y - 22, width: width - 72, height: 22, color: corVerde });
+            drawFit('DADOS OFICIAIS DO ESTABELECIMENTO REGULARIZADO', 46, y - 15, fontBold, 8.5, width - 92, rgb(1, 1, 1));
+
+            const drawKv = (lbl, val, x, yPos, maxW) => {
+                page.drawText(safe(lbl), { x, y: yPos, size: 7.2, font: fontBold, color: corCinza });
+                drawFit(val, x, yPos - 12, fontBold, 9.5, maxW, corEscuro);
+            };
+
+            const labelDoc = (cnpj.replace(/\D/g, '').length === 11) ? 'CPF DO CONTRIBUINTE' : 'CNPJ DO ESTABELECIMENTO';
+            drawKv('NOME / RAZÃO SOCIAL', nome, 48, y - 40, width - 96);
+            drawKv(labelDoc, cnpj, 48, y - 74, 240);
+            drawKv('PROTOCOLO COVISA', codProt, 310, y - 74, 230);
+            drawKv('RAMO / ATIVIDADE SANITÁRIA', ramo, 48, y - 108, width - 96);
+            drawKv('ENDEREÇO COMPLETO', enderecoFinal.toUpperCase(), 48, y - 142, width - 96);
+            drawKv('DATA DE EMISSÃO', dataEmissao, 48, y - 176, 150);
+            drawKv('VÁLIDO ATÉ', dataValidade, 220, y - 176, 150);
+            drawKv('SITUAÇÃO SANITÁRIA', 'REGULAR / LICENCIADO', 390, y - 176, 155);
+
+            // Texto declaratório oficial
+            y = y - boxH - 26;
+            drawFit('CERTIFICAÇÃO PROVISÓRIA DE FUNCIONAMENTO', 36, y, fontBold, 10.5, width - 72, corVerde);
+            y -= 18;
+            const paragrafos = [
+                `A Coordenação de Vigilância em Saúde (COVISA) certifica que o estabelecimento ${nome} cumpriu as etapas administrativas de regularização documental perante o Portal COVISA Digital.`,
+                'Esta licença provisória autoriza o funcionamento regular do estabelecimento até a data de validade indicada acima, condicionada à manutenção das Boas Práticas Sanitárias e ao cumprimento das normas previstas na Lei Municipal nº 13.725/2004 e Lei Estadual nº 10.083/1998.',
+                'CONDIÇÕES DE VALIDADE:',
+                '- Manter este documento impresso ou acessível em meio digital para apresentação imediata à fiscalização sanitária.',
+                '- A autenticidade deste protocolo pode ser verificada online pelo QR Code abaixo no portal vigilanciasp-gov.org.'
             ];
+            for (const par of paragrafos) {
+                const words = safe(par).split(/\s+/);
+                let line = '';
+                const maxW = width - 76;
+                const isHead = par === 'CONDIÇÕES DE VALIDADE:';
+                const fUse = isHead ? fontBold : fontReg;
+                const szUse = isHead ? 9.0 : 9.4;
+                for (const w of words) {
+                    const test = line ? `${line} ${w}` : w;
+                    if (fUse.widthOfTextAtSize(test, szUse) <= maxW) {
+                        line = test;
+                    } else {
+                        page.drawText(line, { x: 38, y, size: szUse, font: fUse, color: isHead ? corVerde : corEscuro });
+                        y -= 13.5;
+                        line = w;
+                    }
+                }
+                if (line) {
+                    page.drawText(line, { x: 38, y, size: szUse, font: fUse, color: isHead ? corVerde : corEscuro });
+                    y -= 18;
+                }
+            }
 
-            linhas.forEach(linha => {
-                page.drawText(linha.rotulo, { x: margemEsquerdaTextos, y: alturaAtual, size: 10, font: fontNormal, color: black });
-                drawTextFit(linha.valor, margemEsquerdaDados, alturaAtual, fontBold, 9, maxWidthDados);
-                alturaAtual -= espacoEntreLinhas;
-            });
+            // Assinatura oficial (imagens/DIRETORIA23.png) centralizada no rodapé
+            try {
+                const sigBytes = await fetch('imagens/DIRETORIA23.png').then(r => r.ok ? r.arrayBuffer() : null);
+                if (sigBytes) {
+                    const sigImg = await pdfDoc.embedPng(sigBytes);
+                    const sd = sigImg.scaleToFit(215, 68);
+                    page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 62, width: sd.width, height: sd.height });
+                } else {
+                    page.drawLine({ start: { x: width / 2 - 110, y: 92 }, end: { x: width / 2 + 110, y: 92 }, thickness: 0.9, color: corEscuro });
+                    drawFit('COVISA DIGITAL - DIRETORIA TÉCNICA SANITÁRIA', width / 2 - 105, 78, fontBold, 8.2, 210, corEscuro);
+                }
+            } catch (_) {}
+
+            // QR Code de validação à direita
+            try {
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?cnpj=' + cnpj.replace(/\D/g, ''))}`;
+                const qrBytes = await fetch(qrUrl).then(r => r.ok ? r.arrayBuffer() : null);
+                if (qrBytes) {
+                    const qrImg = await pdfDoc.embedPng(qrBytes);
+                    page.drawImage(qrImg, { x: width - 108, y: 58, width: 70, height: 70 });
+                    drawFit('Validar Online', width - 104, 48, fontBold, 7.0, 68, corCinza);
+                }
+            } catch (_) {}
+
+            drawFit(`Documento emitido eletronicamente em ${dataEmissao} • Portal Oficial vigilanciasp-gov.org • Protocolo ${codProt}`, 36, 30, fontReg, 7.4, width - 72, corCinza);
 
             const pdfBytes = await pdfDoc.save();
-            download(pdfBytes, `Licenca_Provisoria_${cnpj.replace(/\D/g,'')}.pdf`, "application/pdf");
+            download(pdfBytes, `Licenca_Sanitaria_${cnpj.replace(/\D/g,'')}.pdf`, "application/pdf");
 
-            btn.innerHTML = txtOriginal;
-            btn.disabled = false;
+            if (btn) {
+                btn.innerHTML = txtOriginal;
+                btn.disabled = false;
+            }
         } catch(e) {
             console.error("Erro ao gerar PDF:", e);
-            alert("Erro ao gerar o PDF. Verifique se o arquivo 'certificacao_provisoria.pdf' está salvo exatamente com esse nome e na mesma pasta do seu index.html no GitHub.");
-            const btnError = document.getElementById('btn-baixar-pdf');
-            if (btnError) {
-                btnError.innerHTML = '<i class="fas fa-file-pdf"></i> Baixar Licença Provisória';
-                btnError.disabled = false;
+            alert("Erro ao gerar o PDF da licença. Tente novamente.");
+            if (btn) {
+                btn.innerHTML = txtOriginal || '<i class="fas fa-file-pdf"></i> Baixar Licença Sanitária';
+                btn.disabled = false;
             }
         }
     };
@@ -4084,6 +4159,8 @@
       const textMsg = document.getElementById('texto-mensagem');
 
       divPix.style.display = 'none';
+      const seloResetEl = document.getElementById('selo-qualidade-container');
+      if (seloResetEl) seloResetEl.style.display = 'none';
       divMsg.style.display = 'block';
       divMsg.style.background = '#fff3cd';
       divMsg.style.color = '#856404';
@@ -4124,12 +4201,28 @@
             window.registrarEtapaFunil('consulta', `Consultou processo de: ${p.nome || cnpj}`);
         }
 
-        if (p.pago === true || p.pago === "true") {
+        // Cancela listener anterior de licença se houver
+        if (window._unsubDocsLiberadosLive) {
+            try { window._unsubDocsLiberadosLive(); } catch (_) {}
+            window._unsubDocsLiberadosLive = null;
+        }
+
+        // Busca documentos oficialmente liberados pelo Admin para este pedido
+        let listaLib = [];
+        try {
+            const snapDocsLib = await getDocs(collection(db, "pedidos", idDoc, "documentos_liberados"));
+            snapDocsLib.forEach(dLib => listaLib.push({ id: dLib.id, ...dLib.data() }));
+            listaLib.sort((a, b) => (b.criado_em || 0) - (a.criado_em || 0));
+        } catch (_) {}
+        window._docsLiberadosConsulta = listaLib;
+
+        // 1. SOMENTE libera download se o Admin escolheu e liberou o documento!
+        if (listaLib.length > 0) {
             divMsg.style.display = 'none';
             atualizarBarraProgresso(4);
 
             const divSelo = document.getElementById('selo-qualidade-container');
-            if(divSelo) {
+            if (divSelo) {
                 divSelo.style.display = 'block';
                 const empEl = document.getElementById('selo-holo-empresa');
                 if (empEl) empEl.innerText = `${(p.nome || 'ESTABELECIMENTO').toUpperCase()} • ${p.cnpj || cnpj}`;
@@ -4146,81 +4239,83 @@
             }
 
             if (typeof window.registrarEtapaFunil === 'function') {
-                window.registrarEtapaFunil('pagou', `Licença aprovada e selo liberado para: ${p.nome || cnpj}`);
+                window.registrarEtapaFunil('pagou', `Licença oficial liberada e exibida para: ${p.nome || cnpj}`);
             }
 
-            let docsLiberadosHtml = '';
-            try {
-                const snapDocsLib = await getDocs(collection(db, "pedidos", idDoc, "documentos_liberados"));
-                const listaLib = [];
-                snapDocsLib.forEach(dLib => listaLib.push({ id: dLib.id, ...dLib.data() }));
-                listaLib.sort((a, b) => (b.criado_em || 0) - (a.criado_em || 0));
-                window._docsLiberadosConsulta = listaLib;
-                if (listaLib.length > 0) {
-                    docsLiberadosHtml = `
-                      <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:16px; margin-bottom:18px; text-align:left;">
-                        <h4 style="color:#1e3a8a; font-size:0.98rem; margin-bottom:10px;"><i class="fas fa-folder-open"></i> Documentos Oficiais Liberados (${listaLib.length})</h4>
-                        <div style="display:flex; flex-direction:column; gap:8px;">
-                          ${listaLib.map((dl, idx) => `
-                            <button type="button" onclick="window.baixarDocumentoLiberado(${idx})" style="background:#1351b4; color:#fff; border:none; padding:12px 16px; border-radius:9px; font-weight:800; font-size:0.92rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; text-align:left;">
-                              <span><i class="fas fa-file-pdf"></i> ${dl.titulo || dl.filename || 'Documento Oficial'}</span>
-                              <span style="font-size:0.76rem; background:rgba(255,255,255,0.2); padding:3px 9px; border-radius:999px;">BAIXAR PDF</span>
-                            </button>
-                          `).join('')}
-                        </div>
-                      </div>
-                    `;
-                }
-            } catch (_) {}
+            const exigeAssinatura = listaLib.some(dl => dl.precisa_assinar === true);
+            const docsLiberadosHtml = `
+              <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:16px; margin-bottom:14px; text-align:left;">
+                <h4 style="color:#166534; font-size:0.96rem; margin-bottom:10px;"><i class="fas fa-file-signature"></i> Documento(s) Oficial(is) Assinado(s) — Pronto para Baixar</h4>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  ${listaLib.map((dl, idx) => `
+                    <button type="button" onclick="window.baixarDocumentoLiberado(${idx})" style="background:#1351b4; color:#fff; border:none; padding:14px 16px; border-radius:10px; font-weight:800; font-size:0.94rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; text-align:left; box-shadow: 0 5px 14px rgba(19,81,180,0.22);">
+                      <span><i class="fas fa-file-pdf"></i> ${dl.titulo || dl.filename || 'Documento Oficial'}</span>
+                      <span style="font-size:0.74rem; background:rgba(255,255,255,0.22); padding:4px 11px; border-radius:999px; white-space:nowrap;">BAIXAR PDF</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+
+            const blocoAssinaturaHtml = exigeAssinatura ? `
+                <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 18px 0;">
+                <div style="background: #f8fafc; padding: 16px 18px; border-radius: 10px; border: 1px solid #cbd5e1; text-align: left;">
+                    <h4 style="color: #0f172a; font-size: 0.96rem; margin-bottom: 6px;"><i class="fas fa-file-signature" style="color:#16a34a;"></i> Envio do Documento Assinado</h4>
+                    <p style="font-size: 0.85rem; color: #475569; margin-bottom: 12px;">
+                        Imprima e assine o documento baixado acima e anexe o arquivo assinado abaixo para concluir:
+                    </p>
+                    <label id="label-upload-assinado" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #166534; color: white; padding: 12px 18px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 0.92rem; width: 100%; transition: 0.2s;">
+                        <i class="fas fa-upload"></i> Enviar Arquivo Assinado (PDF ou Imagem)
+                        <input type="file" id="input-arquivo-assinado" accept="application/pdf, image/*" style="display: none;" onchange="window.enviarAssinatura(this)">
+                    </label>
+                </div>` : '';
 
             divPix.style.display = 'block';
             divPix.innerHTML = `
-              <div class="invoice-card" style="text-align: center; padding: 30px; border-color: #2e7d32;">
-                <i class="fas fa-award" style="font-size: 3.5rem; color: #2e7d32; margin-bottom: 15px;"></i>
-                <h3 style="color: #2e7d32; font-size: 1.5rem; margin-bottom: 10px;">Licença Sanitária Aprovada!</h3>
-                <p style="font-size: 1rem; color: #555; margin-bottom: 20px;">
-                    O estabelecimento <strong>${p.nome.toUpperCase()}</strong> está regularizado perante a Vigilância Sanitária.
+              <div class="invoice-card" style="text-align: center; padding: 26px; border-color: #16a34a;">
+                <i class="fas fa-award" style="font-size: 3.1rem; color: #16a34a; margin-bottom: 12px;"></i>
+                <h3 style="color: #166534; font-size: 1.42rem; margin-bottom: 8px;">Licença Sanitária Aprovada!</h3>
+                <p style="font-size: 0.95rem; color: #475569; margin-bottom: 18px;">
+                    O estabelecimento <strong>${p.nome.toUpperCase()}</strong> está regularizado. Toque abaixo para baixar seu documento oficial já preenchido e assinado.
                 </p>
-
                 ${docsLiberadosHtml}
-
-                <button type="button" id="btn-baixar-pdf" onclick="window.gerarPDF()" style="background: #d97706; color: white; border: none; padding: 15px 25px; font-size: 1.1rem; font-weight: bold; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 5px 15px rgba(217, 119, 6, 0.3); margin-bottom: 20px;">
-                    <i class="fas fa-file-pdf"></i> Baixar Licença Provisória
-                </button>
-
-                <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
-
-                <div style="background: #f0fdf4; padding: 20px; border-radius: 10px; border: 1px solid #bbf7d0; text-align: left;">
-                    <h4 style="color: #166534; font-size: 1.1rem; margin-bottom: 8px;">📄 Envio de Documento Assinado (Opcional)</h4>
-                    <p style="font-size: 0.9rem; color: #374151; margin-bottom: 15px;">
-                        Caso tenha impresso e assinado o documento físico ou certidão, clique no botão abaixo para tirar foto ou enviar o arquivo assinado para nós:
-                    </p>
-                    <label id="label-upload-assinado" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #166534; color: white; padding: 14px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; width: 100%; transition: 0.2s;">
-                        <i class="fas fa-camera"></i> Escolher Foto ou PDF Assinado
-                        <input type="file" id="input-arquivo-assinado" accept="application/pdf, image/*" capture="environment" style="display: none;" onchange="window.enviarAssinatura(this)">
-                    </label>
-                </div>
+                ${blocoAssinaturaHtml}
               </div>
             `;
             return;
         }
 
-        if (p.aguardando_alvara === true || p.aguardando_alvara === "true") {
+        // 2. Se já pagou / está aprovado mas o Admin ainda não escolheu qual licença liberar:
+        // Fica em "Aguardando Liberação da Licença" com escuta em tempo real!
+        if (p.pago === true || p.pago === "true" || p.aguardando_alvara === true || p.aguardando_alvara === "true") {
             divMsg.style.display = 'none';
-            atualizarBarraProgresso(4);
+            atualizarBarraProgresso(3);
             divPix.style.display = 'block';
             divPix.innerHTML = `
-              <div class="invoice-card" style="text-align: center; padding: 30px; border-color: var(--gov-blue);">
-                <i class="fas fa-check-circle" style="font-size: 3.5rem; color: var(--success-color); margin-bottom: 15px;"></i>
-                <h3 style="color: var(--gov-dark-blue); font-size: 1.5rem; margin-bottom: 10px;">Pagamento Confirmado!</h3>
-                <p style="font-size: 1rem; color: #475569; margin-bottom: 20px;">
-                    Recebemos a confirmação da taxa de <strong>${p.nome.toUpperCase()}</strong>. Estamos gerando sua licença oficial e o Selo de Qualidade.
+              <div class="invoice-card" style="text-align: center; padding: 28px; border-color: var(--gov-blue);">
+                <i class="fas fa-check-circle" style="font-size: 3.2rem; color: var(--success-color); margin-bottom: 14px;"></i>
+                <h3 style="color: var(--gov-dark-blue); font-size: 1.45rem; margin-bottom: 8px;">Pagamento Confirmado — Emitindo Licença</h3>
+                <p style="font-size: 0.96rem; color: #475569; margin-bottom: 18px;">
+                    O pagamento de <strong>${p.nome.toUpperCase()}</strong> foi confirmado! O auditor técnico está finalizando e assinando a sua licença oficial.
                 </p>
-                <div style="background: #eff6ff; padding: 14px; border-radius: 10px; color: var(--gov-dark-blue); font-weight: 700; font-size: 0.92rem;">
-                    <i class="fas fa-spinner fa-spin"></i> Emitindo certificação e selo na base oficial...
+                <div style="background: #eff6ff; padding: 14px; border-radius: 10px; border: 1px solid #bfdbfe; color: var(--gov-dark-blue); font-weight: 700; font-size: 0.9rem;">
+                    <i class="fas fa-spinner fa-spin"></i> Aguardando liberação do documento oficial — esta tela atualiza automaticamente assim que for assinado.
                 </div>
               </div>
             `;
+
+            // Escuta ao vivo: assim que o Admin clicar em "Gerar e Liberar Licença Agora", libera na tela na hora!
+            window._unsubDocsLiberadosLive = onSnapshot(collection(db, "pedidos", idDoc, "documentos_liberados"), (snapLive) => {
+                if (!snapLive.empty) {
+                    tocarAlertaLiberacaoPix();
+                    if (window._unsubDocsLiberadosLive) {
+                        try { window._unsubDocsLiberadosLive(); } catch (_) {}
+                        window._unsubDocsLiberadosLive = null;
+                    }
+                    const fCons = document.getElementById('form-consulta');
+                    if (fCons) fCons.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                }
+            });
             return;
         }
 
@@ -4364,6 +4459,19 @@
                   `;
               }
 
+              const motivoLimpo = String(m.motivo || 'Infração sanitária').replace(/^\[([^\]]+)\]\s*/, 'Art. $1 — ');
+              const waMultaTxt = `Olá! Consultei o Auto de Infração ${codMulta} (${(m.nome || cnpj).toUpperCase()} - ${formatarMoedaSite(m.valor || '0,00')}) e preciso da guia/orientação para regularização.`;
+              const acaoMultaHtml = pixMultaHtml ? `
+                  ${pixMultaHtml}
+                  <a href="https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent(waMultaTxt)}" target="_blank" class="btn-success" style="margin-top:12px; padding:12px 16px; font-size:0.9rem;">
+                    <i class="fab fa-whatsapp"></i> Enviar Comprovante / Falar com Fiscal
+                  </a>
+              ` : `
+                  <a href="https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent(waMultaTxt)}" target="_blank" class="btn-primary" style="margin-top:12px; padding:12px 16px; font-size:0.9rem;">
+                    <i class="fab fa-whatsapp"></i> Solicitar Guia PIX / Regularizar Auto
+                  </a>
+              `;
+
               html += `
                   <div class="invoice-card" style="margin-bottom:15px; border-left:4px solid var(--sp-red);">
                       <div class="invoice-header" style="background:#fff5f5;">
@@ -4372,14 +4480,14 @@
                       </div>
                       <div class="invoice-body">
                           <div style="font-size:0.9rem; margin-bottom:8px;"><strong>Estabelecimento:</strong> ${(m.nome || 'Não informado').toUpperCase()}</div>
-                          <div style="font-size:0.9rem; margin-bottom:8px;"><strong>Infração / Enquadramento:</strong> ${m.motivo || 'Infração sanitária'}</div>
+                          <div style="font-size:0.9rem; margin-bottom:8px;"><strong>Enquadramento Legal:</strong> ${motivoLimpo}</div>
                           ${m.local ? `<div style="font-size:0.88rem; color:#475569; margin-bottom:8px;"><strong>Local:</strong> ${m.local}</div>` : ''}
-                          <div style="background:#fef2f2; padding:12px; border-radius:8px; text-align:center; margin:12px 0;">
+                          <div style="background:#fef2f2; padding:12px; border-radius:8px; text-align:center; margin:12px 0; border:1px solid #fecaca;">
                               <span style="font-size:0.78rem; text-transform:uppercase; font-weight:700; color:#991b1b;">Valor da Penalidade</span>
                               <div style="font-size:1.7rem; font-weight:900; color:#dc2626;">${formatarMoedaSite(m.valor || '0,00')}</div>
                           </div>
                           ${galeriaHtml}
-                          ${pixMultaHtml}
+                          ${acaoMultaHtml}
                       </div>
                   </div>
               `;
@@ -4688,40 +4796,6 @@ Protocolo: ${codDen}`);
     }
 
     renderizarDestaquesOperacionais();
-
-    // =========================================================================
-    // BARRA RETOMAR ÚLTIMO PROCESSO (#resume-banner)
-    // =========================================================================
-    window.retomarUltimoProcesso = function() {
-      try {
-        const salvo = JSON.parse(localStorage.getItem('covisa_ultimo_processo') || 'null');
-        if (!salvo || !salvo.cnpj) return;
-        window.alternarAba('pagamento');
-        window.updateVisualSteps(2);
-        const inpCons = document.getElementById('consulta_cnpj');
-        if (inpCons) {
-          inpCons.value = salvo.cnpj;
-          window.maskCPFinCNPJ(inpCons);
-        }
-        const fCons = document.getElementById('form-consulta');
-        if (fCons) fCons.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-        const reg = document.getElementById('regularize');
-        if (reg) reg.scrollIntoView({ behavior: 'smooth' });
-      } catch (_) {}
-    };
-
-    (function verificarProcessoSalvoBanner() {
-      try {
-        const salvo = JSON.parse(localStorage.getItem('covisa_ultimo_processo') || 'null');
-        if (!salvo || !salvo.cnpj || !salvo.codigo) return;
-        const banner = document.getElementById('resume-banner');
-        const protTxt = document.getElementById('resume-protocolo-txt');
-        const empTxt = document.getElementById('resume-empresa-txt');
-        if (protTxt) protTxt.innerText = salvo.codigo;
-        if (empTxt) empTxt.innerText = (salvo.nome || salvo.cnpj).slice(0, 34);
-        if (banner) banner.style.display = 'block';
-      } catch (_) {}
-    })();
 
     window.baixarDocumentoLiberado = function(idx) {
       const lista = window._docsLiberadosConsulta || [];

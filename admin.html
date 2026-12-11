@@ -2533,13 +2533,15 @@
               <button type="button" class="malha-pill-btn active" data-malha-st="todos" onclick="setFiltroStatusMalha('todos', this)">Todos</button>
               <button type="button" class="malha-pill-btn" data-malha-st="pendente" onclick="setFiltroStatusMalha('pendente', this)">🟠 Pendentes</button>
               <button type="button" class="malha-pill-btn" data-malha-st="aguardando" onclick="setFiltroStatusMalha('aguardando', this)">🔵 Aguard. PIX</button>
-              <button type="button" class="malha-pill-btn" data-malha-st="pago" onclick="setFiltroStatusMalha('pago', this)">🟢 Aprovados</button>
+              <button type="button" class="malha-pill-btn" data-malha-st="aguardando_licenca" onclick="setFiltroStatusMalha('aguardando_licenca', this)">🟡 Aguard. Licença</button>
+              <button type="button" class="malha-pill-btn" data-malha-st="pago" onclick="setFiltroStatusMalha('pago', this)">🟢 Licença Liberada</button>
               <button type="button" class="malha-pill-btn" data-malha-st="denuncia" onclick="setFiltroStatusMalha('denuncia', this)">🚨 Denúncias</button>
               <div style="flex:1;"></div>
               <select id="filtro-status" style="display:none;" onchange="aplicarFiltros()">
                 <option value="todos">Todos</option>
                 <option value="pendente">Pendente</option>
                 <option value="aguardando">Aguardando</option>
+                <option value="aguardando_licenca">Aguardando Licença</option>
                 <option value="pago">Pago</option>
                 <option value="denuncia">Denúncia</option>
               </select>
@@ -4999,10 +5001,63 @@
               <select class="form-input" id="modal-status-select" style="font-size: 1.3rem; font-weight: 800; padding: 25px;">
                 <option value="pendente">🟠 BLOQUEAR (Análise Pendente)</option>
                 <option value="aguardando">🔵 AÇÃO: Cobrar Taxa (Aguardar Pix)</option>
-                <option value="pagamento_confirmado">🟡 AVISO: Pagamento Confirmado (Aguardando Alvará)</option>
-                <option value="pago">🟢 SUCESSO: Aprovar Licença (PDF Liberado)</option>
+                <option value="pagamento_confirmado">🟡 AVISO: Pagamento Confirmado (Aguardando Licença)</option>
+                <option value="pago">🟢 SUCESSO: Licença Liberada no Portal</option>
               </select>
             </div>
+          </div>
+
+          <!-- PAINEL DE LIBERAÇÃO DIRETA DE LICENÇA / DOCUMENTO (1 CLIQUE) -->
+          <div id="modal-liberar-licenca-card" style="background: linear-gradient(135deg, rgba(6, 78, 59, 0.25), rgba(15, 23, 42, 0.92)); padding: 30px 34px; border-radius: var(--radius-lg); border: 2px solid #10b981; box-shadow: 0 0 24px rgba(16, 185, 129, 0.16); margin-top: 28px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <div>
+                <h4 style="margin:0; font-size:1.18rem; color:#34d399; font-weight:900; text-transform:uppercase;"><i class="fas fa-award"></i> Escolher e Liberar Licença para o Cliente</h4>
+                <p style="margin:4px 0 0; font-size:0.86rem; color:#cbd5e1;">O cliente só consegue baixar após você escolher e liberar aqui. O PDF já sai <strong>100% preenchido e assinado</strong>.</p>
+              </div>
+              <span id="modal-licenca-status-pill" style="background:rgba(250,204,21,0.16); color:#fde047; border:1px solid rgba(250,204,21,0.45); padding:6px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">🟡 Aguardando Liberação</span>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:14px; margin-bottom:14px;">
+              <div>
+                <label style="font-weight:800; color:#94a3b8; font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:6px;">Modelo de Licença / Documento *</label>
+                <select class="form-input" id="modal-doc-tipo-select" style="padding:14px 16px; font-size:0.95rem; font-weight:700;">
+                  <option value="certificado_sivisa">⭐ Certificado de Regularidade Sanitária (SIVISA Melhorado)</option>
+                  <option value="alvara_oficial">🛡️ Alvará / Licença de Funcionamento Sanitária (LFS 2026)</option>
+                  <option value="licenca_pf_home">🏠 Licença Sanitária PF / Autônomo / Home Office</option>
+                  <option value="fast_food">🍔 Alvará Sanitário — Alimentos / Restaurante / Fast Food</option>
+                  <option value="mercado_padaria">🛒 Alvará Sanitário — Mercado, Padaria & Açougue</option>
+                  <option value="adega_tabacaria">🍷 Licença Sanitária — Adega, Bebidas & Tabacaria</option>
+                  <option value="studio_nails">💅 Licença Sanitária — Studio Nails / Manicure / Cílios</option>
+                  <option value="salao_barbearia">✂️ Licença Sanitária — Salão de Beleza & Barbearia</option>
+                  <option value="alvara_clinica_estetica">🏥 Alvará Sanitário — Clínica & Estética Avançada</option>
+                  <option value="alvara_farmacia">💊 Alvará Sanitário — Farmácia & Drogaria</option>
+                  <option value="pet_shop">🐾 Licença Sanitária — Pet Shop & Veterinária</option>
+                  <option value="academia_fitness">🏋️ Licença Sanitária — Academia, Pilates & Fitness</option>
+                  <option value="renovacao_licenca">🔄 Certificado de Renovação Sanitária</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-weight:800; color:#94a3b8; font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:6px;">Nome no Botão do Cliente (Opcional)</label>
+                <input type="text" class="form-input" id="modal-doc-titulo-custom" placeholder="Ex: Certificado de Regularidade SIVISA" style="padding:14px 16px; font-size:0.92rem;">
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-bottom:16px;">
+              <label style="display:inline-flex; align-items:center; gap:9px; font-size:0.84rem; color:#e2e8f0; cursor:pointer; font-weight:700;">
+                <input type="checkbox" id="modal-doc-exigir-assinatura" style="width:16px; height:16px; accent-color:#f59e0b;">
+                <span>Exigir que o cliente imprima e envie foto assinada de volta</span>
+              </label>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn" id="btn-modal-previa-licenca" onclick="baixarPreviaLicencaDoDossie()" style="background:#1e293b; color:#e2e8f0; border:1px solid #475569; padding:12px 18px; font-size:0.88rem; font-weight:800;">
+                  <i class="fas fa-eye"></i> Ver Prévia PDF
+                </button>
+                <button type="button" class="btn btn-success" id="btn-modal-liberar-licenca" onclick="liberarLicencaRapidaDoDossie()" style="padding:12px 22px; font-size:0.92rem; font-weight:900; box-shadow:0 6px 20px rgba(16,185,129,0.35);">
+                  <i class="fas fa-check-circle"></i> Gerar e Liberar Licença Agora
+                </button>
+              </div>
+            </div>
+
+            <div id="modal-docs-liberados-box" style="display:none; background:rgba(4,9,20,0.75); border:1px solid rgba(52,211,153,0.35); border-radius:10px; padding:12px 14px; font-size:0.82rem; color:#e2e8f0;"></div>
           </div>
           
           <div style="background: var(--bg-card); padding: 40px; border-radius: var(--radius-lg); border: 1px solid var(--primary); box-shadow: 0 0 15px rgba(59, 130, 246, 0.15); margin-top: 30px;">
@@ -8636,12 +8691,14 @@ REGRAS OBRIGATÓRIAS:
         let isPago = (processo.pago === true || processo.pago === "true");
         let isAguardandoAlvara = (processo.aguardando_alvara === true || processo.aguardando_alvara === "true");
         
+        const temDocLiberado = Boolean(processo.tem_documentos_liberados);
+        const aguardandoLicencaReal = !isDenuncia && (isAguardandoAlvara || (isPago && !temDocLiberado));
         if(isDenuncia) { 
             classBadge = 'badge-denuncia'; txtBadge = 'DENÚNCIA'; iconeBadge = 'fa-bullhorn'; 
-        } else if(isPago) { 
-            classBadge = 'badge-pago'; txtBadge = 'Aprovado'; iconeBadge = 'fa-check'; 
-        } else if(isAguardandoAlvara) {
-            classBadge = 'badge-pago'; txtBadge = 'Pago (Aguardando)'; iconeBadge = 'fa-hourglass-half';
+        } else if(isPago && temDocLiberado) { 
+            classBadge = 'badge-pago'; txtBadge = 'Licença Liberada'; iconeBadge = 'fa-check-double'; 
+        } else if(aguardandoLicencaReal) {
+            classBadge = 'badge-pendente'; txtBadge = 'Aguard. Licença'; iconeBadge = 'fa-hourglass-half';
         } else if(processo.valor) { 
             classBadge = 'badge-aguardando'; txtBadge = 'Aguard. Pix'; iconeBadge = 'fa-dollar-sign'; 
         }
@@ -8710,6 +8767,7 @@ REGRAS OBRIGATÓRIAS:
           <td>
              <div class="quick-actions">
                 <button class="btn-quick q-ai" title="Auditoria IA & Dossiê" onclick="event.stopPropagation(); abrirModal('${processo.id}')"><i class="fas fa-brain"></i></button>
+                ${!isDenuncia ? `<button class="btn-quick" style="color:${aguardandoLicencaReal ? '#facc15' : '#34d399'}; border-color:${aguardandoLicencaReal ? 'rgba(250,204,21,0.65)' : 'rgba(52,211,153,0.45)'}; background:${aguardandoLicencaReal ? 'rgba(250,204,21,0.14)' : 'transparent'};" title="Escolher e Liberar Licença / Documento para este Cliente" onclick="event.stopPropagation(); abrirModalLiberarLicenca('${processo.id}')"><i class="fas fa-award"></i></button>` : ''}
                 <button class="btn-quick" style="color:#f87171; border-color:rgba(248,113,113,0.45);" title="Abrir direto no Gerador de Documentos PDF" onclick="event.stopPropagation(); abrirProcessoDiretoNoDocGen('${processo.id}')"><i class="fas fa-file-pdf"></i></button>
                 ${isDenuncia ? `<button class="btn-quick" style="color: #fbbf24; border-color: #f59e0b; background: rgba(245, 158, 11, 0.12);" title="Gerar Multa IA com Fotos desta Denúncia" onclick="event.stopPropagation(); abrirDenunciaNoMultasIA('${processo.id}');"><i class="fas fa-gavel"></i></button>` : ''}
                 <button class="btn-quick" style="color: var(--danger); border-color: var(--danger); background: rgba(239, 68, 68, 0.1);" title="Excluir Imediatamente" onclick="event.stopPropagation(); deletarDiretoDaTabela('${processo.id}');"><i class="fas fa-times"></i></button>
@@ -8777,10 +8835,17 @@ REGRAS OBRIGATÓRIAS:
             listaFiltrada = listaFiltrada.filter(p => p.tipo === selectRamo);
         }
         if(selectStatus !== 'todos') {
-            if(selectStatus === 'pago') listaFiltrada = listaFiltrada.filter(p => p.pago === true || p.pago === "true");
-            else if(selectStatus === 'aguardando') listaFiltrada = listaFiltrada.filter(p => p.valor && p.pago !== true && p.pago !== "true");
-            else if(selectStatus === 'pendente') listaFiltrada = listaFiltrada.filter(p => !p.valor && p.pago !== true && p.pago !== "true" && p.tipo !== "🚨 DENÚNCIA");
-            else if(selectStatus === 'denuncia') listaFiltrada = listaFiltrada.filter(p => p.tipo === "🚨 DENÚNCIA");
+            if(selectStatus === 'aguardando_licenca') {
+                listaFiltrada = listaFiltrada.filter(p => p.tipo !== "🚨 DENÚNCIA" && ((p.aguardando_alvara === true || p.aguardando_alvara === "true") || ((p.pago === true || p.pago === "true") && !p.tem_documentos_liberados)));
+            } else if(selectStatus === 'pago') {
+                listaFiltrada = listaFiltrada.filter(p => (p.pago === true || p.pago === "true") && p.tem_documentos_liberados);
+            } else if(selectStatus === 'aguardando') {
+                listaFiltrada = listaFiltrada.filter(p => p.valor && p.pago !== true && p.pago !== "true" && p.aguardando_alvara !== true && p.aguardando_alvara !== "true");
+            } else if(selectStatus === 'pendente') {
+                listaFiltrada = listaFiltrada.filter(p => !p.valor && p.pago !== true && p.pago !== "true" && p.aguardando_alvara !== true && p.aguardando_alvara !== "true" && p.tipo !== "🚨 DENÚNCIA");
+            } else if(selectStatus === 'denuncia') {
+                listaFiltrada = listaFiltrada.filter(p => p.tipo === "🚨 DENÚNCIA");
+            }
         }
 
         renderizarTabelas(listaFiltrada);
@@ -9135,6 +9200,7 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
           document.getElementById('multa-cnpj-alvo').value = dadosDoCliente.cnpj || "";
 
           document.getElementById('alerta-offline-container').innerHTML = '';
+          if (typeof carregarDocsLiberadosNoModal === 'function') carregarDocsLiberadosNoModal(id, dadosDoCliente);
           iniciarRadarIAGemini();
         }
       } catch (e) { 
@@ -10279,7 +10345,7 @@ Responda EXCLUSIVAMENTE em JSON válido com esta estrutura exata:
         'licenca_pf_home'
     ]);
     const DOCGEN_ALVARA_META_TYPES = new Set([
-        'alvara_oficial', 'licenca_pf_home', 'renovacao_licenca',
+        'certificado_sivisa', 'alvara_oficial', 'licenca_pf_home', 'renovacao_licenca',
         'cmvs_rt', 'assuncao_rt', 'dca_dcff', 'afe_anvisa', 'cbpf_anvisa',
         'carrocinha_rua', 'fast_food', 'adega_tabacaria', 'studio_nails',
         'salao_barbearia', 'mercado_padaria', 'pet_shop', 'academia_fitness',
@@ -12570,6 +12636,405 @@ REGRAS:
         return await pdfDoc.save();
     }
 
+    // =========================================================================
+    // MODELO OFICIAL MELHORADO: CERTIFICADO DE REGULARIDADE SANITÁRIA (SIVISA)
+    // 100% dinâmico com os dados reais do cliente, sem textos/endereços fixos,
+    // metadados limpos, Brasão SP, Assinatura da Diretoria e QR Code.
+    // =========================================================================
+    async function construirPdfCertificadoSivisa(dados) {
+        const { PDFDocument, rgb, StandardFonts } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const nomeLimpo = (dados.nome || 'ESTABELECIMENTO REGULARIZADO').toUpperCase();
+        pdfDoc.setTitle(`Certificado de Regularidade Sanitária SIVISA - ${nomeLimpo}`);
+        pdfDoc.setAuthor('COVISA / SIVISA - Vigilância Sanitária SP');
+        pdfDoc.setSubject('Certificado de Regularidade Sanitária');
+
+        const page = pdfDoc.addPage([595.28, 841.89]);
+        const { width, height } = page.getSize();
+        const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        const fontMono = await pdfDoc.embedFont(StandardFonts.CourierBold);
+
+        const corEscuro = rgb(0.08, 0.12, 0.18);
+        const corAzul = rgb(0.06, 0.24, 0.48);
+        const corVerde = rgb(0.04, 0.42, 0.27);
+        const corVerm = rgb(0.75, 0.12, 0.14);
+        const corCinza = rgb(0.36, 0.42, 0.50);
+        const corBorda = rgb(0.22, 0.28, 0.36);
+        const corLinhaSuave = rgb(0.80, 0.85, 0.90);
+
+        const docDigits = String(dados.cnpj || '').replace(/\D/g, '');
+        const isCPF = docDigits.length === 11;
+        const proto = dados.protocolo || `COVISA-2026-${Date.now().toString().slice(-6)}`;
+        const cevsSeed = (docDigits.slice(-6) || proto.replace(/\D/g, '').slice(-6) || '000064').padStart(6, '0');
+        const numCevs = dados.cmvs || `355030890-${(dados.ramo || '812').replace(/\D/g, '').slice(0,3) || '960'}-${cevsSeed}-1-6`;
+        const numProcesso = `SES-ESP-2026/${proto.replace(/[^A-Z0-9]/g, '').slice(-6)}`;
+
+        const agora = new Date();
+        const dataEmissao = dados.emissao || formatarDataBR(agora);
+        const dtVal = new Date(agora);
+        dtVal.setFullYear(dtVal.getFullYear() + 1);
+        const dataValidade = dados.validade || formatarDataBR(dtVal);
+
+        // Mapeia Subgrupo / Agrupamento / CNAE de acordo com o ramo real do cliente
+        const ramoTxt = String(dados.ramo || dados.cnae || '').toLowerCase();
+        let subgrupo = 'ATIVIDADES DE INTERESSE À SAÚDE PÚBLICA';
+        let agrupamento = 'ESTABELECIMENTOS COMERCIAIS E PRESTAÇÃO DE SERVIÇOS';
+        let cnaeTexto = dados.cnae || dados.ramo || 'ATIVIDADE REGULARIZADA CONFORME CADASTRO CMVS';
+        if (/aliment|restaur|bar|lanchon|padar|mercad|adega|bebid|a[cç]ougu/.test(ramoTxt)) {
+            subgrupo = 'COMÉRCIO E SERVIÇOS DE ALIMENTAÇÃO';
+            agrupamento = 'MANIPULAÇÃO, PREPARO E COMERCIALIZAÇÃO DE ALIMENTOS';
+            if (!dados.cnae) cnaeTexto = '5611-2/01 SERVIÇOS DE ALIMENTAÇÃO E SIMILARES';
+        } else if (/sa[uú]de|cl[ií]nic|odonto|m[eé]dic|farm[aá]c|laborat|enferm/.test(ramoTxt)) {
+            subgrupo = 'PRESTAÇÃO DE SERVIÇOS DE ASSISTÊNCIA À SAÚDE';
+            agrupamento = 'ESTABELECIMENTOS DE SAÚDE E PRODUTOS RELACIONADOS';
+            if (!dados.cnae) cnaeTexto = '8630-5/03 ATIVIDADE DE ATENÇÃO AMBULATORIAL E SAÚDE';
+        } else if (/belez|est[eé]tic|nail|unha|sal[aã]o|barbear|tattoo|tatuag/.test(ramoTxt)) {
+            subgrupo = 'PRESTAÇÃO DE SERVIÇOS DE INTERESSE À SAÚDE';
+            agrupamento = 'ATIVIDADES DE ESTÉTICA, BELEZA E CUIDADOS PESSOAIS';
+            if (!dados.cnae) cnaeTexto = '9602-5/01 CABELEIREIROS, MANICURE, PEDICURE E ESTÉTICA';
+        }
+
+        const endRuaNum = [dados.rua, dados.num].filter(Boolean).join(', ') || dados.endereco || 'CONFORME CADASTRO OFICIAL';
+        const bairroTxt = dados.bairro || 'SÃO PAULO';
+        const cepTxt = dados.cep || 'CONFORME CADASTRO';
+        const cidadeTxt = dados.cidade || 'SÃO PAULO - SP';
+        const respLegal = dados.rt || 'REPRESENTANTE LEGAL CADASTRADO';
+
+        // Carrega Brasão SP, Assinatura Fixa e QR Code
+        let brasaoImg = null, sigImg = null, qrImg = null;
+        try {
+            const br = await fetch('imagens/5.png').then(r => r.ok ? r.arrayBuffer() : null);
+            if (br) brasaoImg = await pdfDoc.embedPng(br);
+        } catch (_) {}
+        try {
+            const sg = await fetch('imagens/DIRETORIA23.png').then(r => r.ok ? r.arrayBuffer() : null);
+            if (sg) sigImg = await pdfDoc.embedPng(sg);
+        } catch (_) {}
+        try {
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?cnpj=' + (docDigits || proto))}`;
+            const qBytes = await fetch(qrUrl).then(r => r.ok ? r.arrayBuffer() : null);
+            if (qBytes) qrImg = await pdfDoc.embedPng(qBytes);
+        } catch (_) {}
+
+        // Moldura externa oficial
+        page.drawRectangle({ x: 20, y: 20, width: width - 40, height: height - 40, borderColor: corBorda, borderWidth: 1.5 });
+        page.drawRectangle({ x: 25, y: 25, width: width - 50, height: height - 50, borderColor: corLinhaSuave, borderWidth: 0.7 });
+
+        // Marca d'água circular suave (apenas contorno transparente para legibilidade 100%)
+        page.drawCircle({ x: width / 2, y: height * 0.44, size: 118, borderColor: corVerde, borderWidth: 1.8, borderOpacity: 0.05 });
+        page.drawCircle({ x: width / 2, y: height * 0.44, size: 106, borderColor: corAzul, borderWidth: 0.9, borderOpacity: 0.05 });
+
+        // Faixa de Cabeçalho SIVISA / SUS / SP
+        page.drawRectangle({ x: 25, y: height - 120, width: width - 50, height: 95, color: rgb(0.96, 0.975, 0.99) });
+        page.drawRectangle({ x: 25, y: height - 123, width: width - 50, height: 3, color: corAzul });
+
+        let hx = 42;
+        if (brasaoImg) {
+            const bd = brasaoImg.scaleToFit(56, 56);
+            page.drawImage(brasaoImg, { x: 38, y: height - 98, width: bd.width, height: bd.height });
+            hx = 104;
+        }
+        drawTextFitPDF(page, 'SIVISA - SISTEMA DE INFORMAÇÃO EM VIGILÂNCIA SANITÁRIA', hx, height - 46, fontBold, 10.5, width - hx - 40, corAzul);
+        drawTextFitPDF(page, 'SUS - SISTEMA ÚNICO DE SAÚDE  •  VIGILÂNCIA SANITÁRIA - SÃO PAULO', hx, height - 61, fontBold, 8.2, width - hx - 40, corCinza);
+        drawTextFitPDF(page, 'CERTIFICADO DE REGULARIDADE SANITÁRIA', hx, height - 81, fontBold, 13.0, width - hx - 40, corEscuro);
+        drawTextFitPDF(page, `Nº CEVS: ${numCevs}   |   NOTA: ESTE DOCUMENTO CONTÉM 1 PÁGINA(S)`, hx, height - 99, fontMono, 8.0, width - hx - 40, corVerde);
+
+        // Tabela 1: Enquadramento Técnico (Processo, Protocolo, Subgrupo, CNAE)
+        let y = height - 134;
+        const drawTableRow = (lbl, val, rowH = 19, bg = null) => {
+            if (bg) page.drawRectangle({ x: 34, y: y - rowH, width: width - 68, height: rowH, color: bg });
+            page.drawRectangle({ x: 34, y: y - rowH, width: width - 68, height: rowH, borderColor: corLinhaSuave, borderWidth: 0.7 });
+            drawTextFitPDF(page, lbl, 42, y - 13, fontBold, 7.8, 162, corCinza);
+            drawTextFitPDF(page, val, 210, y - 13, fontBold, 8.4, width - 252, corEscuro);
+            y -= rowH;
+        };
+
+        page.drawRectangle({ x: 34, y: y - 19, width: width - 68, height: 19, color: corAzul });
+        drawTextFitPDF(page, '1. ENQUADRAMENTO SANITÁRIO E ATIVIDADE LICENCIADA', 42, y - 13, fontBold, 8.2, width - 84, rgb(1, 1, 1));
+        y -= 19;
+
+        drawTableRow('Nº PROCESSO / PROTOCOLO:', `${numProcesso}   |   PROTOCOLO: ${proto}`, 20, rgb(0.985, 0.99, 1));
+        drawTableRow('SUBGRUPO:', subgrupo, 19);
+        drawTableRow('AGRUPAMENTO:', agrupamento, 19, rgb(0.985, 0.99, 1));
+        drawTableRow('ATIVIDADE ECONÔMICA (CNAE):', String(cnaeTexto).toUpperCase(), 19);
+        drawTableRow('OBJETO LICENCIADO:', 'ESTABELECIMENTO REGULARIZADO', 19, rgb(0.985, 0.99, 1));
+        drawTableRow('DETALHE:', 'O ESTABELECIMENTO CUMPRE AS BOAS PRÁTICAS E AS NORMAS SANITÁRIAS VIGENTES.', 19);
+
+        // Tabela 2: Dados do Estabelecimento
+        y -= 10;
+        page.drawRectangle({ x: 34, y: y - 19, width: width - 68, height: 19, color: corVerde });
+        drawTextFitPDF(page, '2. IDENTIFICAÇÃO DO ESTABELECIMENTO E VALIDADE', 42, y - 13, fontBold, 8.2, width - 84, rgb(1, 1, 1));
+        y -= 19;
+
+        drawTableRow('NOME / RAZÃO SOCIAL:', nomeLimpo, 21, rgb(0.96, 0.995, 0.98));
+        drawTableRow(isCPF ? 'CPF DO CONTRIBUINTE:' : 'CNPJ:', dados.cnpj || 'NÃO INFORMADO', 19);
+        drawTableRow('DATA DE EMISSÃO / VALIDADE:', `EMISSÃO: ${dataEmissao}   •   VÁLIDO ATÉ: ${dataValidade}`, 19, rgb(0.96, 0.995, 0.98));
+        drawTableRow('ENDEREÇO COMPLETO:', String(endRuaNum).toUpperCase(), 19);
+        drawTableRow('BAIRRO / CEP:', `${String(bairroTxt).toUpperCase()}   •   CEP: ${cepTxt}`, 19, rgb(0.96, 0.995, 0.98));
+        drawTableRow('MUNICÍPIO / UF:', String(cidadeTxt).toUpperCase(), 19);
+        drawTableRow('RESPONSÁVEL LEGAL / TÉCNICO:', String(respLegal).toUpperCase(), 19, rgb(0.96, 0.995, 0.98));
+
+        // Bloco 3: Certificação Provisória de Funcionamento
+        y -= 16;
+        const certBoxH = 178;
+        page.drawRectangle({ x: 34, y: y - certBoxH, width: width - 68, height: certBoxH, color: rgb(0.99, 0.993, 0.998), borderColor: corBorda, borderWidth: 0.9 });
+        drawTextFitPDF(page, 'CERTIFICAÇÃO PROVISÓRIA DE FUNCIONAMENTO', width / 2 - 120, y - 18, fontBold, 10.2, 260, corAzul);
+
+        let ty = y - 36;
+        const paragrafos = [
+            `A Coordenação de Vigilância em Saúde declara que o estabelecimento ${nomeLimpo} cumpriu as obrigações administrativas relativas à regularização documental e análise sanitária no Portal COVISA Digital.`,
+            'Esta certificação autoriza o funcionamento regular do local até a data de validade indicada, desde que mantida a conformidade entre as condições físicas, os dados cadastrados e as Boas Práticas previstas na legislação sanitária vigente (Lei Municipal nº 13.725/2004 e Lei Estadual nº 10.083/1998).',
+            'INFORMAÇÕES E CONDICIONANTES:',
+            '- Manter este certificado impresso e em local visível durante todo o horário de funcionamento.',
+            '- Divergências cadastrais ou descumprimento sanitário poderão resultar em sanções administrativas.',
+            '- A autenticidade deste documento pode ser confirmada online pelo QR Code ou código de validação abaixo.'
+        ];
+
+        for (const pTxt of paragrafos) {
+            const isTitle = pTxt === 'INFORMAÇÕES E CONDICIONANTES:';
+            const fUse = isTitle ? fontBold : fontReg;
+            const szUse = isTitle ? 8.4 : 8.5;
+            const words = sanitizarTextoPDF(pTxt).split(/\s+/);
+            let line = '';
+            const maxW = width - 92;
+            for (const w of words) {
+                const test = line ? `${line} ${w}` : w;
+                if (fUse.widthOfTextAtSize(test, szUse) <= maxW) {
+                    line = test;
+                } else {
+                    page.drawText(line, { x: 46, y: ty, size: szUse, font: fUse, color: isTitle ? corVerde : corEscuro });
+                    ty -= 12;
+                    line = w;
+                }
+            }
+            if (line) {
+                page.drawText(line, { x: 46, y: ty, size: szUse, font: fUse, color: isTitle ? corVerde : corEscuro });
+                ty -= isTitle ? 13 : 16;
+            }
+        }
+
+        // Assinatura Oficial Centralizada + QR Code à direita
+        const codVal = gerarHashAutenticidadePDF(`${proto}|${docDigits}|${nomeLimpo}|${dataEmissao}`);
+        if (sigImg) {
+            const sd = sigImg.scaleToFit(225, 74);
+            page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 66, width: sd.width, height: sd.height });
+        } else {
+            page.drawLine({ start: { x: width / 2 - 115, y: 98 }, end: { x: width / 2 + 115, y: 98 }, thickness: 0.9, color: corEscuro });
+            drawTextFitPDF(page, 'COORDENAÇÃO DE VIGILÂNCIA EM SAÚDE - DIRETORIA TÉCNICA', width / 2 - 115, 84, fontBold, 7.6, 230, corEscuro);
+        }
+
+        if (qrImg) {
+            page.drawImage(qrImg, { x: width - 106, y: 60, width: 66, height: 66 });
+            drawTextFitPDF(page, 'Validar Online', width - 102, 50, fontBold, 6.8, 62, corCinza);
+        }
+
+        drawTextFitPDF(page, `Código de Validação: ${codVal}`, 38, 46, fontMono, 7.6, width - 155, corAzul);
+        drawTextFitPDF(page, 'A autenticidade deste documento deverá ser confirmada no portal oficial: https://vigilanciasp-gov.org', 38, 33, fontReg, 7.4, width - 155, corCinza);
+
+        return await pdfDoc.save();
+    }
+
+    // =========================================================================
+    // LIBERAÇÃO DIRETA DE LICENÇA NO DOSSIÊ DO CLIENTE (1 CLIQUE)
+    // =========================================================================
+    window.abrirModalLiberarLicenca = async (idPedido) => {
+        await window.abrirModal(idPedido);
+        setTimeout(() => {
+            const card = document.getElementById('modal-liberar-licenca-card');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 320);
+    };
+
+    function montarDadosPdfDoProcesso(p, pedidoId, tipoDoc) {
+        const agora = new Date();
+        const dtVal = new Date(agora);
+        dtVal.setFullYear(dtVal.getFullYear() + 1);
+        const codProt = obterProtocoloOficialProcesso(pedidoId, p);
+        return {
+            tipo: tipoDoc,
+            protocolo: codProt,
+            cnpj: p.cnpj || '',
+            nome: p.nome || 'ESTABELECIMENTO REGULARIZADO',
+            homeOffice: tipoDoc === 'licenca_pf_home',
+            rua: p.rua || p.endereco || '',
+            num: p.num || '',
+            bairro: p.bairro || '',
+            cep: p.cep || '',
+            cidade: p.cidadeUF || 'São Paulo - SP',
+            endereco: p.endereco || [p.rua, p.num, p.bairro, p.cidadeUF].filter(Boolean).join(', '),
+            ramo: p.tipo || 'Comércio / Serviços',
+            cnae: p.cnae || '',
+            rt: p.responsavel || '',
+            risco: 'REGULARIZADO',
+            emissao: formatarDataBR(agora),
+            validade: formatarDataBR(dtVal),
+            telefone: p.telefone || '',
+            usarAssinaturaFixa: true,
+            renderMode: 'oficial',
+            marcaAgua: false,
+            seloDourado: false
+        };
+    }
+
+    async function gerarBytesLicencaParaProcesso(p, pedidoId, tipoDoc) {
+        const dados = montarDadosPdfDoProcesso(p, pedidoId, tipoDoc);
+        if (tipoDoc === 'certificado_sivisa') {
+            return { bytes: await construirPdfCertificadoSivisa(dados), dados };
+        }
+        return { bytes: await construirPdfAlvaraOficial(tipoDoc, dados), dados };
+    }
+
+    window.carregarDocsLiberadosNoModal = async (pedidoId, dadosProc) => {
+        const box = document.getElementById('modal-docs-liberados-box');
+        const pill = document.getElementById('modal-licenca-status-pill');
+        const selTipo = document.getElementById('modal-doc-tipo-select');
+        if (selTipo && dadosProc) {
+            // Sugere Certificado SIVISA por padrão (ou o ideal se quiser trocar)
+            selTipo.value = 'certificado_sivisa';
+        }
+        if (document.getElementById('modal-doc-titulo-custom')) {
+            document.getElementById('modal-doc-titulo-custom').value = '';
+        }
+        if (document.getElementById('modal-doc-exigir-assinatura')) {
+            document.getElementById('modal-doc-exigir-assinatura').checked = false;
+        }
+        if (!box || !pedidoId) return;
+
+        try {
+            const snap = await getDocs(collection(db, "pedidos", pedidoId, "documentos_liberados"));
+            if (snap.empty) {
+                box.style.display = 'none';
+                if (pill) {
+                    pill.style.background = 'rgba(250,204,21,0.16)';
+                    pill.style.color = '#fde047';
+                    pill.style.borderColor = 'rgba(250,204,21,0.45)';
+                    pill.innerHTML = '🟡 Aguardando Liberação';
+                }
+                return;
+            }
+            const itens = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            if (pill) {
+                pill.style.background = 'rgba(16,185,129,0.2)';
+                pill.style.color = '#34d399';
+                pill.style.borderColor = 'rgba(16,185,129,0.5)';
+                pill.innerHTML = `🟢 ${itens.length} Licença(s) Liberada(s)`;
+            }
+            box.style.display = 'block';
+            box.innerHTML = `<div style="font-weight:800; color:#34d399; margin-bottom:8px;"><i class="fas fa-check-double"></i> Documentos liberados na tela do cliente (${itens.length}):</div>` +
+                itens.map(it => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; background:rgba(15,23,42,0.8); border:1px solid rgba(52,211,153,0.25); border-radius:8px; margin-bottom:6px;">
+                        <div>
+                            <strong style="color:#fff; display:block;">${escaparHtmlWA(it.titulo || it.filename || 'Documento Oficial')}</strong>
+                            <span style="font-size:0.74rem; color:#94a3b8;">Liberado em ${escaparHtmlWA(it.data || 'agora')} ${it.precisa_assinar ? '• Exige retorno assinado' : '• Já assinado (download direto)'}</span>
+                        </div>
+                        <button type="button" onclick="removerDocLiberadoDoModal('${pedidoId}', '${it.id}')" style="background:rgba(239,68,68,0.18); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; padding:6px 10px; border-radius:7px; cursor:pointer; font-size:0.76rem; font-weight:800;">
+                            <i class="fas fa-trash"></i> Revogar
+                        </button>
+                    </div>
+                `).join('');
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    window.removerDocLiberadoDoModal = async (pedidoId, docId) => {
+        try {
+            await deleteDoc(doc(db, "pedidos", pedidoId, "documentos_liberados", docId));
+            const snapRest = await getDocs(collection(db, "pedidos", pedidoId, "documentos_liberados"));
+            if (snapRest.empty) {
+                await updateDoc(doc(db, "pedidos", pedidoId), {
+                    tem_documentos_liberados: false,
+                    aguardando_alvara: true,
+                    pago: false
+                });
+                const selSt = document.getElementById("modal-status-select");
+                if (selSt) selSt.value = "pagamento_confirmado";
+            }
+            showToast("Documento Revogado", "Removido da área de download do cliente.", "success");
+            carregarDocsLiberadosNoModal(pedidoId, dadosProcessoAtual);
+        } catch (err) {
+            showToast("Erro", "Não foi possível revogar o documento.", "error");
+        }
+    };
+
+    window.baixarPreviaLicencaDoDossie = async () => {
+        if (!idProcessoAtual || !dadosProcessoAtual) return showToast("Aviso", "Nenhum processo aberto.", "warning");
+        const tipoDoc = document.getElementById('modal-doc-tipo-select')?.value || 'certificado_sivisa';
+        const btn = document.getElementById('btn-modal-previa-licenca');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando...';
+        try {
+            const { bytes } = await gerarBytesLicencaParaProcesso(dadosProcessoAtual, idProcessoAtual, tipoDoc);
+            const docNum = String(dadosProcessoAtual.cnpj || idProcessoAtual).replace(/\D/g, '') || 'COVISA';
+            dispararDownloadBytesPDF(bytes, `Previa_${tipoDoc}_${docNum}.pdf`);
+            showToast("Prévia Gerada", "Confira o PDF preenchido e assinado.", "success");
+        } catch (err) {
+            console.error(err);
+            showToast("Erro na Prévia", err.message || "Falha ao gerar prévia.", "error");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    };
+
+    window.liberarLicencaRapidaDoDossie = async () => {
+        if (!idProcessoAtual || !dadosProcessoAtual) return showToast("Aviso", "Nenhum processo aberto.", "warning");
+        const selEl = document.getElementById('modal-doc-tipo-select');
+        const tipoDoc = selEl?.value || 'certificado_sivisa';
+        const tituloCustom = (document.getElementById('modal-doc-titulo-custom')?.value || '').trim();
+        const labelOpcao = (selEl?.options[selEl.selectedIndex]?.text || 'Licença Sanitária Oficial').replace(/^[^A-Za-zÀ-ÿ0-9]+\s*/, '').trim();
+        const tituloFinal = tituloCustom || labelOpcao;
+        const precisaAssinar = Boolean(document.getElementById('modal-doc-exigir-assinatura')?.checked);
+
+        const btn = document.getElementById('btn-modal-liberar-licenca');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando e Liberando...';
+
+        try {
+            const { bytes } = await gerarBytesLicencaParaProcesso(dadosProcessoAtual, idProcessoAtual, tipoDoc);
+            const pdfBase64 = 'data:application/pdf;base64,' + bytesParaBase64(bytes);
+            if (pdfBase64.length > 920000) {
+                throw new Error("PDF excedeu o limite do banco (920KB).");
+            }
+            const docNum = String(dadosProcessoAtual.cnpj || idProcessoAtual).replace(/\D/g, '') || 'COVISA';
+            const filename = `${tipoDoc === 'certificado_sivisa' ? 'Certificado_Regularidade_SIVISA' : 'Licenca_Sanitaria_COVISA'}_${docNum}.pdf`;
+
+            await addDoc(collection(db, "pedidos", idProcessoAtual, "documentos_liberados"), {
+                titulo: tituloFinal,
+                filename,
+                tipo: tipoDoc,
+                precisa_assinar: precisaAssinar,
+                pdf_base64: pdfBase64,
+                criado_em: Date.now(),
+                data: new Date().toLocaleString('pt-BR')
+            });
+
+            await updateDoc(doc(db, "pedidos", idProcessoAtual), {
+                pago: true,
+                aguardando_alvara: false,
+                tem_documentos_liberados: true
+            });
+
+            const selSt = document.getElementById("modal-status-select");
+            if (selSt) selSt.value = "pago";
+            atualizarLinkZap();
+
+            showToast("Licença Liberada!", `"${tituloFinal}" já está disponível preenchida e assinada para o cliente baixar!`, "success");
+            registrarLog("Licença Liberada (1 Clique)", `Liberou "${tituloFinal}" para ${dadosProcessoAtual.nome || idProcessoAtual}`);
+            await carregarDocsLiberadosNoModal(idProcessoAtual, dadosProcessoAtual);
+        } catch (err) {
+            console.error(err);
+            showToast("Erro ao Liberar", err.message || "Falha ao liberar licença.", "error");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    };
+
+
     // -------------------------------------------------------------------------
     // CONSTRUTOR 3: SOBREPOR DADOS + ASSINATURA NO PDF MOLDE DO REPOSITÓRIO
     // -------------------------------------------------------------------------
@@ -13086,6 +13551,8 @@ REGRAS:
                 }
             } else if (nativosCtrl.has(dados.tipo)) {
                 pdfBytes = await construirPdfReceitaEspecial(dados.tipo, dados);
+            } else if (dados.tipo === 'certificado_sivisa') {
+                pdfBytes = await construirPdfCertificadoSivisa(dados);
             } else if (nativosClinicos.has(dados.tipo)) {
                 pdfBytes = await construirPdfClinicoSUS(dados.tipo, dados);
             } else if (ehAlvaraOficial) {
@@ -16307,10 +16774,10 @@ Responda APENAS JSON válido:
         if (!pedidoId) {
             return showToast("Selecione o Cliente", "Escolha primeiro o processo/cliente na caixa 'Ou Importar Processo do Firebase' (item 2).", "warning");
         }
-        if (!docGenUltimoPdfBytes) {
+        if (!docGenUltimoBytes) {
             await gerarDocumentoOficialPDF(false);
         }
-        if (!docGenUltimoPdfBytes) {
+        if (!docGenUltimoBytes) {
             return showToast("Gere o PDF Primeiro", "Clique em 'Gerar Prévia' antes de liberar.", "warning");
         }
 
@@ -16324,7 +16791,7 @@ Responda APENAS JSON válido:
             const cardAtivo = document.querySelector('.docgen-type-card.active strong')?.innerText || 'Documento Oficial COVISA';
             const tituloFinal = tituloCustom || cardAtivo;
             const precisaAssinar = Boolean(document.getElementById('docgen-liberar-assinatura')?.checked);
-            const pdfBase64 = 'data:application/pdf;base64,' + bytesParaBase64(docGenUltimoPdfBytes);
+            const pdfBase64 = 'data:application/pdf;base64,' + bytesParaBase64(docGenUltimoBytes);
 
             if (pdfBase64.length > 900000) {
                 throw new Error("PDF maior que 900KB. Gere com 1 página para liberar direto no Firestore.");
@@ -16567,6 +17034,7 @@ Responda APENAS JSON válido:
     // =========================================================================
     const DOCGEN_CATALOG_100 = [
         // 1. RECEITUÁRIOS E PRESCRIÇÕES (1-15)
+        { num: 0, id: 'certificado_sivisa', cat: 'licencas', engine: 'sivisa', theme: 'theme-green', icon: 'fa-award', title: 'Certificado Regularidade (SIVISA)', sub: 'Oficial SP • Preenchido e Assinado' },
         { num: 1, id: 'receita_sus', cat: 'receitas', engine: 'clinico', theme: 'theme-green', icon: 'fa-file-medical', title: 'Receita Comum (SUS)', sub: 'Simples / Uso contínuo' },
         { num: 2, id: 'receita_odonto', cat: 'receitas', engine: 'clinico', theme: 'theme-green', icon: 'fa-tooth', title: 'Receita Odontológica', sub: 'Cirurgião-Dentista (CRO)' },
         { num: 3, id: 'receita_branca', cat: 'receitas', engine: 'ctrl', theme: '', icon: 'fa-notes-medical', title: 'Receita Controle Especial (C1/C5)', sub: 'Branca 2 Vias Port. 344' },
@@ -16709,7 +17177,7 @@ Responda APENAS JSON válido:
     renderizarCatalogo100DocGen();
 
     window.sincronizarSegurancaPdfDocGen = (atualizarPrevia = false) => {
-        if (atualizarPrevia && docGenUltimoPdfBytes && typeof gerarDocumentoOficialPDF === 'function') {
+        if (atualizarPrevia && docGenUltimoBytes && typeof gerarDocumentoOficialPDF === 'function') {
             gerarDocumentoOficialPDF(false);
         }
     };
