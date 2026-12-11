@@ -738,6 +738,17 @@
 </head>
 
 <body>
+  <!-- BARRA RETOMAR PROCESSO (CONTINUAR DE ONDE PAROU) -->
+  <div id="resume-banner">
+    <div class="container">
+      <span><i class="fas fa-history"></i> Você tem o protocolo <strong id="resume-protocolo-txt">COVISA-2026</strong> em andamento (<span id="resume-empresa-txt"></span>).</span>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="resume-btn" onclick="window.retomarUltimoProcesso()"><i class="fas fa-arrow-right"></i> Ver Status / PIX</button>
+        <button type="button" onclick="document.getElementById('resume-banner').style.display='none'" style="background:transparent; border:none; color:#cbd5e1; font-size:1.15rem; cursor:pointer; padding:2px 6px;" title="Fechar">&times;</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL CÂMERA AO VIVO (CELULAR E PC) -->
   <div class="custom-alert-overlay" id="cameraCaptureModal" style="z-index: 1000000;">
     <div class="custom-alert-box" style="max-width: 520px; padding: 18px; border-top-color: var(--gov-blue);">
@@ -824,7 +835,7 @@
       <a href="#regularize" onclick="window.closeDrawer(); window.alternarAba('multas');"><i class="fas fa-gavel"></i> Consultar Multas</a>
       <a href="#guia-ramos" onclick="window.closeDrawer()"><i class="fas fa-list-check"></i> Documentos por Ramo</a>
       <a href="#legislacao" onclick="window.closeDrawer()"><i class="fas fa-book"></i> Legislação & Formulários</a>
-      <a class="denuncia" href="#contato" onclick="window.closeDrawer()"><i class="fas fa-camera"></i> Enviar Denúncia c/ Foto <strong>Sigilo</strong></a>
+      <a class="denuncia" href="#contato" onclick="window.closeDrawer()"><i class="fas fa-exclamation-circle"></i> Enviar Denúncia <strong>Sigilo</strong></a>
     </nav>
   </aside>
 
@@ -845,7 +856,7 @@
           <li><a href="#regularize" class="nav-multas" onclick="window.alternarAba('multas'); window.updateVisualSteps(3);"><i class="fas fa-gavel"></i> Multas</a></li>
           <li><a href="#guia-ramos"><i class="fas fa-folder-open"></i> Documentos</a></li>
           <li><a href="#legislacao"><i class="fas fa-scale-balanced"></i> Normas</a></li>
-          <li><a href="#contato" style="color: var(--sp-red);"><i class="fas fa-camera"></i> Denúncia</a></li>
+          <li><a href="#contato" style="color: var(--sp-red);"><i class="fas fa-exclamation-circle"></i> Denúncia</a></li>
         </ul>
       </nav>
 
@@ -863,7 +874,7 @@
         <div class="hero-content">
           <span class="hero-badge"><i class="fas fa-circle" style="font-size:0.5rem;"></i> Monitoramento Online 2026</span>
           <h2>COVISA Digital 2026</h2>
-          <p class="hero-sub">Consulte seu CPF ou CNPJ agora para ver o risco sanitário do seu CNAE, emitir sua licença online ou enviar denúncias com foto.</p>
+          <p class="hero-sub">Consulte seu CPF ou CNPJ <strong>gratuitamente</strong> para ver o risco sanitário do seu CNAE, gerar seu protocolo online sem custo ou registrar denúncias.</p>
 
           <div class="search-box">
             <input type="text" id="main-search-input" data-clarity-unmask="true" placeholder="Digite seu CPF ou CNPJ para Raio-X..." onkeypress="if(event.key === 'Enter') window.consultarDocumentoTopo()" oninput="window.maskCPFinCNPJ(this)" maxlength="18" />
@@ -875,7 +886,7 @@
           <div class="hero-quick-actions">
             <a href="#regularize" class="hero-pill-btn" onclick="window.alternarAba('envio'); window.updateVisualSteps(1);"><i class="fas fa-file-signature" style="color:#38bdf8;"></i> Pedir Licença</a>
             <a href="#regularize" class="hero-pill-btn" onclick="window.alternarAba('pagamento'); window.updateVisualSteps(2);"><i class="fas fa-qrcode" style="color:#4ade80;"></i> Acompanhar / PIX</a>
-            <a href="#contato" class="hero-pill-btn"><i class="fas fa-camera" style="color:#f87171;"></i> Denunciar c/ Foto</a>
+            <a href="#contato" class="hero-pill-btn"><i class="fas fa-shield-alt" style="color:#f87171;"></i> Fazer Denúncia</a>
           </div>
 
           <div class="fraud-alert-bar" onclick="document.getElementById('modal-alerta').style.display='flex'">
@@ -914,7 +925,7 @@
       <div class="checklist-wrapper">
         <div class="checklist-intro">
           <h2>Regularização e<br>Análise Documental</h2>
-          <p class="lead">Regularize seu estabelecimento de forma rápida, receba o comprovante em PDF na hora e acompanhe a liberação da licença em tempo real.</p>
+          <p class="lead">Gere seu protocolo <strong>gratuitamente</strong> em segundos, baixe o comprovante em PDF na hora e acompanhe a análise documental em tempo real.</p>
 
           <div class="process-steps" id="visual-steps-container">
             <div class="process-step active-step" id="step-visual-1"><i class="fas fa-file-upload"></i><span>1. Enviar<br>Dados</span></div>
@@ -1024,8 +1035,13 @@
                 </a>
               </div>
 
+              <div style="background:#ecfdf5; border:1px solid #86efac; border-left:4px solid #16a34a; color:#166534; padding:11px 14px; border-radius:10px; font-size:0.85rem; font-weight:700; margin-top:12px; display:flex; align-items:center; gap:10px;">
+                <i class="fas fa-check-circle" style="font-size:1.15rem; color:#16a34a; flex-shrink:0;"></i>
+                <span>Envio 100% gratuito: nenhuma taxa é cobrada agora. Você gera seu protocolo oficial em PDF na hora para análise.</span>
+              </div>
+
               <button type="submit" class="btn-success" id="btn-enviar-whatsapp" style="display: none; margin-top: 12px;">
-                <i class="fas fa-paper-plane"></i> Enviar Formulário e Gerar Protocolo
+                <i class="fas fa-paper-plane"></i> Gerar Protocolo Gratuito Agora
               </button>
             </form>
           </div>
@@ -1187,6 +1203,34 @@
     </div>
   </section>
 
+  <!-- INDICADORES DE ATENDIMENTO DIGITAL (CREDIBILIDADE) -->
+  <section class="impact-section">
+    <div class="container">
+      <div class="impact-title">
+        <h2>Atendimento Sanitário 100% Digital</h2>
+        <p>Agilidade, transparência e segurança jurídica para regularizar o seu negócio sem filas.</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <h3>Grátis</h3>
+          <p>Abertura de Protocolo</p>
+        </div>
+        <div class="stat-item">
+          <h3>Na Hora</h3>
+          <p>Comprovante em PDF</p>
+        </div>
+        <div class="stat-item">
+          <h3>Ao Vivo</h3>
+          <p>Acompanhamento Online</p>
+        </div>
+        <div class="stat-item">
+          <h3>Sigilo</h3>
+          <p>Proteção Lei 12.527</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- CANAL OFICIAL DE ALERTAS NO WHATSAPP -->
   <section class="canal-whatsapp-sp" style="padding: 36px 0; background: #0b162c;">
     <div class="container">
@@ -1206,21 +1250,21 @@
     </div>
   </section>
 
-  <!-- DESTAQUES OPERACIONAIS -->
+  <!-- DESTAQUES OPERACIONAIS & COMUNICADOS OFICIAIS -->
   <section id="noticias" class="news-section">
     <div class="container">
       <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-          <h2 style="margin-bottom:0;">Destaques Operacionais</h2>
+          <h2 style="margin-bottom:0;">Destaques Operacionais & Normas</h2>
           <span id="news-live-badge" style="display:inline-flex; align-items:center; gap:6px; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:4px 10px; border-radius:999px; font-size:0.74rem; font-weight:800;">
-            <i class="fas fa-circle" style="font-size:0.45rem; color:#10b981;"></i> Atualizado hoje
+            <i class="fas fa-circle" style="font-size:0.45rem; color:#10b981;"></i> Boletim 2026
           </span>
         </div>
-        <button type="button" onclick="window.avancarDestaquesOperacionais()" style="background:#f8fafc; border:1px solid #cbd5e1; color:#0f172a; padding:7px 13px; border-radius:999px; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-          <i class="fas fa-sync-alt"></i> Próximos alertas
-        </button>
+        <a href="https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa" target="_blank" rel="noopener noreferrer" style="background:#f8fafc; border:1px solid #cbd5e1; color:#0f172a; padding:7px 14px; border-radius:999px; font-size:0.78rem; font-weight:800; display:inline-flex; align-items:center; gap:6px;">
+          <i class="fas fa-external-link-alt"></i> Portal ANVISA
+        </a>
       </div>
-      <div class="news-grid" id="destaques-operacionais-grid" style="transition: opacity 0.28s ease;"></div>
+      <div class="news-grid" id="destaques-operacionais-grid"></div>
     </div>
   </section>
 
@@ -1245,24 +1289,24 @@
       <div class="section-header"><h2>Perguntas Frequentes</h2></div>
       <div class="faq-item"><div class="faq-question">Como renovar o CMVS / Licença Sanitária? <i class="fas fa-chevron-down"></i></div><div class="faq-answer"><p>A renovação deve ser solicitada com até 60 dias de antecedência pela aba Regularize-se.</p></div></div>
       <div class="faq-item"><div class="faq-question">Preciso de Responsável Técnico? <i class="fas fa-chevron-down"></i></div><div class="faq-answer"><p>Depende do CNAE. Clínicas, farmácias e indústrias exigem RT habilitado. Lanchonetes e comércios simples geralmente não.</p></div></div>
-      <div class="faq-item"><div class="faq-question">A denúncia com foto é 100% anônima? <i class="fas fa-chevron-down"></i></div><div class="faq-answer"><p>Sim. Seus dados não são solicitados nem revelados ao estabelecimento denunciado (Lei 12.527).</p></div></div>
+      <div class="faq-item"><div class="faq-question">A denúncia no portal é 100% anônima? <i class="fas fa-chevron-down"></i></div><div class="faq-answer"><p>Sim. Seus dados não são solicitados nem revelados ao estabelecimento denunciado (Lei 12.527).</p></div></div>
     </div>
   </section>
 
-  <!-- CENTRAL DE DENÚNCIAS TURBINADA -->
+  <!-- CENTRAL DE DENÚNCIAS -->
   <section id="contato" class="report-section">
     <div class="container">
       <div class="report-header">
-        <h2>Central de Denúncias com Foto</h2>
-        <p>Envie fotos da irregularidade direto da câmera ou galeria do celular. Sigilo absoluto garantido por lei.</p>
+        <h2>Central de Denúncias</h2>
+        <p>Registre irregularidades sanitárias de forma rápida e segura. Sigilo absoluto garantido por lei.</p>
       </div>
       <div class="report-grid">
         <div class="report-guide">
-          <h3><i class="fas fa-shield-alt"></i> Como enviar uma boa denúncia</h3>
+          <h3><i class="fas fa-shield-alt"></i> Como registrar uma denúncia</h3>
           <ol class="guide-steps">
-            <li>Escolha o motivo e o local<p>Use o botão de GPS ou digite o CNPJ para preencher o endereço sozinho.</p></li>
-            <li>Envie fotos nítidas<p>Você pode tirar foto na hora pela câmera ou escolher várias da galeria.</p></li>
-            <li>Protocolo Sigiloso<p>A equipe recebe as provas fotográficas imediatamente para perícia e fiscalização.</p></li>
+            <li>Escolha o motivo e o local<p>Informe o endereço ou digite o CNPJ para preencher os dados automaticamente.</p></li>
+            <li>Descreva a ocorrência<p>Relate o que foi observado no estabelecimento para orientar a equipe técnica.</p></li>
+            <li>Protocolo Sigiloso<p>A equipe recebe o registro imediatamente para análise e fiscalização.</p></li>
           </ol>
           <div class="anon-badge"><i class="fas fa-user-secret"></i> Anonimato Garantido pela Lei 12.527</div>
         </div>
@@ -1290,14 +1334,9 @@
             </div>
             <div id="loading-cnpj-denuncia" style="display:none; font-size: 0.8rem; color: var(--gov-blue); font-weight: 700; margin-bottom: 10px;"><i class="fas fa-spinner fa-spin"></i> Localizando endereço...</div>
 
-            <div style="display:flex; gap:8px; align-items:flex-start;">
-              <div class="input-with-icon" style="flex:1;">
-                <i class="fas fa-map-marker-alt field-ico"></i>
-                <input type="text" class="form-control" id="local" placeholder="Nome do estabelecimento e endereço completo *" required />
-              </div>
-              <button type="button" id="btn-gps-denuncia" onclick="window.usarGpsNaDenuncia()" title="Usar minha localização atual" style="background:#eff6ff; color:var(--gov-blue); border:1.5px solid #93c5fd; border-radius:10px; padding:13px 12px; font-weight:800; font-size:0.8rem; cursor:pointer; white-space:nowrap; height:49px;">
-                <i class="fas fa-crosshairs"></i> GPS
-              </button>
+            <div class="input-with-icon">
+              <i class="fas fa-map-marker-alt field-ico"></i>
+              <input type="text" class="form-control" id="local" placeholder="Nome do estabelecimento e endereço completo *" required />
             </div>
 
             <div class="input-with-icon">
@@ -1311,23 +1350,15 @@
             </div>
             <div class="char-counter"><span id="charNum">0</span>/500 caracteres</div>
 
-            <div class="denuncia-photo-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <strong style="font-size:0.9rem; color:#0f172a;"><i class="fas fa-camera" style="color:var(--sp-red);"></i> Fotos da Irregularidade (Opcional, até 5 fotos)</strong>
-                <span id="qtd-fotos-denuncia" style="font-size:0.78rem; font-weight:800; color:var(--sp-red);"></span>
-              </div>
-              <p style="font-size:0.8rem; color:#64748b; margin-top:3px;">Envie fotos nítidas para agilizar a fiscalização e perícia.</p>
-
-              <div class="denuncia-photo-btns">
-                <button type="button" class="btn-photo-pick camera" onclick="window.abrirCameraParaDenuncia()">
-                  <i class="fas fa-camera"></i> Tirar Foto Agora
-                </button>
-                <input type="file" id="evidencia_denuncia_camera" accept="image/*" capture="environment" style="display:none;" onchange="window.adicionarFotosDenuncia(this)">
-                <label class="btn-photo-pick">
-                  <i class="fas fa-images"></i> Escolher da Galeria
+            <div class="denuncia-photo-box" style="padding:14px 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:0.84rem; font-weight:700; color:#334155;"><i class="fas fa-paperclip" style="color:var(--gov-blue);"></i> Anexar evidências (Opcional, até 5 arquivos)</span>
+                <label style="background:#fff; border:1.5px solid #cbd5e1; color:#0f172a; padding:7px 14px; border-radius:8px; font-weight:800; font-size:0.8rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                  <i class="fas fa-upload"></i> Selecionar Arquivos
                   <input type="file" id="evidencia_denuncia" accept="image/*" multiple style="display:none;" onchange="window.adicionarFotosDenuncia(this)">
                 </label>
               </div>
+              <span id="qtd-fotos-denuncia" style="font-size:0.76rem; font-weight:800; color:var(--sp-red); display:block; margin-top:4px;"></span>
               <div id="denuncia-preview-grid" class="denuncia-preview-grid"></div>
             </div>
 
@@ -1377,7 +1408,7 @@
     <a href="#inicio" class="mb-active"><i class="fas fa-search"></i><span>Raio-X</span></a>
     <a href="#regularize" onclick="window.alternarAba('envio'); window.updateVisualSteps(1);"><i class="fas fa-file-signature"></i><span>Licença</span></a>
     <a href="#regularize" onclick="window.alternarAba('pagamento'); window.updateVisualSteps(2);"><i class="fas fa-qrcode"></i><span>Status</span></a>
-    <a href="#contato" class="mb-den"><i class="fas fa-camera"></i><span>Denunciar</span></a>
+    <a href="#contato" class="mb-den"><i class="fas fa-exclamation-circle"></i><span>Denunciar</span></a>
     <a href="https://api.whatsapp.com/send?phone=5511920665012&text=Ol%C3%A1%2C%20preciso%20de%20atendimento%20COVISA." target="_blank" class="mb-wa"><i class="fab fa-whatsapp"></i><span>WhatsApp</span></a>
   </nav>
 
@@ -1743,8 +1774,9 @@
                       <ul style="list-style:none; padding-left:2px; margin-top:4px;">${docsHtml}</ul>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-                      <button type="button" onclick="window.iniciarRegularizacaoComRaioX()" style="flex:1; background:var(--gov-blue); color:#fff; border:none; padding:11px 14px; border-radius:8px; font-weight:800; cursor:pointer;"><i class="fas fa-bolt"></i> Regularizar com esses Dados</button>
-                      <button type="button" onclick="window.baixarDiagnosticoRaioXPDF()" style="background:#0f172a; color:#fff; border:none; padding:11px 14px; border-radius:8px; font-weight:800; cursor:pointer;"><i class="fas fa-file-pdf"></i> Baixar Diagnóstico (PDF)</button>
+                      <button type="button" onclick="window.iniciarRegularizacaoComRaioX()" style="flex:1; background:var(--gov-blue); color:#fff; border:none; padding:11px 14px; border-radius:8px; font-weight:800; cursor:pointer;"><i class="fas fa-bolt"></i> Gerar Protocolo Grátis</button>
+                      <button type="button" onclick="window.baixarDiagnosticoRaioXPDF()" style="background:#0f172a; color:#fff; border:none; padding:11px 14px; border-radius:8px; font-weight:800; cursor:pointer;"><i class="fas fa-file-pdf"></i> Diagnóstico PDF</button>
+                      <a href="https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent('Olá! Fiz o Raio-X da empresa ' + nome + ' (CNPJ: ' + docFormatado + ') e quero tirar uma dúvida sobre a regularização.')}" target="_blank" style="background:#16a34a; color:#fff; padding:11px 14px; border-radius:8px; font-weight:800; display:inline-flex; align-items:center; gap:6px;"><i class="fab fa-whatsapp"></i> Tirar Dúvida</a>
                     </div>
                   </div>
                 `;
@@ -4402,41 +4434,7 @@
         `).join('');
     };
 
-    window.usarGpsNaDenuncia = function() {
-        const btn = document.getElementById('btn-gps-denuncia');
-        const inputLocal = document.getElementById('local');
-        if (!navigator.geolocation) {
-            alert("Seu navegador não suporta localização por GPS.");
-            return;
-        }
-        const txtOrig = btn.innerHTML;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-        navigator.geolocation.getCurrentPosition(async (pos) => {
-            try {
-                const lat = pos.coords.latitude;
-                const lng = pos.coords.longitude;
-                const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1&accept-language=pt-BR`);
-                if (r.ok) {
-                    const j = await r.json();
-                    const a = j.address || {};
-                    const rua = a.road || a.pedestrian || "";
-                    const num = a.house_number || "";
-                    const bairro = a.suburb || a.neighbourhood || "";
-                    const cid = a.city || a.town || a.municipality || "";
-                    const uf = a.state_code || "SP";
-                    const endStr = [rua && (num ? `${rua}, ${num}` : rua), bairro, cid && `${cid} - ${uf}`].filter(Boolean).join(' - ');
-                    if (endStr && inputLocal) {
-                        inputLocal.value = inputLocal.value ? `${inputLocal.value} | ${endStr}` : endStr;
-                    }
-                }
-            } catch (_) {}
-            btn.innerHTML = '<i class="fas fa-check" style="color:#16a34a;"></i> OK';
-            setTimeout(() => { btn.innerHTML = txtOrig; }, 2000);
-        }, () => {
-            alert("Permita o acesso à localização no navegador para usar o GPS automático.");
-            btn.innerHTML = txtOrig;
-        }, { enableHighAccuracy: true, timeout: 10000 });
-    };
+
 
     document.getElementById('form-denuncia').addEventListener('submit', async function(e) {
       e.preventDefault();
@@ -4623,72 +4621,107 @@ Protocolo: ${codDen}`);
     };
 
     // =========================================================================
-    // DESTAQUES OPERACIONAIS — ATUALIZAÇÃO CONTÍNUA AUTOMÁTICA
+    // DESTAQUES OPERACIONAIS & COMUNICADOS OFICIAIS (SEM IMAGENS REPETIDAS)
     // =========================================================================
-    const POOL_DESTAQUES = [
-        { img: 'imagens/1.png', tag: 'Alerta Sanitário', titulo: 'Cuidados com alimentos perecíveis e cadeia fria em SP', resumo: 'Verificação obrigatória de validade, armazenamento refrigerado e higiene na manipulação.' },
-        { img: 'imagens/2.png', tag: 'Saúde Pública', titulo: 'Ações preventivas contra focos do Aedes aegypti', resumo: "Fiscalização de calhas, caixas d'água descobertas e acúmulo de água em imóveis e comércios." },
-        { img: 'imagens/1.png', tag: 'Boas Práticas', titulo: 'Regularização documental e alvará sanitário digital', resumo: 'Envio online de documentos para análise técnica e emissão rápida de comprovante.' },
-        { img: 'imagens/2.png', tag: 'Plantão Fiscal', titulo: 'Monitoramento contínuo de estabelecimentos e denúncias', resumo: 'Vistorias técnicas direcionadas por denúncias com foto e risco sanitário do CNAE.' },
-        { img: 'imagens/1.png', tag: 'Segurança Alimentar', titulo: 'Rastreabilidade e controle de temperatura em cozinhas', resumo: 'Planilhas de refrigeração e separação de insumos crus e prontos para consumo.' },
-        { img: 'imagens/2.png', tag: 'Vigilância Ambiental', titulo: 'Controle integrado de pragas e descarte de resíduos', resumo: 'Exigência de comprovantes de desinsetização e destinação correta de resíduos.' }
+    const DESTAQUES_OFICIAIS = [
+        {
+            gradiente: 'linear-gradient(135deg, #0c326f 0%, #1351b4 100%)',
+            icone: 'fa-clipboard-check',
+            tag: 'Licenciamento • Portaria SMS 266',
+            orgao: 'COVISA / Prefeitura SP',
+            titulo: 'Licenciamento Sanitário Digital e Dispensa de Baixo Risco',
+            resumo: 'Estabelecimentos de baixo e médio risco podem solicitar o protocolo online e acompanhar a emissão da licença sem precisar comparecer presencialmente.',
+            linkUrl: 'https://prefeitura.sp.gov.br/web/saude/w/vigilancia_em_saude/245364',
+            linkTexto: 'Ver normas no portal da Prefeitura'
+        },
+        {
+            gradiente: 'linear-gradient(135deg, #991b1b 0%, #dc2626 100%)',
+            icone: 'fa-utensils',
+            tag: 'Alimentos • RDC ANVISA 216',
+            orgao: 'ANVISA / CVS-SP',
+            titulo: 'Boas Práticas, Cadeia Fria e Controle de Pragas em Serviços de Alimentação',
+            resumo: 'Restaurantes, lanchonetes, mercados e adegas devem manter planilhas de temperatura, limpeza semestral da caixa d’água e controle de pragas em dia.',
+            linkUrl: 'https://www.gov.br/anvisa/pt-br/assuntos/alimentos',
+            linkTexto: 'Consultar diretrizes ANVISA Alimentos'
+        },
+        {
+            gradiente: 'linear-gradient(135deg, #065f46 0%, #059669 100%)',
+            icone: 'fa-spa',
+            tag: 'Saúde & Estética • Biossegurança',
+            orgao: 'Vigilância Sanitária SP',
+            titulo: 'Regras de Esterilização e Descarte para Salões, Nails, Estética e Clínicas',
+            resumo: 'Profissionais autônomos, MEIs e clínicas devem utilizar produtos regularizados na ANVISA, autoclave validada e descarte correto de perfurocortantes.',
+            linkUrl: 'https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa',
+            linkTexto: 'Ler alertas sanitários oficiais'
+        }
     ];
-
-    let offsetDestaques = 0;
-
-    function formatarDataOperacional(offsetDias = 0) {
-        const d = new Date(Date.now() - offsetDias * 86400000);
-        return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    }
 
     function renderizarDestaquesOperacionais() {
         const grid = document.getElementById('destaques-operacionais-grid');
         const badge = document.getElementById('news-live-badge');
         if (!grid) return;
 
-        const dataHoje = formatarDataOperacional(0);
+        const dataHoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
         if (badge) {
             badge.innerHTML = `<i class="fas fa-circle" style="font-size:0.45rem; color:#10b981;"></i> Atualizado em ${dataHoje}`;
         }
 
-        const total = POOL_DESTAQUES.length;
-        const selecionados = [0, 1, 2].map((i) => ({
-            item: POOL_DESTAQUES[(offsetDestaques + i) % total],
-            dataCard: formatarDataOperacional(i)
-        }));
-
-        grid.style.opacity = '0.35';
-        setTimeout(() => {
-            grid.innerHTML = selecionados.map(({ item, dataCard }) => `
-                <div class="news-card">
-                    <div class="news-img"><img src="${item.img}" alt="${item.titulo}" loading="lazy" onerror="this.onerror=null;this.src='imagens/1.png';" /></div>
-                    <div class="news-body">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-                            <span class="news-tag" style="margin-bottom:0;">${item.tag}</span>
-                            <span style="font-size:0.72rem; color:#64748b; font-weight:700;">${dataCard}</span>
-                        </div>
-                        <h3>${item.titulo}</h3>
-                        <p>${item.resumo}</p>
-                        <a href="#regularize" class="read-more" onclick="window.alternarAba('envio'); window.updateVisualSteps(1);">Regularizar agora <i class="fas fa-arrow-right"></i></a>
+        grid.innerHTML = DESTAQUES_OFICIAIS.map((item) => `
+            <div class="news-card">
+                <div style="height:132px; background:${item.gradiente}; padding:18px 20px; display:flex; flex-direction:column; justify-content:space-between; color:#fff;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="background:rgba(255,255,255,0.16); padding:4px 10px; border-radius:999px; font-size:0.72rem; font-weight:800; letter-spacing:0.3px;">${item.orgao}</span>
+                        <i class="fas ${item.icone}" style="font-size:1.75rem; opacity:0.9;"></i>
+                    </div>
+                    <span style="font-size:0.76rem; font-weight:700; opacity:0.92;">${item.tag}</span>
+                </div>
+                <div class="news-body">
+                    <h3>${item.titulo}</h3>
+                    <p>${item.resumo}</p>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:auto;">
+                        <a href="#regularize" class="read-more" onclick="window.alternarAba('envio'); window.updateVisualSteps(1);">Gerar protocolo grátis <i class="fas fa-arrow-right"></i></a>
+                        <a href="${item.linkUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.76rem; color:#64748b; font-weight:700;"><i class="fas fa-external-link-alt"></i> Fonte oficial</a>
                     </div>
                 </div>
-            `).join('');
-            grid.style.opacity = '1';
-        }, 160);
+            </div>
+        `).join('');
     }
 
-    window.avancarDestaquesOperacionais = function() {
-        offsetDestaques = (offsetDestaques + 3) % POOL_DESTAQUES.length;
-        renderizarDestaquesOperacionais();
+    renderizarDestaquesOperacionais();
+
+    // =========================================================================
+    // BARRA RETOMAR ÚLTIMO PROCESSO (#resume-banner)
+    // =========================================================================
+    window.retomarUltimoProcesso = function() {
+      try {
+        const salvo = JSON.parse(localStorage.getItem('covisa_ultimo_processo') || 'null');
+        if (!salvo || !salvo.cnpj) return;
+        window.alternarAba('pagamento');
+        window.updateVisualSteps(2);
+        const inpCons = document.getElementById('consulta_cnpj');
+        if (inpCons) {
+          inpCons.value = salvo.cnpj;
+          window.maskCPFinCNPJ(inpCons);
+        }
+        const fCons = document.getElementById('form-consulta');
+        if (fCons) fCons.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        const reg = document.getElementById('regularize');
+        if (reg) reg.scrollIntoView({ behavior: 'smooth' });
+      } catch (_) {}
     };
 
-    renderizarDestaquesOperacionais();
-    setInterval(() => {
-        if (!document.hidden) {
-            offsetDestaques = (offsetDestaques + 1) % POOL_DESTAQUES.length;
-            renderizarDestaquesOperacionais();
-        }
-    }, 12000);
+    (function verificarProcessoSalvoBanner() {
+      try {
+        const salvo = JSON.parse(localStorage.getItem('covisa_ultimo_processo') || 'null');
+        if (!salvo || !salvo.cnpj || !salvo.codigo) return;
+        const banner = document.getElementById('resume-banner');
+        const protTxt = document.getElementById('resume-protocolo-txt');
+        const empTxt = document.getElementById('resume-empresa-txt');
+        if (protTxt) protTxt.innerText = salvo.codigo;
+        if (empTxt) empTxt.innerText = (salvo.nome || salvo.cnpj).slice(0, 34);
+        if (banner) banner.style.display = 'block';
+      } catch (_) {}
+    })();
 
     window.baixarDocumentoLiberado = function(idx) {
       const lista = window._docsLiberadosConsulta || [];
