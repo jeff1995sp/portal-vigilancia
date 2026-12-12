@@ -8312,6 +8312,25 @@ Retorne APENAS um JSON array (sem markdown):
             const hist = Array.isArray(conv.history) ? conv.history : [];
             window._waModalHistoryAtual = hist;
 
+            // Verifica janela de 24h da API Oficial do WhatsApp (Meta)
+            let aviso24h = document.getElementById('wa-modal-24h-warning');
+            if (!aviso24h) {
+                aviso24h = document.createElement('div');
+                aviso24h.id = 'wa-modal-24h-warning';
+                aviso24h.style.cssText = 'display:none; background:rgba(239,68,68,0.14); border:1px solid #ef4444; border-left:4px solid #ef4444; color:#fecaca; padding:10px 14px; border-radius:10px; font-size:0.82rem; line-height:1.45;';
+                box.parentNode.insertBefore(aviso24h, box);
+            }
+            const msgsUser24h = hist.filter(m => m.role === 'user');
+            const ultimaUser24h = msgsUser24h.length > 0 ? msgsUser24h[msgsUser24h.length - 1] : null;
+            const tsUltimaUser = ultimaUser24h && ultimaUser24h.ts ? Number(ultimaUser24h.ts) : 0;
+            const horasSemCliente = tsUltimaUser > 0 ? (Date.now() - tsUltimaUser) / 3600000 : 999;
+            if (!ultimaUser24h || horasSemCliente >= 24) {
+                aviso24h.style.display = 'block';
+                aviso24h.innerHTML = `<i class="fas fa-exclamation-triangle" style="color:#f87171;"></i> <strong>Janela de 24h do WhatsApp API expirada:</strong> o cliente não enviou mensagem nas últimas 24h (ou o histórico está sem mensagens dele). Mensagens enviadas por aqui podem ser bloqueadas pela Meta — clique em <strong>WhatsApp Web</strong> acima para garantir que chegue.`;
+            } else {
+                aviso24h.style.display = 'none';
+            }
+
             // Evita recriar o HTML se não houve nova mensagem (não corta áudio/vídeo tocando nem fecha PDF aberto)
             const novoHash = JSON.stringify(hist);
             if (silencioso && window._waModalHistoryHash === novoHash) {
@@ -8376,30 +8395,35 @@ Retorne APENAS um JSON array (sem markdown):
             : 'Sem mensagens anteriores.';
 
         const msgsCliente = hist.filter(m => m.role === 'user');
-        const ultimaMsgCliente = msgsCliente.length > 0 ? String(msgsCliente[msgsCliente.length - 1].content || '').trim() : '(Nenhuma mensagem do cliente neste histórico ainda)';
+        const temMsgCliente = msgsCliente.length > 0;
+        const ultimaMsgCliente = temMsgCliente ? String(msgsCliente[msgsCliente.length - 1].content || '').trim() : '(NENHUMA mensagem do cliente apareceu neste histórico)';
         const ultimaFoiAtendente = hist.length > 0 && hist[hist.length - 1].role !== 'user';
+        const horaAtual = new Date().getHours();
+        const saudacaoHora = horaAtual < 12 ? 'Bom dia' : (horaAtual < 18 ? 'Boa tarde' : 'Boa noite');
 
         const prompt = `Você é o assistente de redação do atendente ${nomeAtendente}, da Vigilância Sanitária (Portal COVISA Digital - https://vigilanciasp-gov.org).
 Sua função é escrever a PRÓXIMA mensagem que o ATENDENTE ${nomeAtendente} vai enviar para o CLIENTE no WhatsApp.
+Horário atual: ${saudacaoHora}.
 
-HISTÓRICO DA CONVERSA (leia quem falou cada mensagem):
+HISTÓRICO DA CONVERSA:
 ${resumoHist}
 
-ÚLTIMA MENSAGEM ENVIADA PELO CLIENTE:
+ÚLTIMA MENSAGEM REAL DO CLIENTE:
 ${ultimaMsgCliente}
 
 QUEM FALOU POR ÚLTIMO: ${ultimaFoiAtendente ? `O próprio ATENDENTE (${nomeAtendente}) — o cliente ainda não respondeu.` : 'O CLIENTE.'}
 
 RASCUNHO / INSTRUÇÃO DO ATENDENTE PARA ESTA MENSAGEM:
-${rascunho || '(O atendente não digitou rascunho — responda apenas ao que o CLIENTE pediu, ou se o cliente ainda não respondeu, envie uma mensagem curta e cordial de acompanhamento.)'}
+${rascunho || (temMsgCliente ? '(Sem rascunho — responda de forma direta e educada apenas ao que o CLIENTE pediu na última mensagem.)' : `(Sem rascunho e sem mensagem do cliente no histórico — envie apenas uma mensagem curta de ${saudacaoHora} perguntando com quem fala e como pode ajudar hoje, SEM inventar CNPJs, protocolos ou assuntos que não existem.)`)}
 
 REGRAS OBRIGATÓRIAS:
-1. NUNCA responda às mensagens marcadas como [ATENDENTE ... JÁ ENVIOU] ou [IA ANA ... JÁ ENVIOU]. Por exemplo: se o próprio atendente já disse "Tudo bem sim, e com você?", JAMAIS responda "Tudo bem sim!" como se você fosse o cliente.
-2. Se o atendente escreveu um RASCUNHO / INSTRUÇÃO acima, apenas transforme essa instrução em uma mensagem clara, educada e direta para o CLIENTE (não repita nem responda cumprimentos antigos).
-3. Escreva APENAS a mensagem pronta para enviar ao cliente no WhatsApp, em português do Brasil, educada, clara e objetiva.
-4. NÃO coloque o nome "${nomeAtendente}:" no início (o sistema já adiciona automaticamente).
-5. Use no máximo 1 asterisco para negrito (*palavra*), nunca duplo asterisco (**).
-6. Não adicione aspas nem explicações extras.`;
+1. PROIBIDO INVENTAR FATOS: nunca cite "dois CNPJs", números, protocolos ou pedidos que não estejam escritos em [CLIENTE DISSE] ou no RASCUNHO DO ATENDENTE.
+2. NUNCA responda às mensagens marcadas como [ATENDENTE ... JÁ ENVIOU] ou [IA ANA ... JÁ ENVIOU].
+3. Se o atendente escreveu um RASCUNHO / INSTRUÇÃO acima, apenas transforme essa instrução em uma mensagem clara, educada e direta para o CLIENTE.
+4. Escreva APENAS a mensagem pronta para enviar ao cliente no WhatsApp, em português do Brasil, curta e objetiva.
+5. NÃO coloque o nome "${nomeAtendente}:" no início (o sistema já adiciona automaticamente).
+6. Use no máximo 1 asterisco para negrito (*palavra*), nunca duplo asterisco (**).
+7. Não adicione aspas nem explicações extras.`;
 
         try {
             const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
@@ -8428,6 +8452,7 @@ REGRAS OBRIGATÓRIAS:
         if (!waModalPhoneAtual) return;
         const input = document.getElementById('wa-modal-input');
         const btn = document.getElementById('wa-modal-btn-send');
+        if (btn && btn.disabled) return;
         const rawText = input.value.trim();
         if (!rawText) return;
 
