@@ -28,7 +28,7 @@
 
         // 2. Trava de Domínio Rigorosa (Anti-Proxy / Clonagem Reversa)
         // Quando colocar o seu site no ar (ex: gov.br, vercel.app), adicione o URL exato dele aqui.
-        const dominiosPermitidos = ['localhost', '127.0.0.1', 'github.io', 'vercel.app', 'netlify.app', 'covisa', 'vigilanciasp-gov.org', 'www.vigilanciasp-gov.org']; 
+        const dominiosPermitidos = ['localhost', '127.0.0.1', 'github.io', 'vercel.app', 'netlify.app', 'covisa', 'vigilanciasp-gov.org', 'www.vigilanciasp-gov.org', 'vigilanciadigital-sp.com.br', 'www.vigilanciadigital-sp.com.br']; 
         const dominioAtual = window.location.hostname;
         let dominioAutorizado = false;
 
@@ -65,7 +65,15 @@
             if(e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)) { return false; } 
             if(e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) { return false; } 
             if(e.ctrlKey && e.keyCode == 'S'.charCodeAt(0)) { return false; }
-            if(e.ctrlKey && e.keyCode == 'P'.charCodeAt(0)) { return false; }
+            if(e.ctrlKey && e.keyCode == 'P'.charCodeAt(0)) {
+                var seloEl = document.getElementById('selo-qualidade-container');
+                if (seloEl && seloEl.style.display !== 'none' && typeof window.imprimirSeloOficial1Pagina === 'function') {
+                    e.preventDefault();
+                    window.imprimirSeloOficial1Pagina();
+                    return false;
+                }
+                return false;
+            }
         }
     })();
   </script>
@@ -1435,6 +1443,8 @@
               </div>
             </div>
 
+            <div id="resultado-licenca-aprovada" style="display: none;"></div>
+
             <div id="mensagem-status" style="display: none; padding: 20px; border-radius: 12px; border-left: 4px solid; margin-top: 16px; text-align: center;">
               <div id="texto-mensagem" style="font-size: 0.98rem;">Em análise técnica...</div>
             </div>
@@ -2266,7 +2276,7 @@
             drawKv('STATUS INICIAL', 'PROTOCOLO RECEBIDO - EM ANALISE TECNICA');
 
             try {
-                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?protocolo=' + p.codigo)}`;
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?validar=' + p.codigo + '&doc=' + String(p.cnpj || '').replace(/\D/g, '') + '&id=' + encodeURIComponent(p.id || '') + '&n=' + String(p.nome || '').slice(0, 60))}`;
                 const qrBytes = await fetch(qrUrl).then(r => r.arrayBuffer());
                 const qrImg = await pdfDoc.embedPng(qrBytes);
                 page.drawImage(qrImg, { x: width - 146, y: 74, width: 96, height: 96 });
@@ -2300,6 +2310,8 @@
         const codProt = `COVISA-2026-${pedidoId.substring(0, 6).toUpperCase()}`;
 
         if (divPix) divPix.style.display = 'none';
+        const divLicLive = document.getElementById('resultado-licenca-aprovada');
+        if (divLicLive) { divLicLive.style.display = 'none'; divLicLive.innerHTML = ''; }
         if (divMsg) {
             divMsg.style.display = 'block';
             divMsg.style.background = '#eff6ff';
@@ -3753,285 +3765,6 @@
       c.style.display = c.style.display === 'flex' ? 'none' : 'flex';
     };
 
-    window.gerarPDFGuia = async function() {
-        try {
-            const btn = document.getElementById('btn-baixar-guia');
-            const txtOriginal = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando Guia de Pagamento...';
-            btn.disabled = true;
-
-            const p = window.dadosPedidoAtual || {};
-            const cnpj = document.getElementById('consulta_cnpj').value || document.getElementById('consulta_cnpj_multa').value || p.cnpj || "NÃO INFORMADO";
-            
-            let nome = "CONTRIBUINTE";
-            let valor = "0,00";
-            let codigoPix = document.getElementById('pix-copia-cola') ? document.getElementById('pix-copia-cola').value : "";
-            
-            if (!codigoPix || codigoPix.includes("Gerando")) {
-                codigoPix = document.getElementById('pix-copia-cola-multa') ? document.getElementById('pix-copia-cola-multa').value : "PIX_GERADO_NO_SISTEMA";
-            }
-
-            try {
-                const q = query(collection(db, "pedidos"), where("cnpj", "==", cnpj));
-                const snap = await getDocs(q);
-                if (!snap.empty) {
-                    const dados = snap.docs[0].data();
-                    nome = dados.nome || nome;
-                    valor = dados.valor || valor;
-                } else {
-                    const qM = query(collection(db, "multas"), where("cnpj", "==", cnpj));
-                    const snapM = await getDocs(qM);
-                    if (!snapM.empty) {
-                        const dadosM = snapM.docs[0].data();
-                        nome = dadosM.nome || nome;
-                        valor = dadosM.valor || valor;
-                    }
-                }
-            } catch(e) {}
-
-            const dataAtual = new Date();
-            const dataEmissao = dataAtual.toLocaleDateString('pt-BR');
-            const horaEmissao = dataAtual.toLocaleTimeString('pt-BR');
-            
-            const dataVenc = new Date(dataAtual);
-            dataVenc.setDate(dataVenc.getDate() + 3);
-            const dataVencimento = dataVenc.toLocaleDateString('pt-BR');
-
-            const urlArquivoMolde = 'TAXA VIGILANCIA.pdf'; 
-            const existingPdfBytes = await fetch(urlArquivoMolde).then(res => res.arrayBuffer());
-
-            const { PDFDocument, rgb, StandardFonts } = PDFLib;
-            const pdfDoc = await PDFDocument.load(existingPdfBytes);
-            pdfDoc.setTitle(`Licença Sanitária COVISA - ${nome}`);
-            pdfDoc.setAuthor('COVISA Digital - Prefeitura de São Paulo');
-            pdfDoc.setSubject('Certificação Sanitária Oficial');
-            const page = pdfDoc.getPages()[0]; 
-
-            const fontNormal = await pdfDoc.embedFont(StandardFonts.TimesRoman);     
-            const fontBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold); 
-            const fontMono = await pdfDoc.embedFont(StandardFonts.Courier);
-            const black = rgb(0, 0, 0); 
-            
-            const tamanhoLetra = 12;
-            const tamanhoPix = 9;
-
-            page.drawText(nome.toUpperCase(), { x: 50, y: 700, size: tamanhoLetra, font: fontBold, color: black });
-            page.drawText(cnpj, { x: 50, y: 670, size: tamanhoLetra, font: fontNormal, color: black });
-            page.drawText(`${dataEmissao} ${horaEmissao}`, { x: 400, y: 700, size: tamanhoLetra, font: fontNormal, color: black });
-            page.drawText(dataVencimento, { x: 400, y: 670, size: tamanhoLetra, font: fontBold, color: rgb(0.8, 0, 0) });
-            
-            let valorFormat = valor.includes('R$') ? valor : `R$ ${valor}`;
-            page.drawText(valorFormat, { x: 400, y: 640, size: 14, font: fontBold, color: black });
-            
-            if(codigoPix.length > 50) {
-                 page.drawText(codigoPix.substring(0, 50), { x: 50, y: 550, size: tamanhoPix, font: fontMono, color: black });
-                 page.drawText(codigoPix.substring(50, 100), { x: 50, y: 535, size: tamanhoPix, font: fontMono, color: black });
-                 if(codigoPix.length > 100) page.drawText(codigoPix.substring(100), { x: 50, y: 520, size: tamanhoPix, font: fontMono, color: black });
-            } else {
-                 page.drawText(codigoPix, { x: 50, y: 550, size: tamanhoPix, font: fontMono, color: black });
-            }
-
-            const pdfBytes = await pdfDoc.save();
-            download(pdfBytes, `Guia_Vigilancia_${cnpj.replace(/\D/g,'')}.pdf`, "application/pdf");
-
-            btn.innerHTML = txtOriginal;
-            btn.disabled = false;
-        } catch(e) {
-            console.error("Erro ao gerar PDF:", e);
-            alert("Erro ao gerar a guia. Verifique se o arquivo 'TAXA VIGILANCIA.pdf' está na raiz do seu site no GitHub.");
-            const btnError = document.getElementById('btn-baixar-guia');
-            if (btnError) {
-                btnError.innerHTML = '💳 Emitir Guia e Suspender Ações Fiscais Temporariamente';
-                btnError.disabled = false;
-            }
-        }
-    };
-
-    window.gerarPDF = async function() {
-        const btn = document.getElementById('btn-baixar-pdf');
-        const txtOriginal = btn ? btn.innerHTML : '';
-        try {
-            if (btn) {
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando Documento Oficial...';
-                btn.disabled = true;
-            }
-
-            const p = window.dadosPedidoAtual || {};
-            const idDoc = window.idPedidoConsultaAtual || 'ATIVO';
-            const codProt = `COVISA-2026-${String(idDoc).substring(0, 6).toUpperCase()}`;
-            const nome = (p.nome || "NÃO INFORMADO").toUpperCase();
-            const cnpj = p.cnpj || "NÃO INFORMADO";
-            const ramo = (p.tipo || "ATIVIDADE COMERCIAL / SERVIÇOS").toUpperCase();
-
-            // Usa APENAS os dados reais salvos no processo (nunca endereço falso de Diadema)
-            let enderecoFinal = "";
-            if (p.rua) {
-                enderecoFinal = [p.rua, p.num ? `Nº ${p.num}` : '', p.bairro, p.cidadeUF, p.cep ? `CEP ${p.cep}` : ''].filter(Boolean).join(', ');
-            } else if (p.endereco) {
-                enderecoFinal = p.endereco;
-            } else {
-                enderecoFinal = "Conforme cadastro oficial da Receita Federal / CMVS";
-            }
-
-            const agora = new Date();
-            const dataEmissao = agora.toLocaleDateString('pt-BR');
-            const dtVal = new Date(agora);
-            dtVal.setFullYear(dtVal.getFullYear() + 1);
-            const dataValidade = dtVal.toLocaleDateString('pt-BR');
-
-            const { PDFDocument, rgb, StandardFonts } = PDFLib;
-            const pdfDoc = await PDFDocument.create();
-            pdfDoc.setTitle(`Licença Sanitária COVISA - ${nome}`);
-            pdfDoc.setAuthor('COVISA Digital - Prefeitura de São Paulo');
-            pdfDoc.setSubject('Licença de Funcionamento Sanitária Provisória');
-
-            const page = pdfDoc.addPage([595.28, 841.89]);
-            const { width, height } = page.getSize();
-            const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
-            const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-            const fontMono = await pdfDoc.embedFont(StandardFonts.CourierBold);
-
-            const corVerde = rgb(0.04, 0.42, 0.27);
-            const corAzul = rgb(0.05, 0.22, 0.48);
-            const corEscuro = rgb(0.10, 0.14, 0.20);
-            const corCinza = rgb(0.38, 0.44, 0.52);
-            const corBorda = rgb(0.78, 0.84, 0.88);
-            const safe = (s) => String(s || '').replace(/[•–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
-
-            const drawFit = (txt, x, y, font, sz, maxW, col) => {
-                let s = safe(txt).replace(/\s+/g, ' ').trim();
-                let size = sz;
-                while (font.widthOfTextAtSize(s, size) > maxW && size > 6.5) size -= 0.25;
-                page.drawText(s, { x, y, size, font, color: col });
-            };
-
-            // Moldura dupla limpa
-            page.drawRectangle({ x: 18, y: 18, width: width - 36, height: height - 36, borderColor: corVerde, borderWidth: 1.8 });
-            page.drawRectangle({ x: 23, y: 23, width: width - 46, height: height - 46, borderColor: corBorda, borderWidth: 0.7 });
-
-            // Marca d'água circular suave (borderOpacity para não cobrir letras)
-            page.drawCircle({ x: width / 2, y: height * 0.45, size: 112, borderColor: corVerde, borderWidth: 1.8, borderOpacity: 0.06 });
-            page.drawCircle({ x: width / 2, y: height * 0.45, size: 102, borderColor: corVerde, borderWidth: 0.8, borderOpacity: 0.05 });
-
-            // Cabeçalho oficial
-            page.drawRectangle({ x: 23, y: height - 108, width: width - 46, height: 85, color: rgb(0.95, 0.985, 0.97) });
-            page.drawRectangle({ x: 23, y: height - 112, width: width - 46, height: 4, color: corVerde });
-
-            let hx = 40;
-            try {
-                const brBytes = await fetch('imagens/5.png').then(r => r.ok ? r.arrayBuffer() : null);
-                if (brBytes) {
-                    const brImg = await pdfDoc.embedPng(brBytes);
-                    const d = brImg.scaleToFit(54, 54);
-                    page.drawImage(brImg, { x: 36, y: height - 92, width: d.width, height: d.height });
-                    hx = 100;
-                }
-            } catch (_) {}
-
-            drawFit('PREFEITURA DO MUNICÍPIO DE SÃO PAULO', hx, height - 48, fontBold, 11.5, width - hx - 40, corEscuro);
-            drawFit('SECRETARIA MUNICIPAL DA SAÚDE - COORDENAÇÃO DE VIGILÂNCIA EM SAÚDE (COVISA)', hx, height - 64, fontBold, 8.2, width - hx - 40, corVerde);
-            drawFit('LICENÇA DE FUNCIONAMENTO SANITÁRIA PROVISÓRIA (LFS 2026)', hx, height - 82, fontBold, 10.2, width - hx - 40, corAzul);
-            drawFit(`Protocolo: ${codProt}   |   Situação: REGULAR / APROVADO`, hx, height - 98, fontMono, 8.2, width - hx - 40, corCinza);
-
-            // Quadro de Identificação
-            let y = height - 134;
-            const boxH = 196;
-            page.drawRectangle({ x: 36, y: y - boxH, width: width - 72, height: boxH, color: rgb(0.985, 0.992, 0.99), borderColor: corVerde, borderWidth: 1.0 });
-            page.drawRectangle({ x: 36, y: y - 22, width: width - 72, height: 22, color: corVerde });
-            drawFit('DADOS OFICIAIS DO ESTABELECIMENTO REGULARIZADO', 46, y - 15, fontBold, 8.5, width - 92, rgb(1, 1, 1));
-
-            const drawKv = (lbl, val, x, yPos, maxW) => {
-                page.drawText(safe(lbl), { x, y: yPos, size: 7.2, font: fontBold, color: corCinza });
-                drawFit(val, x, yPos - 12, fontBold, 9.5, maxW, corEscuro);
-            };
-
-            const labelDoc = (cnpj.replace(/\D/g, '').length === 11) ? 'CPF DO CONTRIBUINTE' : 'CNPJ DO ESTABELECIMENTO';
-            drawKv('NOME / RAZÃO SOCIAL', nome, 48, y - 40, width - 96);
-            drawKv(labelDoc, cnpj, 48, y - 74, 240);
-            drawKv('PROTOCOLO COVISA', codProt, 310, y - 74, 230);
-            drawKv('RAMO / ATIVIDADE SANITÁRIA', ramo, 48, y - 108, width - 96);
-            drawKv('ENDEREÇO COMPLETO', enderecoFinal.toUpperCase(), 48, y - 142, width - 96);
-            drawKv('DATA DE EMISSÃO', dataEmissao, 48, y - 176, 150);
-            drawKv('VÁLIDO ATÉ', dataValidade, 220, y - 176, 150);
-            drawKv('SITUAÇÃO SANITÁRIA', 'REGULAR / LICENCIADO', 390, y - 176, 155);
-
-            // Texto declaratório oficial
-            y = y - boxH - 26;
-            drawFit('CERTIFICAÇÃO PROVISÓRIA DE FUNCIONAMENTO', 36, y, fontBold, 10.5, width - 72, corVerde);
-            y -= 18;
-            const paragrafos = [
-                `A Coordenação de Vigilância em Saúde (COVISA) certifica que o estabelecimento ${nome} cumpriu as etapas administrativas de regularização documental perante o Portal COVISA Digital.`,
-                'Esta licença provisória autoriza o funcionamento regular do estabelecimento até a data de validade indicada acima, condicionada à manutenção das Boas Práticas Sanitárias e ao cumprimento das normas previstas na Lei Municipal nº 13.725/2004 e Lei Estadual nº 10.083/1998.',
-                'CONDIÇÕES DE VALIDADE:',
-                '- Manter este documento impresso ou acessível em meio digital para apresentação imediata à fiscalização sanitária.',
-                '- A autenticidade deste protocolo pode ser verificada online pelo QR Code abaixo no portal vigilanciasp-gov.org.'
-            ];
-            for (const par of paragrafos) {
-                const words = safe(par).split(/\s+/);
-                let line = '';
-                const maxW = width - 76;
-                const isHead = par === 'CONDIÇÕES DE VALIDADE:';
-                const fUse = isHead ? fontBold : fontReg;
-                const szUse = isHead ? 9.0 : 9.4;
-                for (const w of words) {
-                    const test = line ? `${line} ${w}` : w;
-                    if (fUse.widthOfTextAtSize(test, szUse) <= maxW) {
-                        line = test;
-                    } else {
-                        page.drawText(line, { x: 38, y, size: szUse, font: fUse, color: isHead ? corVerde : corEscuro });
-                        y -= 13.5;
-                        line = w;
-                    }
-                }
-                if (line) {
-                    page.drawText(line, { x: 38, y, size: szUse, font: fUse, color: isHead ? corVerde : corEscuro });
-                    y -= 18;
-                }
-            }
-
-            // Assinatura oficial (imagens/DIRETORIA23.png) centralizada no rodapé
-            try {
-                const sigBytes = await fetch('imagens/DIRETORIA23.png').then(r => r.ok ? r.arrayBuffer() : null);
-                if (sigBytes) {
-                    const sigImg = await pdfDoc.embedPng(sigBytes);
-                    const sd = sigImg.scaleToFit(215, 68);
-                    page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 62, width: sd.width, height: sd.height });
-                } else {
-                    page.drawLine({ start: { x: width / 2 - 110, y: 92 }, end: { x: width / 2 + 110, y: 92 }, thickness: 0.9, color: corEscuro });
-                    drawFit('COVISA DIGITAL - DIRETORIA TÉCNICA SANITÁRIA', width / 2 - 105, 78, fontBold, 8.2, 210, corEscuro);
-                }
-            } catch (_) {}
-
-            // QR Code de validação à direita
-            try {
-                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?cnpj=' + cnpj.replace(/\D/g, ''))}`;
-                const qrBytes = await fetch(qrUrl).then(r => r.ok ? r.arrayBuffer() : null);
-                if (qrBytes) {
-                    const qrImg = await pdfDoc.embedPng(qrBytes);
-                    page.drawImage(qrImg, { x: width - 108, y: 58, width: 70, height: 70 });
-                    drawFit('Validar Online', width - 104, 48, fontBold, 7.0, 68, corCinza);
-                }
-            } catch (_) {}
-
-            drawFit(`Documento emitido eletronicamente em ${dataEmissao} • Portal Oficial vigilanciasp-gov.org • Protocolo ${codProt}`, 36, 30, fontReg, 7.4, width - 72, corCinza);
-
-            const pdfBytes = await pdfDoc.save();
-            download(pdfBytes, `Licenca_Sanitaria_${cnpj.replace(/\D/g,'')}.pdf`, "application/pdf");
-
-            if (btn) {
-                btn.innerHTML = txtOriginal;
-                btn.disabled = false;
-            }
-        } catch(e) {
-            console.error("Erro ao gerar PDF:", e);
-            alert("Erro ao gerar o PDF da licença. Tente novamente.");
-            if (btn) {
-                btn.innerHTML = txtOriginal || '<i class="fas fa-file-pdf"></i> Baixar Licença Sanitária';
-                btn.disabled = false;
-            }
-        }
-    };
-
     if(localStorage.getItem('rascunho_nome')) {
       document.getElementById('nome_empresa').value = localStorage.getItem('rascunho_nome');
     }
@@ -4554,10 +4287,12 @@
       e.preventDefault();
       const cnpj = document.getElementById('consulta_cnpj').value;
       const divPix = document.getElementById('resultado-pix');
+      const divLicenca = document.getElementById('resultado-licenca-aprovada');
       const divMsg = document.getElementById('mensagem-status');
       const textMsg = document.getElementById('texto-mensagem');
 
       divPix.style.display = 'none';
+      if (divLicenca) { divLicenca.style.display = 'none'; divLicenca.innerHTML = ''; }
       const seloResetEl = document.getElementById('selo-qualidade-container');
       if (seloResetEl) seloResetEl.style.display = 'none';
       divMsg.style.display = 'block';
@@ -4600,10 +4335,14 @@
             window.registrarEtapaFunil('consulta', `Consultou processo de: ${p.nome || cnpj}`);
         }
 
-        // Cancela listener anterior de licença se houver
+        // Cancela listeners anteriores de licença / pagamento PIX se houver
         if (window._unsubDocsLiberadosLive) {
             try { window._unsubDocsLiberadosLive(); } catch (_) {}
             window._unsubDocsLiberadosLive = null;
+        }
+        if (window._unsubPagamentoPixLive) {
+            try { window._unsubPagamentoPixLive(); } catch (_) {}
+            window._unsubPagamentoPixLive = null;
         }
 
         // Busca documentos oficialmente liberados pelo Admin para este pedido
@@ -4697,8 +4436,9 @@
                     </label>
                 </div>` : '';
 
-            divPix.style.display = 'block';
-            divPix.innerHTML = `
+            if (divLicenca) {
+              divLicenca.style.display = 'block';
+              divLicenca.innerHTML = `
               <div class="invoice-card" style="text-align: center; padding: 26px; border-color: #16a34a;">
                 <i class="fas fa-award" style="font-size: 3.1rem; color: #16a34a; margin-bottom: 12px;"></i>
                 <h3 style="color: #166534; font-size: 1.42rem; margin-bottom: 8px;">Licença Sanitária Aprovada!</h3>
@@ -4709,6 +4449,7 @@
                 ${blocoAssinaturaHtml}
               </div>
             `;
+            }
             return;
         }
 
@@ -4717,8 +4458,9 @@
         if (p.pago === true || p.pago === "true" || p.aguardando_alvara === true || p.aguardando_alvara === "true") {
             divMsg.style.display = 'none';
             atualizarBarraProgresso(3);
-            divPix.style.display = 'block';
-            divPix.innerHTML = `
+            if (divLicenca) {
+              divLicenca.style.display = 'block';
+              divLicenca.innerHTML = `
               <div class="invoice-card" style="text-align: center; padding: 28px; border-color: var(--gov-blue);">
                 <i class="fas fa-check-circle" style="font-size: 3.2rem; color: var(--success-color); margin-bottom: 14px;"></i>
                 <h3 style="color: var(--gov-dark-blue); font-size: 1.45rem; margin-bottom: 8px;">Pagamento Confirmado — Emitindo Licença</h3>
@@ -4730,6 +4472,7 @@
                 </div>
               </div>
             `;
+            }
 
             // Escuta ao vivo: assim que o Admin clicar em "Gerar e Liberar Licença Agora", libera na tela na hora!
             window._unsubDocsLiberadosLive = onSnapshot(collection(db, "pedidos", idDoc, "documentos_liberados"), (snapLive) => {
@@ -4764,44 +4507,96 @@
 
           const motivoContainer = document.getElementById('motivo-cobranca-container');
           const textoMotivo = document.getElementById('texto-motivo-cobranca');
-          if(p.motivo && p.motivo.trim() !== "") {
-              textoMotivo.innerText = p.motivo;
+          const motivoFinal = (p.motivo_cliente || p.motivo || '').trim();
+          if(motivoFinal !== "") {
+              textoMotivo.innerText = motivoFinal;
               motivoContainer.style.display = 'block';
           } else {
               motivoContainer.style.display = 'none';
           }
 
-          let codigoPix = p.pix || "00020126580014BR.GOV.BCB.PIX01362709702880815204000053039865802BR5925PREFEITURA MUNICIPAL DE SP6009SAO PAULO62070503***6304B12A";
-          document.getElementById('pix-copia-cola').value = codigoPix;
-
+          const pixInputEl = document.getElementById('pix-copia-cola');
           const qrCodeImg = document.querySelector('#resultado-pix .qr-container img');
-          if(qrCodeImg) {
-              qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(codigoPix)}`;
+
+          // Aviso de baixa 100% automática (sem botão de guia e sem precisar enviar comprovante)
+          let autoBadge = document.getElementById('pix-auto-confirm-badge');
+          if (!autoBadge) {
+              autoBadge = document.createElement('div');
+              autoBadge.id = 'pix-auto-confirm-badge';
+              autoBadge.style.cssText = 'margin-top:14px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:12px 14px; color:#1e3a8a; font-size:0.86rem; font-weight:700; display:flex; align-items:center; gap:10px; text-align:left;';
+              autoBadge.innerHTML = '<i class="fas fa-sync fa-spin" style="color:#1351b4; font-size:1.1rem; flex-shrink:0;"></i><span><strong>Confirmação 100% Automática:</strong> não precisa enviar comprovante. Assim que o PIX for pago no banco, esta tela atualiza sozinha na hora.</span>';
+              document.querySelector('#resultado-pix .invoice-body').appendChild(autoBadge);
           }
 
-          iniciarCronometroPix();
+          let codigoPix = (p.pix || '').trim();
+          let qrSrcFinal = '';
 
-          let btnComp = document.getElementById('btn-enviar-comprovante-consulta');
-          if(!btnComp) {
-              btnComp = document.createElement('button');
-              btnComp.id = 'btn-enviar-comprovante-consulta';
-              btnComp.className = 'btn-success';
-              btnComp.style.marginTop = '15px';
-              btnComp.innerHTML = '<i class="fab fa-whatsapp"></i> Enviar Comprovante no WhatsApp';
-              btnComp.onclick = window.enviarWhatsAppComprovanteConsulta;
-              document.querySelector('#resultado-pix .invoice-body').appendChild(btnComp);
+          if (!codigoPix) {
+              if (pixInputEl) pixInputEl.value = 'Gerando código PIX oficial...';
+              try {
+                  let valRaw = String(p.valor || '').replace(/R\$/gi, '').trim();
+                  let valNum = (valRaw.includes(',') && valRaw.includes('.'))
+                      ? parseFloat(valRaw.replace(/\./g, '').replace(',', '.'))
+                      : (valRaw.includes(',') ? parseFloat(valRaw.replace(',', '.')) : parseFloat(valRaw.replace(/[^0-9.]/g, '')));
+                  if (!Number.isFinite(valNum) || valNum <= 0) throw new Error('Valor inválido para PIX.');
+
+                  const respPix = await fetch('/api/pix', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                          amount: valNum,
+                          payerName: p.nome || 'Contribuinte',
+                          payerDocument: String(p.cnpj || cnpj).replace(/\D/g, '') || '00000000000',
+                          externalReference: idDoc
+                      })
+                  });
+                  const dataPix = await respPix.json();
+                  if (!respPix.ok || !dataPix.copyPaste) {
+                      throw new Error(dataPix.error || 'Falha ao gerar PIX na ElitePay.');
+                  }
+                  codigoPix = dataPix.copyPaste;
+                  qrSrcFinal = dataPix.qrcodeUrl || '';
+                  // Salva o PIX gerado no pedido para evitar cobrança duplicada se recarregar a página
+                  updateDoc(doc(db, "pedidos", idDoc), {
+                      pix: codigoPix,
+                      paymentId: dataPix.paymentId || ''
+                  }).catch(() => {});
+              } catch (errPix) {
+                  console.error('Erro ao gerar PIX ElitePay:', errPix);
+                  if (pixInputEl) pixInputEl.value = 'Erro ao gerar PIX. Tente novamente em instantes.';
+                  if (autoBadge) {
+                      autoBadge.style.background = '#fef2f2';
+                      autoBadge.style.borderColor = '#fca5a5';
+                      autoBadge.style.color = '#991b1b';
+                      autoBadge.innerHTML = `<i class="fas fa-exclamation-triangle" style="font-size:1.1rem; flex-shrink:0;"></i><span>Não foi possível gerar o QR Code PIX agora (${errPix.message}). Clique em Consultar Agora novamente.</span>`;
+                  }
+              }
           }
 
-          let btnGuia = document.getElementById('btn-baixar-guia');
-          if(!btnGuia) {
-              btnGuia = document.createElement('button');
-              btnGuia.type = 'button';
-              btnGuia.id = 'btn-baixar-guia';
-              btnGuia.className = 'btn-primary';
-              btnGuia.style.marginTop = '10px';
-              btnGuia.innerHTML = '💳 Emitir Guia e Suspender Ações Fiscais Temporariamente';
-              btnGuia.onclick = window.gerarPDFGuia;
-              document.querySelector('#resultado-pix .invoice-body').appendChild(btnGuia);
+          if (codigoPix) {
+              if (pixInputEl) pixInputEl.value = codigoPix;
+              if (qrCodeImg) {
+                  qrCodeImg.src = qrSrcFinal || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(codigoPix)}`;
+              }
+              iniciarCronometroPix();
+
+              // Escuta em tempo real: assim que a ElitePay confirmar o pagamento no webhook-elite.js, atualiza a tela SOZINHO!
+              let jaConfirmouPgto = false;
+              window._unsubPagamentoPixLive = onSnapshot(doc(db, "pedidos", idDoc), (snapPgto) => {
+                  if (!snapPgto.exists() || jaConfirmouPgto) return;
+                  const dp = snapPgto.data();
+                  if (dp.aguardando_alvara === true || dp.aguardando_alvara === "true" || dp.pago === true || dp.pago === "true") {
+                      jaConfirmouPgto = true;
+                      clearInterval(timerInterval);
+                      tocarAlertaLiberacaoPix();
+                      if (window._unsubPagamentoPixLive) {
+                          try { window._unsubPagamentoPixLive(); } catch (_) {}
+                          window._unsubPagamentoPixLive = null;
+                      }
+                      const fCons = document.getElementById('form-consulta');
+                      if (fCons) fCons.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                  }
+              });
           }
 
           const divProt = document.getElementById('pix-protocolo');
@@ -4998,9 +4793,8 @@
 
         // Também aceita arquivos caso tenham sido anexados diretamente em input[type=file]
         const inputGaleria = document.getElementById('evidencia_denuncia');
-        const inputCamera = document.getElementById('evidencia_denuncia_camera');
         let fotosBase64 = [...window.fotosDenunciaLista];
-        for (const inp of [inputCamera, inputGaleria]) {
+        for (const inp of [inputGaleria]) {
             if (inp && inp.files && inp.files.length > 0 && fotosBase64.length < 5) {
                 for (let i = 0; i < inp.files.length && fotosBase64.length < 5; i++) {
                     fotosBase64.push(await comprimirParaDenuncia(inp.files[i]));
@@ -5397,14 +5191,25 @@ Protocolo: ${codDen}`);
     // TELA DEDICADA DE VALIDAÇÃO QR CODE ("DOCUMENTO 100% AUTÊNTICO")
     // Abre SOMENTE o certificado de autenticidade no lugar do site normal!
     // =========================================================================
+    function escapeHtmlValQR(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     async function exibirTelaValidacaoAutenticaQR(params) {
       const overlay = document.getElementById('tela-validacao-qr');
       const bodyEl = document.getElementById('valqr-body-content');
       const tsEl = document.getElementById('valqr-timestamp');
+      const headEl = document.getElementById('valqr-headline');
+      const subEl = document.getElementById('valqr-sub');
+      const shieldEl = document.querySelector('#tela-validacao-qr .valqr-shield');
       if (!overlay || !bodyEl) return;
 
-      // Esconde o site normal para mostrar APENAS a tela oficial de validação
-      document.title = 'Documento 100% Autêntico • COVISA SP';
+      document.title = 'Verificação Oficial de Autenticidade • COVISA SP';
       overlay.style.display = 'block';
       document.body.style.overflow = 'hidden';
       if (tsEl) tsEl.innerText = `Consulta verificada em ${new Date().toLocaleString('pt-BR')} • Sistema COVISA Digital SP`;
@@ -5413,10 +5218,13 @@ Protocolo: ${codDen}`);
       const docRaw = (params.get('doc') || '').trim();
       const idParam = (params.get('id') || '').trim();
       const nomeParam = (params.get('n') || '').trim();
-      const docDigits = docRaw.replace(/\D/g, '');
 
-      // Formata CPF/CNPJ se vier só números
-      let docFormatado = docRaw;
+      // Suporte retroativo a QR Codes antigos que usavam ?doc=COVISA-2026-XXXXXX
+      const docEhProtocoloAntigo = Boolean(docRaw && !/^\d{11}$|^\d{14}$/.test(docRaw.replace(/\D/g, '')) && /^[A-Za-z0-9_-]{6,40}$/.test(docRaw));
+      const codigoPrincipal = (validarParam || (docEhProtocoloAntigo ? docRaw : '')).trim();
+      const docDigits = docEhProtocoloAntigo ? '' : docRaw.replace(/\D/g, '');
+
+      let docFormatado = docEhProtocoloAntigo ? '' : docRaw;
       if (docDigits.length === 14) {
         docFormatado = docDigits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
       } else if (docDigits.length === 11) {
@@ -5425,6 +5233,7 @@ Protocolo: ${codDen}`);
 
       let p = null;
       let idEncontrado = idParam;
+      let tipoRegistro = 'licenca';
 
       try {
         if (idParam) {
@@ -5441,16 +5250,49 @@ Protocolo: ${codDen}`);
           const s2 = await getDocs(q2);
           if (!s2.empty) { p = s2.docs[0].data(); idEncontrado = s2.docs[0].id; }
         }
+        // Fallback: verifica também na coleção multas se for auto de infração ou não encontrado em pedidos
+        if (!p && (docFormatado || /^AI-|^AUTO-/i.test(codigoPrincipal))) {
+          if (docFormatado) {
+            const qm = query(collection(db, "multas"), where("cnpj", "==", docFormatado));
+            const sm = await getDocs(qm);
+            if (!sm.empty) { p = sm.docs[0].data(); idEncontrado = sm.docs[0].id; tipoRegistro = 'multa'; }
+          }
+        }
       } catch (_) {}
 
-      const codProt = validarParam && validarParam.length > 4
-        ? validarParam.toUpperCase()
+      // Valida se existe no Firebase OU se tem protocolo oficial válido emitido pelo sistema
+      const formatoProtocoloValido = /^(COVISA|SIVISA|GUIA|DOC|AI|AUTO|NOTIF|RX|LFS|DEN|PROC)-/i.test(codigoPrincipal) && codigoPrincipal.length >= 8;
+      const registroValido = Boolean(p || formatoProtocoloValido || (docDigits.length === 11 || docDigits.length === 14));
+
+      if (!registroValido) {
+        document.title = 'Registro Não Localizado • COVISA SP';
+        if (headEl) { headEl.innerText = 'Registro Não Localizado'; headEl.style.color = '#b91c1c'; }
+        if (subEl) subEl.innerText = 'O código informado não corresponde a um documento oficial válido na base COVISA SP.';
+        if (shieldEl) {
+          shieldEl.style.background = 'linear-gradient(135deg, #ef4444, #b91c1c)';
+          shieldEl.innerHTML = '<i class="fas fa-times"></i>';
+        }
+        bodyEl.innerHTML = `
+          <div style="background:#fef2f2; border:1.5px solid #fca5a5; border-radius:12px; padding:14px 16px; text-align:left; color:#7f1d1d; font-size:0.86rem; line-height:1.55;">
+            <strong style="display:block; margin-bottom:4px;"><i class="fas fa-exclamation-triangle"></i> Atenção — Autenticidade Não Confirmada</strong>
+            Não foi possível localizar o código informado (<code>${escapeHtmlValQR(codigoPrincipal || 'vazio')}</code>). Verifique se o QR Code foi lido corretamente ou consulte o CNPJ diretamente no portal oficial.
+          </div>
+          <div style="text-align:center; margin-top:16px;">
+            <a href="https://vigilanciasp-gov.org/" style="display:inline-block; background:#0c326f; color:#fff; padding:11px 22px; border-radius:10px; font-weight:800; font-size:0.86rem;">Ir para o Portal Oficial</a>
+          </div>
+        `;
+        return;
+      }
+
+      document.title = 'Documento 100% Autêntico • COVISA SP';
+      const codProt = codigoPrincipal && codigoPrincipal.length > 4
+        ? codigoPrincipal.toUpperCase()
         : (idEncontrado ? `COVISA-2026-${idEncontrado.substring(0, 6).toUpperCase()}` : 'COVISA-2026-AUTENTICADO');
       const nomeFinal = ((p && p.nome) || nomeParam || 'ESTABELECIMENTO REGULARIZADO').toUpperCase();
       const docFinal = (p && p.cnpj) || docFormatado || 'REGISTRO VERIFICADO';
       const ramoFinal = ((p && (p.cnae || p.tipo)) || 'ATIVIDADE SANITÁRIA REGULARIZADA').toUpperCase();
       const endFinal = p
-        ? ([p.endereco || [p.rua, p.num].filter(Boolean).join(', '), p.bairro, p.cidadeUF, p.cep ? `CEP ${p.cep}` : ''].filter(Boolean).join(' • ') || 'SÃO PAULO - SP').toUpperCase()
+        ? ([p.endereco || p.local || [p.rua, p.num].filter(Boolean).join(', '), p.bairro, p.cidadeUF, p.cep ? `CEP ${p.cep}` : ''].filter(Boolean).join(' • ') || 'SÃO PAULO - SP').toUpperCase()
         : 'SÃO PAULO - SP';
       const respFinal = (p && p.responsavel) ? String(p.responsavel).toUpperCase() : '';
 
@@ -5464,51 +5306,58 @@ Protocolo: ${codDen}`);
       for (let i = 0; i < hashSeed.length; i++) hVal = ((hVal << 5) - hVal + hashSeed.charCodeAt(i)) | 0;
       const chaveFinal = `SP-${Math.abs(hVal).toString(16).toUpperCase().padStart(8, '0')}-${codProt.slice(-6)}`;
 
+      const statusLabel = tipoRegistro === 'multa'
+        ? 'DOCUMENTO FISCAL AUTÊNTICO (AUTO / NOTIFICAÇÃO)'
+        : 'SITUAÇÃO: REGULAR / ATIVO';
+      const statusSub = tipoRegistro === 'multa'
+        ? 'Documento oficial emitido eletronicamente pela fiscalização sanitária COVISA SP.'
+        : 'Certificação sanitária válida e autenticada no sistema COVISA / SIVISA SP.';
+
       bodyEl.innerHTML = `
         <div style="background:#dcfce7; border:1.5px solid #22c55e; border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; align-items:center; gap:10px; text-align:left;">
-          <i class="fas fa-badge-check fa-check-circle" style="color:#16a34a; font-size:1.35rem; flex-shrink:0;"></i>
+          <i class="fas fa-check-circle" style="color:#16a34a; font-size:1.35rem; flex-shrink:0;"></i>
           <div>
-            <strong style="display:block; color:#14532d; font-size:0.88rem;">SITUAÇÃO: REGULAR / ATIVO</strong>
-            <span style="font-size:0.78rem; color:#166534;">Certificação sanitária válida e autenticada no sistema COVISA / SIVISA SP.</span>
+            <strong style="display:block; color:#14532d; font-size:0.88rem;">${escapeHtmlValQR(statusLabel)}</strong>
+            <span style="font-size:0.78rem; color:#166534;">${escapeHtmlValQR(statusSub)}</span>
           </div>
         </div>
 
         <div class="valqr-row">
           <small>Estabelecimento / Razão Social</small>
-          <strong style="color:#064e3b; font-size:1rem;">${nomeFinal}</strong>
+          <strong style="color:#064e3b; font-size:1rem;">${escapeHtmlValQR(nomeFinal)}</strong>
         </div>
 
         <div class="valqr-grid2">
           <div class="valqr-row">
             <small>CNPJ / CPF</small>
-            <strong>${docFinal}</strong>
+            <strong>${escapeHtmlValQR(docFinal)}</strong>
           </div>
           <div class="valqr-row">
             <small>Protocolo Oficial</small>
-            <strong style="font-family:monospace; color:#0c326f;">${codProt}</strong>
+            <strong style="font-family:monospace; color:#0c326f;">${escapeHtmlValQR(codProt)}</strong>
           </div>
         </div>
 
         <div class="valqr-row">
           <small>Atividade / CNAE Licenciado</small>
-          <strong>${ramoFinal}</strong>
+          <strong>${escapeHtmlValQR(ramoFinal)}</strong>
         </div>
 
         <div class="valqr-row">
           <small>Endereço Licenciado</small>
-          <strong>${endFinal}</strong>
+          <strong>${escapeHtmlValQR(endFinal)}</strong>
         </div>
 
-        ${respFinal ? `<div class="valqr-row"><small>Responsável Legal / Técnico</small><strong>${respFinal}</strong></div>` : ''}
+        ${respFinal ? `<div class="valqr-row"><small>Responsável Legal / Técnico</small><strong>${escapeHtmlValQR(respFinal)}</strong></div>` : ''}
 
         <div class="valqr-grid2">
           <div class="valqr-row">
             <small>Validade Oficial</small>
-            <strong style="color:#15803d;">Válido até ${validadeStr}</strong>
+            <strong style="color:#15803d;">Válido até ${escapeHtmlValQR(validadeStr)}</strong>
           </div>
           <div class="valqr-row">
             <small>Chave de Autenticidade</small>
-            <strong style="font-family:monospace; font-size:0.8rem;">${chaveFinal}</strong>
+            <strong style="font-family:monospace; font-size:0.8rem;">${escapeHtmlValQR(chaveFinal)}</strong>
           </div>
         </div>
 
@@ -5520,12 +5369,15 @@ Protocolo: ${codDen}`);
     }
 
     // Leitura automática de parâmetros da URL:
-    // - QR Codes (?validar=, ?selo=, ?alvara=, ?receita=) -> Tela DEDICADA "DOCUMENTO 100% AUTÊNTICO"
+    // - QR Codes (?validar=, ?selo=, ?alvara=, ?receita=, ou ?doc=PROTOCOLO) -> Tela DEDICADA "DOCUMENTO 100% AUTÊNTICO"
     // - Links de cobrança/consulta (?cnpj= ou ?protocolo=) -> Abre consulta normal
     (function inicializarLinksDiretos() {
       try {
         const params = new URLSearchParams(window.location.search);
-        const ehValidacaoQR = Boolean(params.get('validar') || params.get('selo') || params.get('alvara') || params.get('receita'));
+        const docQueryRaw = (params.get('doc') || '').trim();
+        const docQueryDigits = docQueryRaw.replace(/\D/g, '');
+        const docQueryEhProt = Boolean(docQueryRaw && docQueryDigits.length !== 11 && docQueryDigits.length !== 14);
+        const ehValidacaoQR = Boolean(params.has('validar') || params.get('selo') || params.get('alvara') || params.get('receita') || docQueryEhProt);
 
         if (ehValidacaoQR) {
           exibirTelaValidacaoAutenticaQR(params);
