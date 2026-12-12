@@ -8364,23 +8364,42 @@ Retorne APENAS um JSON array (sem markdown):
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando...';
         btn.disabled = true;
 
-        const hist = Array.isArray(window._waModalHistoryAtual) ? window._waModalHistoryAtual.slice(-6) : [];
+        const hist = Array.isArray(window._waModalHistoryAtual) ? window._waModalHistoryAtual.slice(-15) : [];
         const resumoHist = hist.length > 0
-            ? hist.map(m => `${m.role === 'user' ? 'Cliente' : 'Atendimento'}: ${m.content}`).join('\n')
+            ? hist.map(m => {
+                const ehHumano = m.role === 'assistant' && String(m.content || '').startsWith('[Atendente]');
+                const textoLimpo = ehHumano ? String(m.content || '').replace(/^\[Atendente\]\s*/, '') : String(m.content || '');
+                if (m.role === 'user') return `[CLIENTE DISSE]: ${textoLimpo}`;
+                if (ehHumano) return `[ATENDENTE ${nomeAtendente} (VOCÊ) JÁ ENVIOU]: ${textoLimpo}`;
+                return `[IA ANA (BOT) JÁ ENVIOU]: ${textoLimpo}`;
+            }).join('\n')
             : 'Sem mensagens anteriores.';
 
+        const msgsCliente = hist.filter(m => m.role === 'user');
+        const ultimaMsgCliente = msgsCliente.length > 0 ? String(msgsCliente[msgsCliente.length - 1].content || '').trim() : '(Nenhuma mensagem do cliente neste histórico ainda)';
+        const ultimaFoiAtendente = hist.length > 0 && hist[hist.length - 1].role !== 'user';
+
         const prompt = `Você é o assistente de redação do atendente ${nomeAtendente}, da Vigilância Sanitária (Portal COVISA Digital - https://vigilanciasp-gov.org).
-Histórico recente da conversa no WhatsApp:
+Sua função é escrever a PRÓXIMA mensagem que o ATENDENTE ${nomeAtendente} vai enviar para o CLIENTE no WhatsApp.
+
+HISTÓRICO DA CONVERSA (leia quem falou cada mensagem):
 ${resumoHist}
 
-Rascunho / instrução do atendente:
-${rascunho || '(O atendente não digitou rascunho — crie uma saudação educada assumindo o atendimento humano e perguntando como pode ajudar com base no histórico.)'}
+ÚLTIMA MENSAGEM ENVIADA PELO CLIENTE:
+${ultimaMsgCliente}
+
+QUEM FALOU POR ÚLTIMO: ${ultimaFoiAtendente ? `O próprio ATENDENTE (${nomeAtendente}) — o cliente ainda não respondeu.` : 'O CLIENTE.'}
+
+RASCUNHO / INSTRUÇÃO DO ATENDENTE PARA ESTA MENSAGEM:
+${rascunho || '(O atendente não digitou rascunho — responda apenas ao que o CLIENTE pediu, ou se o cliente ainda não respondeu, envie uma mensagem curta e cordial de acompanhamento.)'}
 
 REGRAS OBRIGATÓRIAS:
-1. Escreva APENAS a mensagem pronta para enviar ao cliente no WhatsApp, em português do Brasil, educada, clara e objetiva.
-2. NÃO coloque o nome "${nomeAtendente}:" no início (o sistema já adiciona automaticamente).
-3. Use no máximo 1 asterisco para negrito (*palavra*), nunca duplo asterisco (**).
-4. Não adicione aspas nem explicações extras.`;
+1. NUNCA responda às mensagens marcadas como [ATENDENTE ... JÁ ENVIOU] ou [IA ANA ... JÁ ENVIOU]. Por exemplo: se o próprio atendente já disse "Tudo bem sim, e com você?", JAMAIS responda "Tudo bem sim!" como se você fosse o cliente.
+2. Se o atendente escreveu um RASCUNHO / INSTRUÇÃO acima, apenas transforme essa instrução em uma mensagem clara, educada e direta para o CLIENTE (não repita nem responda cumprimentos antigos).
+3. Escreva APENAS a mensagem pronta para enviar ao cliente no WhatsApp, em português do Brasil, educada, clara e objetiva.
+4. NÃO coloque o nome "${nomeAtendente}:" no início (o sistema já adiciona automaticamente).
+5. Use no máximo 1 asterisco para negrito (*palavra*), nunca duplo asterisco (**).
+6. Não adicione aspas nem explicações extras.`;
 
         try {
             const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
