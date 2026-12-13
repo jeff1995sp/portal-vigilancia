@@ -1899,9 +1899,47 @@
 
     window.ultimoRaioX = null;
 
-    function classificarRiscoCnae(cnaeDesc) {
-        const t = String(cnaeDesc || '').toLowerCase();
-        if (/hospital|clínic|clinic|médic|medic|odonto|dentist|farmác|farmac|drogaria|laboratór|laborator|estétic|estetic|tatuag|piercing|cirurg|enferm|hemoterap|vacin/.test(t)) {
+    function classificarRiscoCnae(cnaeDesc, cnaeCod = '', cnaesSecundarios = []) {
+        const norm = (s) => String(s || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+
+        const avaliarItem = (desc, cod) => {
+            const t = norm(desc);
+            const c = String(cod || '').replace(/\D/g, '');
+
+            // 1. BELEZA & ESTÉTICA (CNAE 9602, tatuagem, manicure, barbearia, estética)
+            if (/^9602/.test(c) || /cabel|salao|barbear|manicur|pedicur|unha|esmalter|beleza|depil|podolog|massag|sobrancelh|cilios|lash|bronze|tatuag|piercing|micropigment|estetic|cosmet|perfumar/.test(t)) {
+                return 'Beleza';
+            }
+
+            // 2. SAÚDE (CNAE 86xx, 87xx, 4771 farmácias, 7500 veterinária, clínicas, consultórios)
+            if (/^(86|87|4771|4773|7500|3250|21)/.test(c) || /hospital|clinic|medic|odonto|dentist|farmac|drogaria|laborator|cirurg|enferm|hemoterap|vacin|fisioterap|psicolog|nutric|biomedic|fonoaudiolog|terapia|ambulator|saude|veterinar|otica|ortoped/.test(t)) {
+                return 'Saúde';
+            }
+
+            // 3. ALIMENTOS (CNAE 56xx, 10xx, 11xx, 4711, 4712, 4721, 4722, 4723, 4724, 4729)
+            if (/^(56|10|11|4711|4712|4721|4722|4723|4724|4729)/.test(c) || /restaur|lanchon|lanches|padari|panific|supermerc|minimerc|mercear|mercad|acoug|peixar|aliment|bar\b|bares|pizzar|buffet|confeit|doces|bolos|sorvet|acai|hortifr|sacolao|bebid|adega|convenienc|cozinh|refeic|marmit|hamburg|pastel|cafeter|cafe\b|churrasc|rotisser|frigorif|laticin/.test(t)) {
+                return 'Alimentos';
+            }
+
+            return null;
+        };
+
+        let ramoDetectado = avaliarItem(cnaeDesc, cnaeCod);
+
+        // Se o CNAE principal for genérico, verifica os CNAEs secundários
+        if (!ramoDetectado && Array.isArray(cnaesSecundarios) && cnaesSecundarios.length > 0) {
+            for (const sec of cnaesSecundarios) {
+                const secDesc = typeof sec === 'string' ? sec : (sec?.descricao || '');
+                const secCod = typeof sec === 'string' ? '' : (sec?.codigo || sec?.id || '');
+                ramoDetectado = avaliarItem(secDesc, secCod);
+                if (ramoDetectado) break;
+            }
+        }
+
+        if (ramoDetectado === 'Saúde') {
             return {
                 nivel: 'ALTO RISCO SANITÁRIO',
                 cor: '#dc2626',
@@ -1910,7 +1948,7 @@
                 docs: ['Licença de Funcionamento Sanitária (LFS / CMVS)', 'Responsável Técnico (RT) habilitado', 'PGRSS — Plano de Gerenciamento de Resíduos', 'POPs de Limpeza e Esterilização', 'AVCB Bombeiros + Alvará Prefeitura']
             };
         }
-        if (/restaur|lanchon|padari|supermerc|mercad|açoug|acoug|aliment|bar |bares|pizzar|buffet|confeit|sorvet|hortifr|bebid|cozinh|refeiç/.test(t)) {
+        if (ramoDetectado === 'Alimentos') {
             return {
                 nivel: 'ALTO / MÉDIO RISCO SANITÁRIO',
                 cor: '#d97706',
@@ -1919,7 +1957,7 @@
                 docs: ['Licença Sanitária / CMVS (Port. SMS 266/25)', 'Manual de Boas Práticas (MBP — RDC 216)', "Controle de Pragas e Limpeza de Caixa d'Água", 'Planilha de Controle de Temperatura', 'ASO dos Manipuladores + Alvará Prefeitura']
             };
         }
-        if (/cabel|salão|salao|barbear|manicur|unha|beleza|depil|podolog|massag|cosmét|cosmet/.test(t)) {
+        if (ramoDetectado === 'Beleza') {
             return {
                 nivel: 'MÉDIO RISCO SANITÁRIO',
                 cor: '#d97706',
@@ -2078,7 +2116,7 @@
                     </div>
                   </div>`;
             } else {
-                let nome = "", situacao = "ATIVA", cnaeDesc = "Atividade Comercial / Serviços", cnaeCod = "", enderecoStr = "";
+                let nome = "", situacao = "ATIVA", cnaeDesc = "Atividade Comercial / Serviços", cnaeCod = "", cnaesSec = [], enderecoStr = "";
                 let cepD = "", logD = "", numD = "", baiD = "", munD = "", ufD = "";
                 let achou = false;
 
@@ -2091,6 +2129,7 @@
                             situacao = dados.descricao_situacao_cadastral || "ATIVA";
                             cnaeDesc = dados.cnae_fiscal_descricao || "Atividade Comercial / Serviços";
                             cnaeCod = dados.cnae_fiscal ? `${dados.cnae_fiscal} - ` : '';
+                            cnaesSec = Array.isArray(dados.cnaes_secundarios) ? dados.cnaes_secundarios : [];
                             cepD = dados.cep || ''; logD = dados.logradouro || ''; numD = dados.numero || '';
                             baiD = dados.bairro || ''; munD = dados.municipio || ''; ufD = dados.uf || '';
                             enderecoStr = [logD, numD, baiD, munD, ufD].filter(Boolean).join(', ');
@@ -2110,6 +2149,7 @@
                                 situacao = est.situacao_cadastral || "ATIVA";
                                 cnaeDesc = est.atividade_principal?.descricao || "Atividade Comercial / Serviços";
                                 cnaeCod = est.atividade_principal?.id ? `${est.atividade_principal.id} - ` : '';
+                                cnaesSec = Array.isArray(est.atividades_secundarias) ? est.atividades_secundarias : [];
                                 cepD = est.cep || ''; logD = est.logradouro || ''; numD = est.numero || '';
                                 baiD = est.bairro || ''; munD = est.cidade?.nome || ''; ufD = est.estado?.sigla || '';
                                 enderecoStr = [logD, numD, baiD, munD, ufD].filter(Boolean).join(', ');
@@ -2120,7 +2160,7 @@
                 }
 
                 if (!achou) throw new Error("CNPJ não encontrado");
-                let risco = classificarRiscoCnae(cnaeDesc);
+                let risco = classificarRiscoCnae(cnaeDesc, cnaeCod, cnaesSec);
 
                 if (typeof window.atualizarLocalizacaoCNPJ === 'function') {
                     window.atualizarLocalizacaoCNPJ({
@@ -3912,6 +3952,7 @@
                     let uf = "";
                     let cnaeDesc = "";
                     let cnaeCod = "";
+                    let cnaesSecForm = [];
                     let dadosEncontrados = false;
 
                     try {
@@ -3929,6 +3970,7 @@
                                 uf = dados.uf || '';
                                 cnaeDesc = dados.cnae_fiscal_descricao || '';
                                 cnaeCod = dados.cnae_fiscal ? `${dados.cnae_fiscal} - ` : '';
+                                cnaesSecForm = Array.isArray(dados.cnaes_secundarios) ? dados.cnaes_secundarios : [];
                                 dadosEncontrados = true;
                             }
                         }
@@ -3953,6 +3995,7 @@
                                     }
                                     cnaeDesc = estab.atividade_principal?.descricao || '';
                                     cnaeCod = estab.atividade_principal?.id ? `${estab.atividade_principal.id} - ` : '';
+                                    cnaesSecForm = Array.isArray(estab.atividades_secundarias) ? estab.atividades_secundarias : [];
                                     dadosEncontrados = true;
                                 }
                             }
@@ -3994,7 +4037,7 @@
                         document.getElementById('google-map-frame').src = mapUrl;
 
                         try {
-                            const riscoAuto = classificarRiscoCnae(cnaeDesc);
+                            const riscoAuto = classificarRiscoCnae(cnaeDesc, cnaeCod, cnaesSecForm);
                             window.ultimoRaioX = {
                                 documento: valLimpo,
                                 documentoFormatado: document.getElementById('cnpj_empresa').value,
@@ -4019,7 +4062,7 @@
                                     </div>`;
                             }
                             const selRamoForm = document.getElementById('tipo_estab');
-                            if (selRamoForm && !selRamoForm.value && riscoAuto.ramo) {
+                            if (selRamoForm && riscoAuto.ramo) {
                                 selRamoForm.value = riscoAuto.ramo;
                                 window._silenciarPopupChecklist = true;
                                 window.mostrarChecklist();
