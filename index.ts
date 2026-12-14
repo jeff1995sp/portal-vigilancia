@@ -220,7 +220,7 @@ interface MultaFirebase {
   qtdFotos: number;
 }
 
-const WORKER_VERSION = "8.0.0-MASTER";
+const WORKER_VERSION = "9.0.0-MASTER";
 const AI_MODELS = [
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "@cf/meta/llama-3.1-8b-instruct",
@@ -294,16 +294,14 @@ Quando precisar transferir para a equipe humana, finalize com [TRANSBORDO]:
 Perfeito! Vou transferir seu atendimento para a nossa equipe humana continuar por aqui em breve. [TRANSBORDO]`;
 
 const WELCOME_MENU =
-  "📋 *Menu Principal — Portal COVISA Digital*\n\n" +
-  "Escolha uma opção abaixo ou envie seu *CPF / CNPJ* direto por aqui:\n\n" +
-  "1️⃣ *Consultar* processo ou Raio-X CNPJ\n" +
-  "2️⃣ *Regularização*, Alvará e Licença\n" +
-  "3️⃣ *Taxas / PIX* e pagamento automático\n" +
-  "4️⃣ *Baixar Licença*, Alvará e Selo COVISA\n" +
-  "5️⃣ *Receituários* e Talonários (A, B, C, SUS)\n" +
-  "6️⃣ *Documentos por Ramo* (Alimentos, Saúde, Beleza)\n" +
-  "7️⃣ *Multas UFESP* ou *Denúncia sigilosa*\n" +
-  "8️⃣ *Falar com atendente* humano";
+  "📋 *Como posso te ajudar hoje?*\n\n" +
+  "Digite o *número da opção* desejada ou envie seu *CPF / CNPJ* direto por aqui:\n\n" +
+  "1️⃣ *Consultar processo* ou Raio-X CNPJ\n" +
+  "2️⃣ *Regularização*, Alvará e Licença Sanitária\n" +
+  "3️⃣ *Enviar documentação pelo WhatsApp* (Abrir protocolo)\n" +
+  "4️⃣ *Taxas / PIX*, baixar Licença e Selo COVISA\n" +
+  "5️⃣ *Receituários*, Multas UFESP ou Denúncia sigilosa\n" +
+  "6️⃣ *Falar com atendente humano*";
 
 const HANDOFF_GENERAL =
   "👤 *Atendimento Encaminhado para Equipe Humana*\n\n" +
@@ -2989,22 +2987,26 @@ function buildCardPedirDocumento(firstName: string): { text: string; buttons: Re
 }
 
 function buildCardSaudacao(firstName: string, saudacaoHora: string, askName = false): { text: string; buttons: ReplyButtonOption[] } {
+  if (askName) {
+    return {
+      text:
+        `${saudacaoHora}! 😊 Tudo bem?\n\n` +
+        `Sou a *Ana*, assistente virtual do *Portal COVISA Digital 2026*.\n\n` +
+        `Para começarmos o seu atendimento, *qual é o seu nome?*`,
+      buttons: [],
+    };
+  }
   const ola = firstName ? `${saudacaoHora}, *${firstName}*! 😊` : `${saudacaoHora}! 😊`;
-  const perguntaNome = askName
-    ? `\n\nQual é o seu *nome*? Pode me responder com seu nome ou já escolher uma opção abaixo:`
-    : `\n\nEnvie seu *CPF/CNPJ* para consultar ou toque em uma opção abaixo:`;
   const text =
-    `${ola}\n\n` +
-    `Sou a *Ana*, assistente virtual do *Portal COVISA Digital 2026*.\n` +
-    `Por aqui você pode *abrir seu protocolo*, *enviar documentos*, *acompanhar processos*, gerar *PIX* e tirar qualquer dúvida sobre a Vigilância Sanitária.` +
-    perguntaNome;
+    `${ola} Que bom falar com você novamente!\n\n` +
+    WELCOME_MENU;
 
   return {
     text,
     buttons: [
-      { id: "proto_start", title: "📝 Abrir Protocolo" },
+      { id: "proto_start", title: "📄 Enviar Docs WA" },
       { id: "opt_consulta", title: "🔍 Ver Processo" },
-      { id: "opt_menu", title: "📋 Menu Completo" },
+      { id: "opt_humano", title: "👤 Atendente" },
     ],
   };
 }
@@ -3088,16 +3090,30 @@ function buildCardOpcaoMenu(opt: string): { text: string; buttons: ReplyButtonOp
   if (opt === "4") {
     return {
       text:
-        `📜 *Baixar Licença / Alvará e Selo COVISA*\n\n` +
+        `💳 *Taxas / PIX, Baixar Licença e Selo COVISA*\n\n` +
         `1. Acesse: ${PORTAL_URL} → aba *2. Consultar Andamento*\n` +
         `2. Digite seu *CPF ou CNPJ* e clique em *Consultar Agora*\n` +
-        `3. Após a confirmação do PIX e assinatura do auditor, aparecem:\n` +
-        `• Botão *BAIXAR PDF* da sua Licença/Alvará oficial\n` +
-        `• *Selo Oficial COVISA 2026/2027* pronto para imprimir em 1 página A4\n\n` +
-        `_Envie seu CPF ou CNPJ aqui que eu confiro agora se já está liberada!_`,
+        `3. Se a guia PIX estiver liberada, pague pelo QR Code ou Copia e Cola — a baixa é *100% automática* _(não precisa enviar comprovante)_\n` +
+        `4. Após a assinatura do auditor, o botão *BAIXAR PDF* da Licença e o *Selo COVISA 2026/2027* aparecem na mesma tela\n\n` +
+        `_Envie seu CPF ou CNPJ aqui que eu já verifico sua guia ou licença na hora!_`,
       buttons: [
+        { id: "opt_consulta", title: "🔍 Consultar Agora" },
         { id: "opt_selo", title: "🏅 Sobre o Selo" },
-        { id: "opt_consulta", title: "🔍 Ver Licença" },
+        { id: "opt_humano", title: "👤 Atendente" },
+      ],
+    };
+  }
+  if (opt === "5") {
+    return {
+      text:
+        `💊 *Receituários, Multas UFESP ou Denúncia Sigilosa*\n\n` +
+        `• *Receituários / Talonários:* Amarela A, Azul B1/B2, Branca C1/C2/C5, Antimicrobianos e SUS/Telemedicina.\n` +
+        `• *Multas UFESP 2026:* consulte autos na aba *3. Multas Infração* em ${PORTAL_URL}.\n` +
+        `• *Denúncia 100% Sigilosa (Lei 12.527):* registre na aba *Denúncia* com até 5 fotos.\n\n` +
+        `Escolha abaixo o que deseja ver agora:`,
+      buttons: [
+        { id: "opt_receitas", title: "💊 Receituários" },
+        { id: "opt_ufesp", title: "📊 Tabela UFESP" },
         { id: "opt_humano", title: "👤 Atendente" },
       ],
     };
@@ -4116,14 +4132,14 @@ function isTrackingRequestWithoutDoc(text: string): boolean {
 
 function isReceituarioMenuIntent(text: string): boolean {
   const n = normalizeText(text);
-  if (n === "5" || n === "opcao 5" || n === "opt receituarios" || n === "opt receitas") return true;
+  if (n === "opt receituarios" || n === "opt receitas") return true;
   if (n.length > 90) return false;
   return /\b(receituario|receituarios|talonario|talonarios|tipos de receita|quais receitas|bloco de receita)\b/.test(n) && !detectReceitaMatch(text);
 }
 
 function isRamosMenuIntent(text: string): boolean {
   const n = normalizeText(text);
-  if (n === "6" || n === "opcao 6" || n === "opt ramos") return true;
+  if (n === "opt ramos") return true;
   if (n.length > 90) return false;
   return /\b(documentos por ramo|quais documentos preciso|lista de documentos|checklist|docs por ramo)\b/.test(n);
 }
@@ -4153,7 +4169,7 @@ function detectHandoffIntent(text: string): { isHandoff: boolean; askedForGiliar
     return { isHandoff: true, askedForGiliard: true };
   }
 
-  if (n === "8" || n === "opcao 8" || n === "numero 8") {
+  if (n === "6" || n === "opcao 6" || n === "numero 6" || n === "8" || n === "opcao 8" || n === "numero 8") {
     return { isHandoff: true, askedForGiliard: false };
   }
 
@@ -4320,7 +4336,9 @@ async function processMessage(
 
       const querAbrirProtocolo =
         text === "proto_start" ||
-        /\b(abrir protocolo|iniciar processo|abrir processo|enviar documentacao|mandar documentacao|fazer cadastro pelo whatsapp|abrir pelo whatsapp)\b/.test(normTxt);
+        normTxt === "3" ||
+        normTxt === "opcao 3" ||
+        /\b(abrir protocolo|iniciar processo|abrir processo|enviar documentacao|mandar documentacao|enviar documento|mandar documento|fazer cadastro pelo whatsapp|abrir pelo whatsapp)\b/.test(normTxt);
 
       const querCancelarProtocolo =
         text === "proto_cancel" ||
@@ -4519,12 +4537,12 @@ async function processMessage(
         }
       } else if (respondeuSoNome) {
         reply =
-          `Prazer em falar com você, *${firstName}*! 😊\n\n` +
-          `Como posso te ajudar hoje? Você pode *abrir um protocolo*, *consultar seu processo* enviando o CPF/CNPJ ou escolher no menu abaixo:`;
+          `${saudacaoHora}, *${firstName}*! Prazer em falar com você! 😊\n\n` +
+          WELCOME_MENU;
         replyButtons = [
-          { id: "proto_start", title: "📝 Abrir Protocolo" },
+          { id: "proto_start", title: "📄 Enviar Docs WA" },
           { id: "opt_consulta", title: "🔍 Ver Processo" },
-          { id: "opt_menu", title: "📋 Menu Completo" },
+          { id: "opt_humano", title: "👤 Atendente" },
         ];
       // 1. Ações de botões dinâmicos
       } else if (text.startsWith("btn_pix_code:")) {
@@ -4601,7 +4619,7 @@ async function processMessage(
         const card = buildCardPedirDocumento(firstName);
         reply = card.text;
         replyButtons = card.buttons;
-      } else if (["2", "3", "4", "7"].includes(normTxt)) {
+      } else if (["2", "4", "5", "7"].includes(normTxt)) {
         const card = buildCardOpcaoMenu(normTxt)!;
         reply = card.text;
         replyButtons = card.buttons;
