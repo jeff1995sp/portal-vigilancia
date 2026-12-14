@@ -2311,6 +2311,379 @@
 
   </style>
 
+  <style id="nasa-spy-v7-css">
+    /* =====================================================================
+       MONITOR ESPIÃO ORBITAL NASA V7 — HUD LIMPO & MODULAR (32 FUNÇÕES)
+       ===================================================================== */
+    #view-trafego.nasa-warroom-full {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 99990 !important;
+      background: #020612 !important;
+      padding: 18px 24px !important;
+      overflow-y: auto !important;
+    }
+
+    .nasa-spy-header {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.11), rgba(10, 19, 38, 0.94) 55%, rgba(168, 85, 247, 0.09));
+      border: 1px solid rgba(0, 229, 255, 0.34);
+      border-radius: 16px;
+      padding: 15px 20px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(0, 229, 255, 0.25);
+    }
+    .nasa-spy-title h1 {
+      font-family: 'Orbitron', 'Space Grotesk', sans-serif !important;
+      font-size: 1.32rem !important;
+      letter-spacing: 0.8px;
+      margin: 0 !important;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nasa-spy-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: #7dd3fc;
+      margin-top: 6px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .nasa-spy-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .nasa-hud-btn {
+      background: rgba(6, 14, 30, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #e2e8f0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.77rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+      text-decoration: none;
+    }
+    .nasa-hud-btn:hover { border-color: #00e5ff; color: #ffffff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.22); }
+    .nasa-hud-btn.is-on { border-color: #00f5a0; color: #6ee7b7; background: rgba(0, 245, 160, 0.10); }
+    .nasa-hud-btn.is-warn { border-color: #fbbf24; color: #fde68a; background: rgba(251, 191, 36, 0.10); }
+    .nasa-hud-btn.is-danger { border-color: #ef4444; color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+
+    /* 6 KPIs Telemétricos Compactos */
+    .nasa-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .nasa-kpi-box {
+      background: linear-gradient(155deg, rgba(11, 21, 44, 0.92), rgba(4, 9, 22, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 13px;
+      padding: 13px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .nasa-kpi-box.kpi-live { border-color: rgba(0, 245, 160, 0.55); box-shadow: 0 0 22px rgba(0, 245, 160, 0.14); }
+    .nasa-kpi-box span.k-lbl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+    .nasa-kpi-box strong.k-val {
+      display: block;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-top: 5px;
+      line-height: 1.1;
+    }
+    .nasa-kpi-box small.k-sub {
+      display: block;
+      font-size: 0.7rem;
+      color: #7dd3fc;
+      margin-top: 4px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Barra de 5 Estações Táticas */
+    .nasa-station-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 15px;
+      background: rgba(4, 10, 24, 0.88);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      padding: 6px;
+      border-radius: 14px;
+    }
+    .nasa-station-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #94a3b8;
+      padding: 10px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.81rem;
+      transition: 0.2s;
+    }
+    .nasa-station-btn:hover { color: #ffffff; background: rgba(0, 229, 255, 0.06); }
+    .nasa-station-btn.active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(59, 130, 246, 0.22));
+      border-color: #00e5ff;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.2);
+    }
+    .nasa-station-pane { display: none; animation: fadeInView 0.25s ease; }
+    .nasa-station-pane.active { display: block; }
+
+    /* Estação 1: Radar Orbital + Mapa + Online Dock */
+    .nasa-orbital-grid {
+      display: grid;
+      grid-template-columns: 265px 1fr 310px;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .nasa-card {
+      background: linear-gradient(165deg, rgba(10, 19, 38, 0.92), rgba(4, 9, 20, 0.97));
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 14px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .nasa-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+      padding-bottom: 9px;
+    }
+    .nasa-card-head h4 {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Scope Orbital */
+    .nasa-radar-scope {
+      width: 210px;
+      height: 210px;
+      margin: 4px auto;
+      border-radius: 50%;
+      position: relative;
+      background: radial-gradient(circle, rgba(0, 245, 160, 0.13) 0%, rgba(0, 229, 255, 0.04) 48%, rgba(2, 6, 18, 0.96) 75%);
+      border: 2px solid rgba(0, 229, 255, 0.45);
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.16), inset 0 0 28px rgba(0, 245, 160, 0.12);
+      overflow: hidden;
+    }
+    .nasa-radar-scope::before, .nasa-radar-scope::after {
+      content: '';
+      position: absolute;
+      inset: 22%;
+      border-radius: 50%;
+      border: 1px dashed rgba(0, 229, 255, 0.28);
+      pointer-events: none;
+    }
+    .nasa-radar-scope::after { inset: 46%; }
+    .nasa-radar-cross-h, .nasa-radar-cross-v {
+      position: absolute;
+      background: rgba(0, 229, 255, 0.18);
+      pointer-events: none;
+    }
+    .nasa-radar-cross-h { left: 0; right: 0; top: 50%; height: 1px; }
+    .nasa-radar-cross-v { top: 0; bottom: 0; left: 50%; width: 1px; }
+    .nasa-radar-beam {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 50%; height: 50%;
+      background: conic-gradient(from 0deg, rgba(0, 245, 160, 0.55), transparent 65deg);
+      transform-origin: top left;
+      animation: nasaOrbitSweep 3.2s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes nasaOrbitSweep { to { transform: rotate(360deg); } }
+    .nasa-blip {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      z-index: 5;
+    }
+    .nasa-blip::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      animation: blipPulse 1.6s infinite;
+    }
+
+    .nasa-online-dock {
+      flex: 1;
+      max-height: 395px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .nasa-online-item {
+      background: rgba(6, 13, 28, 0.92);
+      border: 1px solid rgba(0, 245, 160, 0.32);
+      border-left: 3px solid #00f5a0;
+      border-radius: 10px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Lead Score & Temperatura */
+    .nasa-score-pill {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.71rem;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .temp-hot { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #ef4444; }
+    .temp-warm { background: rgba(245, 158, 11, 0.20); color: #fde68a; border: 1px solid #f59e0b; }
+    .temp-cold { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border: 1px solid #38bdf8; }
+
+    .spy-session-card.is-vip {
+      border-color: #facc15 !important;
+      border-left-color: #facc15 !important;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.16);
+    }
+    .spy-session-card.is-compact { padding: 11px 16px !important; }
+    .spy-session-card.is-compact .spy-chips-row { display: none; }
+
+    .nasa-crm-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-top: 10px;
+      margin-top: 8px;
+      border-top: 1px dashed rgba(56, 189, 248, 0.2);
+    }
+    .nasa-tag-chip {
+      background: rgba(168, 85, 247, 0.18);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      color: #e9d5ff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 800;
+    }
+    .nasa-compare-bar {
+      display: none;
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.18), rgba(0, 229, 255, 0.14));
+      border: 1px solid #c084fc;
+      border-radius: 12px;
+      padding: 11px 15px;
+      margin-bottom: 12px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nasa-compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Estação 3: Gráficos & Funil */
+    .nasa-charts-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .nasa-chart-wrap { position: relative; height: 240px; width: 100%; }
+    .nasa-dropoff-tag {
+      display: block;
+      font-size: 0.66rem;
+      color: #fca5a5;
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    /* Estação 4 & 5: Grids 2 colunas */
+    .nasa-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .nasa-sec-list { max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .nasa-sec-item {
+      background: rgba(6, 13, 28, 0.9);
+      border: 1px solid #1e2d4a;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.81rem;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nasa-sec-item.is-err { border-left: 3px solid #ef4444; background: rgba(239, 68, 68, 0.08); }
+
+    @media (max-width: 1200px) {
+      .nasa-kpi-row { grid-template-columns: repeat(3, 1fr); }
+      .nasa-orbital-grid { grid-template-columns: 1fr; }
+      .nasa-station-tabs { grid-template-columns: repeat(2, 1fr); }
+      .nasa-charts-grid, .nasa-two-col, .nasa-compare-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .nasa-kpi-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+
 </head>
 <body>
 
@@ -2853,157 +3226,352 @@
         </div>
 
         <div id="view-trafego" class="page-view">
-          <div class="page-title">
-            <div>
-              <h1>Monitor de Atividade (Console Espião)</h1>
-              <p>Rastreamento em tempo real com GPS Exato, IP + Operadora, CNPJ, Raio-X completo do dispositivo, mapa nítido e funil do dia.</p>
+          <!-- CABEÇALHO ORBITAL NASA -->
+          <div class="nasa-spy-header">
+            <div class="nasa-spy-title">
+              <h1>
+                <i class="fas fa-satellite" style="color:#00e5ff;"></i>
+                MONITOR ESPIÃO ORBITAL <span style="font-size:0.72rem; background:rgba(0,229,255,0.16); color:#00e5ff; border:1px solid #00e5ff; padding:3px 10px; border-radius:999px;">NASA V7</span>
+              </h1>
+              <div class="nasa-spy-sub">
+                <span><i class="fas fa-circle" style="color:#00f5a0; font-size:0.5rem;"></i> LINK FIREBASE AO VIVO</span>
+                <span id="nasa-spy-clock"><i class="far fa-clock"></i> --:--:-- SP</span>
+                <span id="nasa-spy-epm"><i class="fas fa-bolt" style="color:#fbbf24;"></i> 0 eventos/min</span>
+                <span id="nasa-spy-blocked-count"><i class="fas fa-shield-alt" style="color:#c084fc;"></i> 0 bots barrados</span>
+              </div>
             </div>
-            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-              <button class="btn btn-secondary" id="btn-spy-hide-bots" style="padding: 10px 15px; font-size: 0.85rem; border-color: var(--success);" onclick="alternarOcultarBotsEspiao()" title="Esconde acessos automáticos de robôs (800x600 Linux)">
-                <i class="fas fa-robot" style="color: var(--success);"></i> Ocultar Bots: ON
+            <div class="nasa-spy-actions">
+              <button type="button" class="nasa-hud-btn is-on" id="btn-spy-hide-bots" onclick="alternarOcultarBotsEspiao()" title="Filtrar robôs e datacenters">
+                <i class="fas fa-robot"></i> Bots: OFF
               </button>
-              <button class="btn btn-secondary" id="btn-spy-ignore-me" style="padding: 10px 15px; font-size: 0.85rem;" onclick="alternarIgnorarMeuAparelho()" title="Não contabilizar seus próprios acessos de teste neste navegador">
-                <i class="fas fa-user-secret"></i> Ignorar meu aparelho: OFF
+              <button type="button" class="nasa-hud-btn is-on" id="btn-nasa-sound" onclick="alternarSomNasaEspiao()" title="Alertas sonoros NASA para novos leads/erros">
+                <i class="fas fa-volume-up"></i> Som: ON
               </button>
-              <button class="btn btn-secondary" id="btn-spy-pause" style="padding: 10px 15px; font-size: 0.85rem;" onclick="alternarPausaFeedEspiao()">
-                <i class="fas fa-pause"></i> Pausar Feed
+              <button type="button" class="nasa-hud-btn" id="btn-spy-ignore-me" onclick="alternarIgnorarMeuAparelho()">
+                <i class="fas fa-user-secret"></i> Ignorar PC: OFF
               </button>
-              <a href="https://clarity.microsoft.com/" target="_blank" class="btn btn-primary" style="padding: 10px 16px; font-size: 0.85rem;"><i class="fas fa-video"></i> Gravações (Clarity)</a>
+              <button type="button" class="nasa-hud-btn" id="btn-spy-pause" onclick="alternarPausaFeedEspiao()">
+                <i class="fas fa-pause"></i> Pausar
+              </button>
+              <button type="button" class="nasa-hud-btn" id="btn-nasa-warroom" onclick="alternarModoWarRoomNasa()" title="Expandir em tela cheia NASA">
+                <i class="fas fa-expand"></i> War Room
+              </button>
+              <select id="spy-periodo-select" onchange="trocarPeriodoEspiao()" class="nasa-hud-btn" style="padding:7px 10px;">
+                <option value="1h">Última hora</option>
+                <option value="hoje" selected>Hoje (00h+)</option>
+                <option value="7d">Últimos 7 dias</option>
+              </select>
+              <a href="https://clarity.microsoft.com/" target="_blank" class="nasa-hud-btn" style="border-color:#3b82f6; color:#93c5fd;">
+                <i class="fas fa-video"></i> Clarity
+              </a>
             </div>
           </div>
 
-          <div class="stats-grid" style="margin-bottom: 24px;">
-             <div class="stat-card c-success" style="border-color: var(--success); border-width: 2px; box-shadow: 0 0 20px rgba(16,185,129,0.2);">
-               <div class="stat-icon" style="background: var(--success); color: #000;"><i class="fas fa-broadcast-tower"></i></div>
-               <div class="stat-info">
-                  <h3 style="color: var(--success); font-weight: 900; display:flex; align-items:center; gap:8px;">
-                    <span class="pulse-online"></span> ONLINE AGORA
-                  </h3>
-                  <p id="trafego-agora" style="font-size: 3rem; color: var(--success);">0</p>
-                  <span id="trafego-agora-sub" style="font-size: 0.8rem; color: #cbd5e1; font-weight: 700;">0 ativos na tela • 0 em outra aba</span>
-               </div>
-             </div>
-             <div class="stat-card c-primary">
-               <div class="stat-icon"><i class="fas fa-users"></i></div>
-               <div class="stat-info"><h3>Visitantes (Hoje)</h3><p id="trafego-hoje">0</p></div>
-             </div>
-             <div class="stat-card c-warning">
-               <div class="stat-icon"><i class="fas fa-arrow-trend-up"></i></div>
-               <div class="stat-info"><h3>Pico Máximo (Salvo)</h3><p id="trafego-pico">0</p></div>
-             </div>
-             <div class="stat-card c-gemini">
-               <div class="stat-icon"><i class="fas fa-map-marker-alt"></i></div>
-               <div class="stat-info">
-                  <h3>GPS Exato / Alertas</h3>
-                  <p id="trafego-gps-count" style="font-size: 2.1rem;">0 / <span id="trafego-err-count" style="color: var(--danger);">0</span></p>
-               </div>
-             </div>
-          </div>
-
-          <!-- BARRA TELEMETRIA REAL VERIFICADA (MOBILE vs DESKTOP + CONVERSÃO REAL + AÇÃO RÁPIDA) -->
-          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-bottom:18px;">
-            <div style="background:#0a1426; border:1px solid #1e3a5f; border-radius:12px; padding:12px 16px;">
-              <span style="font-size:0.7rem; color:#94a3b8; font-weight:800; text-transform:uppercase; display:block;">Celular vs Computador (Real)</span>
-              <strong id="spy-real-device-split" style="font-size:1.1rem; color:#38bdf8;">--% Celular • --% PC</strong>
+          <!-- 6 KPIs TELEMÉTRICOS COMPACTOS -->
+          <div class="nasa-kpi-row">
+            <div class="nasa-kpi-box kpi-live">
+              <span class="k-lbl"><span class="pulse-online" style="width:7px;height:7px;"></span> Online Agora</span>
+              <strong class="k-val" id="trafego-agora" style="color:#00f5a0;">0</strong>
+              <small class="k-sub" id="trafego-agora-sub">0 na tela • 0 outra aba</small>
             </div>
-            <div style="background:#0a1426; border:1px solid #1e3a5f; border-radius:12px; padding:12px 16px;">
-              <span style="font-size:0.7rem; color:#94a3b8; font-weight:800; text-transform:uppercase; display:block;">Leads c/ CNPJ Capturado</span>
-              <strong id="spy-real-leads-cnpj" style="font-size:1.1rem; color:#6ee7b7;">0 sessão(ões)</strong>
+            <div class="nasa-kpi-box">
+              <span class="k-lbl"><i class="fas fa-users" style="color:#38bdf8;"></i> Visitantes Hoje</span>
+              <strong class="k-val" id="trafego-hoje">0</strong>
+              <small class="k-sub" id="spy-real-device-split">--% Cel • --% PC</small>
             </div>
-            <div style="background:#0a1426; border:1px solid #1e3a5f; border-radius:12px; padding:12px 16px;">
-              <span style="font-size:0.7rem; color:#94a3b8; font-weight:800; text-transform:uppercase; display:block;">Taxa Real (Entrou → Enviou)</span>
-              <strong id="spy-real-conv-rate" style="font-size:1.1rem; color:#fde047;">0%</strong>
+            <div class="nasa-kpi-box">
+              <span class="k-lbl"><i class="fas fa-fire" style="color:#ef4444;"></i> Leads Quentes</span>
+              <strong class="k-val" id="nasa-kpi-hot" style="color:#fca5a5;">0</strong>
+              <small class="k-sub" id="spy-real-leads-cnpj">0 com CNPJ</small>
             </div>
-            <div style="background:#0a1426; border:1px solid #1e3a5f; border-radius:12px; padding:12px 16px;">
-              <span style="font-size:0.7rem; color:#94a3b8; font-weight:800; text-transform:uppercase; display:block;">Precisão de Localização</span>
-              <strong id="spy-real-gps-rate" style="font-size:1.1rem; color:#c084fc;">0 GPS • 0 IP</strong>
+            <div class="nasa-kpi-box">
+              <span class="k-lbl"><i class="fas fa-percentage" style="color:#fbbf24;"></i> Conversão Real</span>
+              <strong class="k-val" id="spy-real-conv-rate" style="color:#fde047; font-size:1.3rem;">0%</strong>
+              <small class="k-sub">Pico salvo: <span id="trafego-pico">0</span> online</small>
+            </div>
+            <div class="nasa-kpi-box">
+              <span class="k-lbl"><i class="fas fa-stopwatch" style="color:#c084fc;"></i> Engajamento</span>
+              <strong class="k-val" id="nasa-kpi-avgtime" style="color:#e9d5ff; font-size:1.3rem;">0s</strong>
+              <small class="k-sub" id="nasa-kpi-scroll">Scroll médio: 0%</small>
+            </div>
+            <div class="nasa-kpi-box">
+              <span class="k-lbl"><i class="fas fa-crosshairs" style="color:#10b981;"></i> GPS / Erros</span>
+              <strong class="k-val" id="trafego-gps-count" style="font-size:1.3rem;">0 / <span id="trafego-err-count" style="color:#ef4444;">0</span></strong>
+              <small class="k-sub" id="spy-real-gps-rate">0 GPS • 0 IP</small>
             </div>
           </div>
 
-          <!-- FUNIL DE CONVERSÃO DO DIA -->
-          <div class="spy-funnel-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-              <h4 style="margin: 0; color: white; font-size: 1rem; font-weight: 800;"><i class="fas fa-filter" style="color: var(--accent);"></i> Funil de Conversão de Hoje</h4>
-              <span style="font-size: 0.82rem; color: #94a3b8;">Acompanhe em qual etapa os contribuintes avançam ou param</span>
-            </div>
-            <div class="spy-funnel-grid">
-              <div class="spy-funnel-step"><span class="step-label">1. Entrou</span><strong class="step-num" id="funil-entrou">0</strong><span class="step-pct">100%</span></div>
-              <div class="spy-funnel-step"><span class="step-label">2. Iniciou</span><strong class="step-num" id="funil-consulta">0</strong><span class="step-pct" id="pct-consulta">0%</span></div>
-              <div class="spy-funnel-step"><span class="step-label">3. CPF / CNPJ</span><strong class="step-num" id="funil-cnpj">0</strong><span class="step-pct" id="pct-cnpj">0%</span></div>
-              <div class="spy-funnel-step"><span class="step-label">4. Anexou Doc</span><strong class="step-num" id="funil-anexo">0</strong><span class="step-pct" id="pct-anexo">0%</span></div>
-              <div class="spy-funnel-step"><span class="step-label">5. Enviou Form</span><strong class="step-num" id="funil-enviou" style="color: #60a5fa;">0</strong><span class="step-pct" id="pct-enviou">0%</span></div>
-              <div class="spy-funnel-step"><span class="step-label">6. Gerou PIX</span><strong class="step-num" id="funil-pix" style="color: #fbbf24;">0</strong><span class="step-pct" id="pct-pix">0%</span></div>
-              <div class="spy-funnel-step"><span class="step-label">7. Pagou PIX</span><strong class="step-num" id="funil-pagou" style="color: #34d399;">0</strong><span class="step-pct" id="pct-pagou">0%</span></div>
-            </div>
+          <!-- 5 ESTAÇÕES TÁTICAS DE COMANDO -->
+          <div class="nasa-station-tabs">
+            <button type="button" class="nasa-station-btn active" id="nasa-tab-orbital" onclick="mudarEstacaoNasa('orbital')">
+              <i class="fas fa-satellite-dish" style="color:#00e5ff;"></i> 1. Radar & Mapa
+            </button>
+            <button type="button" class="nasa-station-btn" id="nasa-tab-sessoes" onclick="mudarEstacaoNasa('sessoes')">
+              <i class="fas fa-crosshairs" style="color:#00f5a0;"></i> 2. Sessões & CRM (<span id="nasa-cnt-sessoes">0</span>)
+            </button>
+            <button type="button" class="nasa-station-btn" id="nasa-tab-graficos" onclick="mudarEstacaoNasa('graficos')">
+              <i class="fas fa-chart-area" style="color:#fbbf24;"></i> 3. Funil & Gráficos
+            </button>
+            <button type="button" class="nasa-station-btn" id="nasa-tab-seguranca" onclick="mudarEstacaoNasa('seguranca')">
+              <i class="fas fa-shield-virus" style="color:#ef4444;"></i> 4. Segurança & Erros (<span id="nasa-cnt-erros-tab">0</span>)
+            </button>
+            <button type="button" class="nasa-station-btn" id="nasa-tab-ia" onclick="mudarEstacaoNasa('ia')">
+              <i class="fas fa-brain" style="color:#c084fc;"></i> 5. IA & Relatórios
+            </button>
           </div>
 
-          <!-- MAPA AO VIVO NÍTIDO + RANKINGS -->
-          <div class="spy-map-grid">
-            <div class="spy-panel-box">
-              <h4>
-                <span><i class="fas fa-map-marked-alt" style="color: var(--success);"></i> Mapa Ao Vivo de Acessos</span>
-                <div class="spy-map-controls">
-                  <button type="button" class="spy-map-btn active" id="spy-map-style-ruas" onclick="trocarEstiloMapaEspiao('ruas')">Ruas (Nítido)</button>
-                  <button type="button" class="spy-map-btn" id="spy-map-style-satelite" onclick="trocarEstiloMapaEspiao('satelite')">Satélite</button>
-                  <button type="button" class="spy-map-btn" id="spy-map-style-escuro" onclick="trocarEstiloMapaEspiao('escuro')">Noturno</button>
-                  <button type="button" class="spy-map-btn" onclick="centralizarTodosPinsMapa()" title="Enquadrar todos os acessos"><i class="fas fa-expand-arrows-alt"></i> Centralizar</button>
+          <!-- ==================== ESTAÇÃO 1: RADAR & MAPA ORBITAL ==================== -->
+          <div id="nasa-pane-orbital" class="nasa-station-pane active">
+            <div class="nasa-orbital-grid">
+              <!-- Radar Circular Orbital -->
+              <div class="nasa-card" style="align-items:center; text-align:center;">
+                <div class="nasa-card-head" style="width:100%;">
+                  <h4><i class="fas fa-broadcast-tower" style="color:#00f5a0;"></i> Radar Orbital</h4>
+                  <span id="nasa-radar-blips-count" class="spy-badge spy-badge-gps">0 alvos</span>
                 </div>
-              </h4>
-              <div style="display: flex; gap: 16px; font-size: 0.78rem; font-weight: 700; color: #cbd5e1; margin-top: -6px;">
-                <span><i class="fas fa-circle" style="color: #10b981;"></i> GPS Exato</span>
-                <span><i class="fas fa-circle" style="color: #38bdf8;"></i> IP Aprox.</span>
-                <span><i class="fas fa-circle" style="color: #ef4444;"></i> Erro / Alerta</span>
+                <div class="nasa-radar-scope" id="nasa-radar-scope">
+                  <div class="nasa-radar-cross-h"></div>
+                  <div class="nasa-radar-cross-v"></div>
+                  <div class="nasa-radar-beam"></div>
+                  <div id="nasa-radar-blips-layer"></div>
+                </div>
+                <div style="width:100%; display:grid; grid-template-columns:1fr 1fr; gap:7px; font-size:0.74rem;">
+                  <div style="background:#060d1c; border:1px solid #1e2d4a; border-radius:8px; padding:7px;">
+                    <span style="color:#94a3b8; display:block;">Retorno</span>
+                    <strong id="nasa-kpi-return" style="color:#38bdf8;">0%</strong>
+                  </div>
+                  <div style="background:#060d1c; border:1px solid #1e2d4a; border-radius:8px; padding:7px;">
+                    <span style="color:#94a3b8; display:block;">Ações/Sessão</span>
+                    <strong id="nasa-kpi-avg-ev" style="color:#c084fc;">0</strong>
+                  </div>
+                </div>
+                <div style="font-size:0.72rem; color:#94a3b8; line-height:1.4;">
+                  Clique em qualquer ponto do radar para abrir a sessão ou assistir a tela ao vivo.
+                </div>
               </div>
-              <div id="spy-live-map"></div>
-            </div>
 
-            <div class="spy-panel-box">
-              <h4>
-                <span><i class="fas fa-city" style="color: var(--primary);"></i> Top Cidades / Bairros</span>
-                <span id="spy-fora-sp-badge" class="spy-badge spy-badge-err" style="display: none;"><i class="fas fa-exclamation-triangle"></i> Fora de SP: 0</span>
-              </h4>
-              <div class="spy-rank-list" id="spy-top-locais">
-                <div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 18px;">Aguardando acessos...</div>
+              <!-- Mapa Tático Leaflet -->
+              <div class="nasa-card">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-globe-americas" style="color:#00e5ff;"></i> Mapa Tático de Acessos</h4>
+                  <div class="spy-map-controls">
+                    <button type="button" class="spy-map-btn active" id="spy-map-style-ruas" onclick="trocarEstiloMapaEspiao('ruas')">Ruas</button>
+                    <button type="button" class="spy-map-btn" id="spy-map-style-satelite" onclick="trocarEstiloMapaEspiao('satelite')">Satélite</button>
+                    <button type="button" class="spy-map-btn" id="spy-map-style-escuro" onclick="trocarEstiloMapaEspiao('escuro')">Noturno</button>
+                    <button type="button" class="spy-map-btn" id="btn-nasa-heat" onclick="alternarHeatMapaNasa()" title="Camada de Calor"><i class="fas fa-fire"></i> Calor</button>
+                    <button type="button" class="spy-map-btn" id="btn-nasa-geofence" onclick="alternarGeofenceSPNasa()" title="Anel Grande SP"><i class="fas fa-draw-polygon"></i> Raio SP</button>
+                    <button type="button" class="spy-map-btn" id="btn-nasa-autotrack" onclick="alternarAutoTrackMapaNasa()" title="Seguir último acesso"><i class="fas fa-location-arrow"></i> Auto</button>
+                    <button type="button" class="spy-map-btn" onclick="centralizarTodosPinsMapa()" title="Enquadrar todos"><i class="fas fa-expand-arrows-alt"></i></button>
+                  </div>
+                </div>
+                <div id="spy-live-map" style="height:375px;"></div>
               </div>
 
-              <h4 style="margin-top: 6px;">
-                <span><i class="fas fa-bullhorn" style="color: var(--gemini-purple);"></i> Origem do Tráfego (Ads / Orgânico)</span>
-              </h4>
-              <div class="spy-rank-list" id="spy-top-origens">
-                <div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 18px;">Aguardando acessos...</div>
+              <!-- Dock de Alvos Online Agora -->
+              <div class="nasa-card">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-bolt" style="color:#00f5a0;"></i> Online Agora</h4>
+                  <span id="spy-fora-sp-badge" class="spy-badge spy-badge-err" style="display:none;">Fora SP: 0</span>
+                </div>
+                <div class="nasa-online-dock" id="nasa-online-dock">
+                  <div style="text-align:center; color:#94a3b8; padding:30px 10px; font-size:0.82rem;">Nenhum visitante online neste segundo.</div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- BARRA DE FILTROS + BUSCA + MODO SESSÕES / FEED -->
-          <div class="spy-toolbar">
-            <div class="wa-filter-tabs">
-              <button class="wa-filter-btn active" id="spy-mode-sessoes" onclick="mudarModoEspiao('sessoes')"><i class="fas fa-users"></i> Sessões</button>
-              <button class="wa-filter-btn" id="spy-mode-feed" onclick="mudarModoEspiao('feed')"><i class="fas fa-stream"></i> Feed</button>
+          <!-- ==================== ESTAÇÃO 2: SESSÕES & CRM ESPIÃO ==================== -->
+          <div id="nasa-pane-sessoes" class="nasa-station-pane">
+            <!-- Barra do Comparador Lado a Lado -->
+            <div class="nasa-compare-bar" id="nasa-compare-bar">
+              <span style="font-size:0.84rem; font-weight:800; color:#ffffff;" id="nasa-compare-status">0/2 sessões selecionadas para comparar</span>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="nasa-hud-btn is-on" onclick="abrirComparadorSessoesNasa()"><i class="fas fa-columns"></i> Comparar Agora</button>
+                <button type="button" class="nasa-hud-btn" onclick="limparComparadorNasa()"><i class="fas fa-times"></i> Limpar</button>
+              </div>
             </div>
-            <div class="spy-search-wrap">
-              <i class="fas fa-search"></i>
-              <input type="text" id="spy-search-input" placeholder="Buscar IP, cidade, operadora, CNPJ, modelo..." onkeyup="renderizarMonitorEspiao()" />
-            </div>
-            <div class="wa-filter-tabs">
-              <button class="wa-filter-btn active" id="spy-flt-todos" onclick="definirFiltroEspiao('todos')">Todos</button>
-              <button class="wa-filter-btn" id="spy-flt-gps" onclick="definirFiltroEspiao('gps')">GPS Exato</button>
-              <button class="wa-filter-btn" id="spy-flt-cnpj" onclick="definirFiltroEspiao('cnpj')">CNPJ / Form</button>
-              <button class="wa-filter-btn" id="spy-flt-pix" onclick="definirFiltroEspiao('pix')">PIX</button>
-              <button class="wa-filter-btn" id="spy-flt-erro" onclick="definirFiltroEspiao('erro')">Erros</button>
-              <button class="wa-filter-btn" id="spy-flt-ads" onclick="definirFiltroEspiao('ads')">Ads</button>
-            </div>
-            <select id="spy-periodo-select" onchange="trocarPeriodoEspiao()" style="background: #070e1c; border: 1px solid #2b3d61; color: white; padding: 9px 14px; border-radius: 50px; font-size: 0.84rem; font-weight: 700;">
-              <option value="1h">Última hora</option>
-              <option value="hoje" selected>Hoje (00h+)</option>
-              <option value="7d">Últimos 7 dias</option>
-            </select>
-          </div>
+            <div id="nasa-compare-panel" style="display:none; margin-bottom:14px;"></div>
 
-          <div class="live-feed-box" id="live-feed-container" style="height: 580px; font-family: var(--font-base); background: #070d1a; border-color: #243554;">
+            <!-- Barra de Filtros Avançada -->
+            <div class="spy-toolbar" style="margin-bottom:12px;">
+              <div class="wa-filter-tabs">
+                <button class="wa-filter-btn active" id="spy-mode-sessoes" onclick="mudarModoEspiao('sessoes')"><i class="fas fa-users"></i> Sessões</button>
+                <button class="wa-filter-btn" id="spy-mode-feed" onclick="mudarModoEspiao('feed')"><i class="fas fa-stream"></i> Feed</button>
+              </div>
+              <div class="spy-search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="spy-search-input" placeholder="Buscar IP, cidade, operadora, CNPJ, tag, nota..." onkeyup="renderizarMonitorEspiao()" />
+              </div>
+              <div class="wa-filter-tabs">
+                <button class="wa-filter-btn active" id="spy-flt-todos" onclick="definirFiltroEspiao('todos')">Todos</button>
+                <button class="wa-filter-btn" id="spy-flt-online" onclick="definirFiltroEspiao('online')">🟢 Online</button>
+                <button class="wa-filter-btn" id="spy-flt-hot" onclick="definirFiltroEspiao('hot')">🔥 Quentes</button>
+                <button class="wa-filter-btn" id="spy-flt-vip" onclick="definirFiltroEspiao('vip')">⭐ VIP</button>
+                <button class="wa-filter-btn" id="spy-flt-gps" onclick="definirFiltroEspiao('gps')">GPS</button>
+                <button class="wa-filter-btn" id="spy-flt-cnpj" onclick="definirFiltroEspiao('cnpj')">CNPJ</button>
+                <button class="wa-filter-btn" id="spy-flt-pix" onclick="definirFiltroEspiao('pix')">PIX</button>
+                <button class="wa-filter-btn" id="spy-flt-erro" onclick="definirFiltroEspiao('erro')">Erros</button>
+                <button class="wa-filter-btn" id="spy-flt-ads" onclick="definirFiltroEspiao('ads')">Ads</button>
+              </div>
+              <select id="nasa-sort-select" onchange="renderizarMonitorEspiao()" class="nasa-hud-btn" style="padding:7px 11px;">
+                <option value="recentes">Ordenar: Recentes</option>
+                <option value="score">Ordenar: Maior Score</option>
+                <option value="tempo">Ordenar: Maior Tempo</option>
+                <option value="scroll">Ordenar: Maior Scroll</option>
+              </select>
+              <button type="button" class="nasa-hud-btn" id="btn-nasa-compact" onclick="alternarModoCompactoNasa()" title="Alternar cards compactos ou detalhados">
+                <i class="fas fa-compress-alt"></i> Compacto
+              </button>
+            </div>
+
+            <div class="live-feed-box" id="live-feed-container" style="height: 600px; font-family: var(--font-base); background: #050b18; border-color: rgba(0,229,255,0.22);">
               <div style="text-align: center; color: var(--text-muted); margin-top: 60px;"><i class="fas fa-circle-notch fa-spin"></i> Monitorando sessões e atividades em tempo real...</div>
+            </div>
           </div>
 
+          <!-- ==================== ESTAÇÃO 3: FUNIL & GRÁFICOS LIVE ==================== -->
+          <div id="nasa-pane-graficos" class="nasa-station-pane">
+            <!-- Funil de Conversão com Taxa de Abandono (Drop-off %) -->
+            <div class="spy-funnel-card" style="margin-bottom:14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <h4 style="margin: 0; color: white; font-size: 0.96rem; font-weight: 900;"><i class="fas fa-filter" style="color: #00e5ff;"></i> Funil de Conversão & Taxa de Abandono (Drop-off)</h4>
+                <span style="font-size: 0.78rem; color: #94a3b8;">Mostra exatamente em qual etapa os clientes desistem hoje</span>
+              </div>
+              <div class="spy-funnel-grid">
+                <div class="spy-funnel-step"><span class="step-label">1. Entrou</span><strong class="step-num" id="funil-entrou">0</strong><span class="step-pct">100%</span><span class="nasa-dropoff-tag">Base</span></div>
+                <div class="spy-funnel-step"><span class="step-label">2. Iniciou</span><strong class="step-num" id="funil-consulta">0</strong><span class="step-pct" id="pct-consulta">0%</span><span class="nasa-dropoff-tag" id="drop-consulta">Queda: 0%</span></div>
+                <div class="spy-funnel-step"><span class="step-label">3. CPF/CNPJ</span><strong class="step-num" id="funil-cnpj">0</strong><span class="step-pct" id="pct-cnpj">0%</span><span class="nasa-dropoff-tag" id="drop-cnpj">Queda: 0%</span></div>
+                <div class="spy-funnel-step"><span class="step-label">4. Anexou</span><strong class="step-num" id="funil-anexo">0</strong><span class="step-pct" id="pct-anexo">0%</span><span class="nasa-dropoff-tag" id="drop-anexo">Queda: 0%</span></div>
+                <div class="spy-funnel-step"><span class="step-label">5. Enviou</span><strong class="step-num" id="funil-enviou" style="color: #60a5fa;">0</strong><span class="step-pct" id="pct-enviou">0%</span><span class="nasa-dropoff-tag" id="drop-enviou">Queda: 0%</span></div>
+                <div class="spy-funnel-step"><span class="step-label">6. Gerou PIX</span><strong class="step-num" id="funil-pix" style="color: #fbbf24;">0</strong><span class="step-pct" id="pct-pix">0%</span><span class="nasa-dropoff-tag" id="drop-pix">Queda: 0%</span></div>
+                <div class="spy-funnel-step"><span class="step-label">7. Pagou PIX</span><strong class="step-num" id="funil-pagou" style="color: #34d399;">0</strong><span class="step-pct" id="pct-pagou">0%</span><span class="nasa-dropoff-tag" id="drop-pagou">Queda: 0%</span></div>
+              </div>
+            </div>
+
+            <!-- Gráficos Chart.js -->
+            <div class="nasa-charts-grid">
+              <div class="nasa-card">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-wave-square" style="color:#00e5ff;"></i> Fluxo de Acessos por Hora</h4>
+                </div>
+                <div class="nasa-chart-wrap"><canvas id="nasa-chart-hourly"></canvas></div>
+              </div>
+              <div class="nasa-card">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-mobile-alt" style="color:#c084fc;"></i> Dispositivos & Sistemas</h4>
+                </div>
+                <div class="nasa-chart-wrap"><canvas id="nasa-chart-devices"></canvas></div>
+              </div>
+            </div>
+
+            <!-- Rankings: Cidades, Origens & Operadoras (ISPs) -->
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:14px;">
+              <div class="nasa-card">
+                <div class="nasa-card-head"><h4><i class="fas fa-city" style="color:#38bdf8;"></i> Top Cidades / Bairros</h4></div>
+                <div class="spy-rank-list" id="spy-top-locais" style="max-height:220px;"></div>
+              </div>
+              <div class="nasa-card">
+                <div class="nasa-card-head"><h4><i class="fas fa-bullhorn" style="color:#c084fc;"></i> Origem do Tráfego</h4></div>
+                <div class="spy-rank-list" id="spy-top-origens" style="max-height:220px;"></div>
+              </div>
+              <div class="nasa-card">
+                <div class="nasa-card-head"><h4><i class="fas fa-broadcast-tower" style="color:#fbbf24;"></i> Top Operadoras (ISPs)</h4></div>
+                <div class="spy-rank-list" id="nasa-top-isps" style="max-height:220px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== ESTAÇÃO 4: SEGURANÇA, ERROS, BLACKLIST & WATCHLIST ==================== -->
+          <div id="nasa-pane-seguranca" class="nasa-station-pane">
+            <div class="nasa-two-col">
+              <!-- Console de Erros & Rage Clicks -->
+              <div class="nasa-card" style="border-color: rgba(239, 68, 68, 0.35);">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-bug" style="color:#ef4444;"></i> Console de Erros & Rage Clicks</h4>
+                  <span id="nasa-err-total-badge" class="spy-badge spy-badge-err">0 ocorrências</span>
+                </div>
+                <div class="nasa-sec-list" id="nasa-errors-console">
+                  <div style="text-align:center; color:#94a3b8; padding:26px;">Nenhum erro ou travamento detectado neste período.</div>
+                </div>
+              </div>
+
+              <!-- Inspetor de Bots & Datacenters Barrados -->
+              <div class="nasa-card">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-robot" style="color:#fbbf24;"></i> Inspetor de Bots & Datacenters Barrados</h4>
+                  <span id="nasa-bots-total-badge" class="spy-badge spy-badge-ip">0 bloqueados</span>
+                </div>
+                <div class="nasa-sec-list" id="nasa-bots-inspector">
+                  <div style="text-align:center; color:#94a3b8; padding:26px;">Nenhum bot detectado neste período.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="nasa-two-col">
+              <!-- Blacklist de IPs -->
+              <div class="nasa-card">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-ban" style="color:#ef4444;"></i> Blacklist de IPs (Ocultar do Monitor)</h4>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <input type="text" id="nasa-blacklist-input" class="form-input" placeholder="Digite o IP para bloquear (ex: 189.10.20.30)" style="padding:9px 12px; font-size:0.84rem;" />
+                  <button type="button" class="nasa-hud-btn is-danger" onclick="adicionarIpBlacklistNasa()"><i class="fas fa-plus"></i> Bloquear</button>
+                </div>
+                <div class="nasa-sec-list" id="nasa-blacklist-list" style="max-height:190px;"></div>
+              </div>
+
+              <!-- Watchlist de IPs / CNPJs Alvo -->
+              <div class="nasa-card" style="border-color: rgba(0, 245, 160, 0.35);">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-crosshairs" style="color:#00f5a0;"></i> Watchlist — Alerta Sonoro de Alvo</h4>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <input type="text" id="nasa-watchlist-input" class="form-input" placeholder="IP, CNPJ ou Cidade alvo (ex: Diadema ou 12.345...)" style="padding:9px 12px; font-size:0.84rem;" />
+                  <button type="button" class="nasa-hud-btn is-on" onclick="adicionarAlvoWatchlistNasa()"><i class="fas fa-bell"></i> Vigiar</button>
+                </div>
+                <div class="nasa-sec-list" id="nasa-watchlist-list" style="max-height:190px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== ESTAÇÃO 5: INTELIGÊNCIA IA & EXPORTAÇÕES ==================== -->
+          <div id="nasa-pane-ia" class="nasa-station-pane">
+            <div class="nasa-two-col">
+              <!-- Diagnóstico Tático IA -->
+              <div class="nasa-card" style="border-color: rgba(192, 132, 252, 0.45);">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-brain" style="color:#c084fc;"></i> Diagnóstico Tático IA (Multi-IA)</h4>
+                  <button type="button" class="btn btn-gemini" id="btn-nasa-diag-ia" style="padding:8px 15px; font-size:0.82rem;" onclick="gerarDiagnosticoEspiaoIA()">
+                    <i class="fas fa-magic"></i> Analisar Tráfego Agora
+                  </button>
+                </div>
+                <div id="nasa-ia-diag-box" style="background:#050b18; border:1px solid #1e2d4a; border-radius:10px; padding:16px; min-height:220px; color:#e2e8f0; font-size:0.9rem; line-height:1.6;">
+                  Clique em <strong>Analisar Tráfego Agora</strong> para a IA ler todas as sessões, funil, erros e origens do período e gerar um plano de ação imediato para aumentar suas conversões.
+                </div>
+              </div>
+
+              <!-- Exportações Forenses & Relatório Executivo PDF -->
+              <div class="nasa-card">
+                <div class="nasa-card-head">
+                  <h4><i class="fas fa-file-export" style="color:#00e5ff;"></i> Exportações Forenses & Relatório PDF NASA</h4>
+                </div>
+                <p style="font-size:0.85rem; color:#94a3b8; line-height:1.5; margin:0;">
+                  Exporte todos os dados captados pelo Monitor Espião Orbital com Lead Score, IP, Operadora, GPS, CNPJ, Origem e Tags CRM.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr; gap:10px; margin-top:4px;">
+                  <button type="button" class="btn btn-primary" style="padding:13px 18px; font-size:0.9rem;" onclick="exportarRelatorioPdfNasa()">
+                    <i class="fas fa-file-pdf"></i> Gerar Relatório Executivo PDF (NASA)
+                  </button>
+                  <button type="button" class="btn btn-success" style="padding:13px 18px; font-size:0.9rem;" onclick="exportarSessoesCsvNasa()">
+                    <i class="fas fa-file-csv"></i> Exportar Planilha de Sessões (CSV / Excel)
+                  </button>
+                  <button type="button" class="btn btn-secondary" style="padding:13px 18px; font-size:0.9rem;" onclick="exportarBackupJsonNasa()">
+                    <i class="fas fa-code"></i> Baixar Backup Forense Completo (JSON)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div id="view-laboratorio" class="page-view">
@@ -5248,6 +5816,9 @@
             <button class="btn btn-gemini" id="wa-modal-btn-analyze-all" style="padding: 9px 16px; font-size: 0.86rem;" onclick="analisarConversaAtualWhatsApp()">
               <i class="fas fa-wand-magic-sparkles"></i> Analisar Conversa (PDF/Img/Áudio)
             </button>
+            <button class="wa-btn-sm" id="wa-modal-btn-send-dossie" style="background: rgba(16, 185, 129, 0.16); border-color: var(--success); color: #6ee7b7;" onclick="abrirPainelEnviarDocsParaDossie()" title="Enviar fotos e PDFs recebidos neste chat direto para o Dossiê do cliente no Firebase">
+              <i class="fas fa-folder-plus"></i> Enviar Docs p/ Dossiê
+            </button>
             <button class="wa-btn-sm btn-reset" onclick="resetarConversaNoModal()">
               <i class="fas fa-redo"></i> Resetar Conversa
             </button>
@@ -5265,6 +5836,25 @@
         <div class="wa-modal-split" id="wa-modal-split">
           <!-- COLUNA ESQUERDA: CHAT + RESPOSTA -->
           <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+            <div id="wa-dossie-export-box" style="display:none; background:#071224; border:1.5px solid var(--success); border-radius:12px; padding:14px 16px; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="color:#6ee7b7; font-size:0.88rem;"><i class="fas fa-folder-plus"></i> Enviar Documentos do WhatsApp para o Dossiê</strong>
+                <button type="button" class="wa-btn-sm" style="padding:4px 9px; font-size:0.74rem;" onclick="fecharPainelEnviarDocsParaDossie()"><i class="fas fa-times"></i> Fechar</button>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                <label style="font-size:0.74rem; color:#94a3b8; font-weight:800; text-transform:uppercase;">1. Escolha o Processo (Dossiê) de Destino:</label>
+                <select id="wa-dossie-process-select" class="form-input" style="padding:9px 12px; font-size:0.85rem;"></select>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                <label style="font-size:0.74rem; color:#94a3b8; font-weight:800; text-transform:uppercase;">2. Documentos / Fotos recebidos nesta conversa:</label>
+                <div id="wa-dossie-media-list" style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto;"></div>
+              </div>
+              <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-success" id="btn-wa-confirm-dossie" style="padding:9px 18px; font-size:0.85rem;" onclick="confirmarEnvioDocsWAParaDossie()">
+                  <i class="fas fa-cloud-upload-alt"></i> Salvar no Dossiê Agora
+                </button>
+              </div>
+            </div>
             <div class="wa-modal-chat-body" id="wa-modal-messages">
               <div style="text-align: center; color: var(--text-muted); margin: auto;">Carregando histórico...</div>
             </div>
@@ -8273,11 +8863,175 @@ Retorne APENAS um JSON array (sem markdown):
         document.getElementById('wa-modal-box')?.classList.remove('wa-split-open');
     };
 
+    window.fecharPainelEnviarDocsParaDossie = () => {
+        const box = document.getElementById('wa-dossie-export-box');
+        if (box) box.style.display = 'none';
+    };
+
     window.fecharModalChatWhatsApp = () => {
         document.getElementById('modalChatWhatsApp').style.display = 'none';
         fecharPainelAnaliseWA();
+        fecharPainelEnviarDocsParaDossie();
         waModalPhoneAtual = null;
         window._waModalHistoryHash = null;
+    };
+
+    window.abrirPainelEnviarDocsParaDossie = () => {
+        const box = document.getElementById('wa-dossie-export-box');
+        const sel = document.getElementById('wa-dossie-process-select');
+        const list = document.getElementById('wa-dossie-media-list');
+        if (!box || !sel || !list) return;
+
+        const hist = Array.isArray(window._waModalHistoryAtual) ? window._waModalHistoryAtual : [];
+        const midias = hist
+            .filter(m => m.media && m.media.id && (m.media.type === 'image' || m.media.type === 'document'))
+            .map((m, idx) => ({
+                idx,
+                id: m.media.id,
+                type: m.media.type,
+                mime_type: m.media.mime_type || (m.media.type === 'document' ? 'application/pdf' : 'image/jpeg'),
+                filename: m.media.filename || (m.media.type === 'document' ? `documento_wa_${idx + 1}.pdf` : `foto_wa_${idx + 1}.jpg`),
+                caption: m.media.caption || '',
+                ts: m.ts || Date.now()
+            }));
+
+        window._waDocsParaDossieAtual = midias;
+
+        if (midias.length === 0) {
+            showToast("Sem Arquivos", "Esta conversa não possui fotos ou PDFs recebidos para enviar ao dossiê.", "warning");
+            return;
+        }
+
+        // Tenta identificar automaticamente o processo pelo telefone ou por CNPJ/CPF citado na conversa
+        const textoChat = hist.map(m => String(m.content || '')).join(' ');
+        const docsNoChat = (textoChat.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g) || [])
+            .map(d => d.replace(/\D/g, ''));
+        const telLimpo = String(waModalPhoneAtual || '').replace(/\D/g, '');
+        const telFinal8 = telLimpo.slice(-8);
+
+        let idAutoSelecionado = '';
+        sel.innerHTML = '<option value="__NOVO__">➕ Criar Novo Processo na Malha Fina com estes arquivos</option>';
+        (todosProcessos || []).forEach(proc => {
+            if (!proc || !proc.id) return;
+            const cnpjLimpo = String(proc.cnpj || '').replace(/\D/g, '');
+            const procTel = String(proc.telefone || '').replace(/\D/g, '');
+            const bateDoc = cnpjLimpo && docsNoChat.includes(cnpjLimpo);
+            const bateTel = telFinal8.length === 8 && procTel.endsWith(telFinal8);
+            if (!idAutoSelecionado && (bateDoc || bateTel)) {
+                idAutoSelecionado = proc.id;
+            }
+            const label = `${proc.nome || 'Sem Nome'} (${proc.cnpj || 'S/Doc'}) — ${proc.status || 'Pendente'}`;
+            sel.innerHTML += `<option value="${proc.id}">${escaparHtmlWA(label)}</option>`;
+        });
+
+        if (idAutoSelecionado) {
+            sel.value = idAutoSelecionado;
+        }
+
+        list.innerHTML = midias.map((md, i) => {
+            const icone = md.type === 'document' ? '<i class="fas fa-file-pdf" style="color:#f87171;"></i>' : '<i class="fas fa-image" style="color:#38bdf8;"></i>';
+            const hora = new Date(md.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            return `<label style="display:flex; align-items:center; gap:9px; background:#040a16; border:1px solid #1e3254; padding:7px 10px; border-radius:8px; cursor:pointer; font-size:0.82rem; color:#e2e8f0;">
+                <input type="checkbox" class="wa-dossie-chk" value="${i}" checked style="width:15px; height:15px; accent-color:#10b981;" />
+                ${icone}
+                <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong>${escaparHtmlWA(md.filename)}</strong>${md.caption ? ` — ${escaparHtmlWA(md.caption)}` : ''}</span>
+                <span style="font-size:0.72rem; color:#94a3b8; font-family:var(--font-code);">${hora}</span>
+            </label>`;
+        }).join('');
+
+        box.style.display = 'flex';
+    };
+
+    window.confirmarEnvioDocsWAParaDossie = async () => {
+        const sel = document.getElementById('wa-dossie-process-select');
+        const btn = document.getElementById('btn-wa-confirm-dossie');
+        const checks = Array.from(document.querySelectorAll('.wa-dossie-chk:checked'));
+        if (checks.length === 0) {
+            showToast("Selecione um arquivo", "Marque pelo menos 1 foto ou PDF para enviar ao dossiê.", "warning");
+            return;
+        }
+
+        const midias = window._waDocsParaDossieAtual || [];
+        const escolhidos = checks.map(c => midias[Number(c.value)]).filter(Boolean);
+        const targetId = sel.value;
+
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando arquivos no R2...';
+
+        try {
+            const novasEvidencias = [];
+            for (const md of escolhidos) {
+                const mediaUrl = `${CLOUDFLARE_WORKER_URL}/api/media?id=${encodeURIComponent(md.id)}&filename=${encodeURIComponent(md.filename)}`;
+                const respBin = await fetch(mediaUrl);
+                if (!respBin.ok) throw new Error(`Falha ao baixar "${md.filename}" da Meta (HTTP ${respBin.status})`);
+                const blob = await respBin.blob();
+
+                const fd = new FormData();
+                fd.append('file', blob, md.filename);
+                const upResp = await fetch(`${CLOUDFLARE_WORKER_URL}/api/upload`, { method: 'POST', body: fd });
+                const upJson = await upResp.json().catch(() => ({}));
+                if (!upResp.ok || !upJson.success || !upJson.url) {
+                    throw new Error(upJson.error || `Falha ao salvar "${md.filename}" no armazenamento R2.`);
+                }
+
+                const ehPdf = md.type === 'document' || /\.pdf$/i.test(md.filename) || (md.mime_type || '').includes('pdf');
+                novasEvidencias.push({
+                    nome: md.caption ? `${md.filename} (${md.caption})` : md.filename,
+                    url: upJson.url,
+                    tipo: ehPdf ? 'pdf' : 'imagem',
+                    origem: 'whatsapp',
+                    criado_em: Date.now()
+                });
+            }
+
+            if (targetId === '__NOVO__') {
+                const hist = Array.isArray(window._waModalHistoryAtual) ? window._waModalHistoryAtual : [];
+                const textoChat = hist.map(m => String(m.content || '')).join(' ');
+                const docMatch = textoChat.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
+                const docDetectado = docMatch ? docMatch[0] : formatarTelefoneWA(waModalPhoneAtual);
+
+                await addDoc(collection(db, "pedidos"), {
+                    cnpj: docDetectado,
+                    nome: `Cliente WhatsApp (${formatarTelefoneWA(waModalPhoneAtual)})`,
+                    telefone: formatarTelefoneWA(waModalPhoneAtual),
+                    tipo: "Outros",
+                    status: "Em Análise",
+                    data: new Date().toLocaleString('pt-BR'),
+                    timestamp: Date.now(),
+                    docs: ["Documentos recebidos via WhatsApp"],
+                    evidencias: novasEvidencias,
+                    total_evidencias: novasEvidencias.length,
+                    valor: "",
+                    pago: false
+                });
+                showToast("Novo Dossiê Criado!", `${novasEvidencias.length} arquivo(s) do WhatsApp salvos em um novo processo na Malha Fina.`, "success");
+                registrarLog("WhatsApp → Dossiê", `Criou novo processo com ${novasEvidencias.length} documento(s) do chat ${waModalPhoneAtual}`);
+            } else {
+                const docRef = doc(db, "pedidos", targetId);
+                const snap = await getDoc(docRef);
+                if (!snap.exists()) throw new Error("Processo selecionado não encontrado no Firebase.");
+                const dadosAtuais = snap.data() || {};
+                const evidenciasAtuais = Array.isArray(dadosAtuais.evidencias) ? dadosAtuais.evidencias : [];
+                const evidenciasFinais = [...evidenciasAtuais, ...novasEvidencias];
+
+                await updateDoc(docRef, {
+                    evidencias: evidenciasFinais,
+                    total_evidencias: evidenciasFinais.length
+                });
+
+                showToast("Anexado ao Dossiê!", `${novasEvidencias.length} arquivo(s) do WhatsApp enviados para a aba Provas Documentais.`, "success");
+                registrarLog("WhatsApp → Dossiê", `Anexou ${novasEvidencias.length} arquivo(s) do chat ${waModalPhoneAtual} ao processo ${targetId}`);
+            }
+
+            fecharPainelEnviarDocsParaDossie();
+        } catch (err) {
+            console.error(err);
+            showToast("Erro ao Enviar Docs", err.message || "Não foi possível salvar os arquivos no dossiê.", "error");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
     };
 
     window.atualizarHistoricoModalWhatsApp = async (silencioso = false) => {
@@ -9272,9 +10026,18 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
               dadosDoCliente.evidencias.forEach(fotoObject => {
                   const caixaDaFoto = document.createElement('div'); 
                   caixaDaFoto.className = 'gallery-item'; 
-                  caixaDaFoto.title = fotoObject.nome || 'Documento';
-                  caixaDaFoto.onclick = () => abrirLightbox(fotoObject.url, fotoObject.nome);
-                  caixaDaFoto.innerHTML = `<img src="${fotoObject.url}"><div class="overlay"><i class="fas fa-search-plus"></i></div>`; 
+                  const nomeDoc = fotoObject.nome || 'Documento';
+                  const urlDoc = fotoObject.url || '';
+                  const ehPdf = /\.pdf(\?|$)/i.test(urlDoc) || /\.pdf$/i.test(nomeDoc) || fotoObject.tipo === 'pdf';
+                  caixaDaFoto.title = nomeDoc;
+                  if (ehPdf) {
+                      caixaDaFoto.style.border = '2px solid #f87171';
+                      caixaDaFoto.onclick = () => window.open(urlDoc, '_blank');
+                      caixaDaFoto.innerHTML = `<div class="badge-assinado" style="background:#dc2626;"><i class="fas fa-file-pdf"></i> PDF</div><div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;color:#e2e8f0;gap:8px;"><i class="fas fa-file-pdf" style="font-size:3rem;color:#f87171;"></i><span style="font-size:0.78rem;font-weight:700;word-break:break-word;">${escaparHtmlWA(nomeDoc)}</span></div><div class="overlay"><i class="fas fa-external-link-alt"></i></div>`;
+                  } else {
+                      caixaDaFoto.onclick = () => abrirLightbox(urlDoc, nomeDoc);
+                      caixaDaFoto.innerHTML = `<img src="${urlDoc}"><div class="overlay"><i class="fas fa-search-plus"></i></div>`;
+                  }
                   galeriaHTML.appendChild(caixaDaFoto);
               });
           }
@@ -15407,7 +16170,7 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
     };
 
     // ----------------------------------------------------
-    // MONITOR DE PULSO REAL 3.0 (MAPA NÍTIDO + RAIO-X + ANTI-BOT)
+    // MONITOR ESPIÃO ORBITAL NASA V7 (32 FUNÇÕES + 5 ESTAÇÕES)
     // ----------------------------------------------------
     let sessoesAtivas = {};
     let picoMaximo = 0;
@@ -15419,8 +16182,39 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
     let spyUnsubLogs = null;
     let spyExpandedSessions = new Set();
     let spyLeafletLayer = null;
+    let spyHeatLayer = null;
+    let spyGeofenceLayer = null;
     let spyTileLayer = null;
     let spyMapBoundsPoints = [];
+
+    // Estados NASA V7
+    let nasaEstacaoAtual = 'orbital';
+    let nasaSomAtivo = localStorage.getItem('nasa_spy_sound') !== '0';
+    let nasaModoCompacto = false;
+    let nasaHeatAtivo = false;
+    let nasaGeofenceAtivo = false;
+    let nasaAutoTrackAtivo = false;
+    let nasaWarRoomAtivo = false;
+    let nasaCompareIds = [];
+    let nasaLastSessions = [];
+    let nasaLastBots = [];
+    let nasaChartHourly = null;
+    let nasaChartDevices = null;
+    let nasaKnownOnlineIds = new Set();
+    let nasaWatchlistAlerted = new Set();
+
+    function nasaLoadJson(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch (_) { return fallback; }
+    }
+    function nasaSaveJson(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+
+    let nasaVips = new Set(nasaLoadJson('nasa_spy_vips', []));
+    let nasaTags = nasaLoadJson('nasa_spy_tags', {});
+    let nasaNotes = nasaLoadJson('nasa_spy_notes', {});
+    let nasaBlacklist = nasaLoadJson('nasa_spy_blacklist', []);
+    let nasaWatchlist = nasaLoadJson('nasa_spy_watchlist', []);
 
     const SPY_UF_MAP = {
         "acre": "AC", "alagoas": "AL", "amapa": "AP", "amazonas": "AM", "bahia": "BA",
@@ -15440,6 +16234,51 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         return SPY_UF_MAP[limpo] || v;
     }
 
+    function tocarSomNasa(perfil = 'online') {
+        if (!nasaSomAtivo) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const now = ctx.currentTime;
+            const freqs = perfil === 'lead' ? [660, 880, 1175] : (perfil === 'erro' ? [340, 240] : [587, 880]);
+            freqs.forEach((f, idx) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = perfil === 'erro' ? 'sawtooth' : 'sine';
+                osc.frequency.setValueAtTime(f, now + idx * 0.11);
+                g.gain.setValueAtTime(0.001, now + idx * 0.11);
+                g.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.11 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.16);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(now + idx * 0.11); osc.stop(now + idx * 0.11 + 0.18);
+            });
+            setTimeout(() => ctx.close().catch(() => {}), 700);
+        } catch (_) {}
+    }
+
+    function calcularLeadScoreNasa(s) {
+        let pts = 10;
+        if (s.online) pts += 12;
+        if (s.locFonte === 'gps') pts += 12;
+        if (s.scrollMax >= 30) pts += 8;
+        if (s.scrollMax >= 70) pts += 8;
+        const dur = Math.max(0, (s.ultimaHora - s.primeiraHora) / 1000);
+        if (dur >= 30) pts += 8;
+        if (dur >= 120) pts += 10;
+        if (s.eventos.length >= 4) pts += 8;
+        if (s.ramoEscolhido) pts += 10;
+        if (s.cnpjDigitado || s.temCnpj) pts += 25;
+        if (s.telefoneDigitado) pts += 15;
+        if (s.temPix) pts += 30;
+        if ((s.etapaAtual || '').toLowerCase().includes('enviou')) pts += 20;
+        pts = Math.min(100, pts);
+        let temp = 'cold', tempLabel = '❄️ Frio', tempCls = 'temp-cold';
+        if (pts >= 65) { temp = 'hot'; tempLabel = '🔥 Quente'; tempCls = 'temp-hot'; }
+        else if (pts >= 35) { temp = 'warm'; tempLabel = '🟡 Morno'; tempCls = 'temp-warm'; }
+        return { score: pts, temp, tempLabel, tempCls };
+    }
+
     function detectarSessaoBot(s) {
         const mod = (s.modelo || '').toLowerCase();
         const tela = (s.tela || '').trim();
@@ -15449,7 +16288,6 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         const uf = (s.locInfo?.uf || '').toUpperCase();
         if (mod.includes('linux') && (tela === '800x600' || tela === '1280x720') && s.eventos.length <= 2) return true;
         if (mod.includes('headless') || mod.includes('bot') || mod.includes('crawler') || mod.includes('spider')) return true;
-        // Filtra datacenters / robôs estrangeiros (AWS Boardman-OR, Ashburn, Washington-DC, Google/Azure/Cloudflare)
         const cloudISPs = ['amazon', 'aws', 'google llc', 'google cloud', 'microsoft corporation', 'azure', 'digitalocean', 'hetzner', 'ovh', 'cloudflare', 'oracle', 'linode', 'vultr', 'akamai', 'fastly', 'alibaba', 'tencent'];
         if (cloudISPs.some(k => isp.includes(k))) return true;
         const botCities = ['boardman', 'ashburn', 'council bluffs', 'mountain view', 'santa clara', 'boydton', 'quincy', 'the dalles', 'prineville', 'washington'];
@@ -15460,27 +16298,270 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         return false;
     }
 
+    window.mudarEstacaoNasa = (estacao) => {
+        nasaEstacaoAtual = estacao;
+        ['orbital', 'sessoes', 'graficos', 'seguranca', 'ia'].forEach(e => {
+            document.getElementById('nasa-tab-' + e)?.classList.toggle('active', e === estacao);
+            document.getElementById('nasa-pane-' + e)?.classList.toggle('active', e === estacao);
+        });
+        if (estacao === 'orbital' && window._spyLeafletMap) {
+            setTimeout(() => window._spyLeafletMap.invalidateSize(), 150);
+        }
+        if (estacao === 'graficos') {
+            setTimeout(() => atualizarGraficosNasa(nasaLastSessions), 80);
+        }
+        if (estacao === 'seguranca') {
+            renderizarSegurancaNasa();
+        }
+    };
+
+    window.alternarSomNasaEspiao = () => {
+        nasaSomAtivo = !nasaSomAtivo;
+        localStorage.setItem('nasa_spy_sound', nasaSomAtivo ? '1' : '0');
+        const btn = document.getElementById('btn-nasa-sound');
+        if (btn) {
+            btn.classList.toggle('is-on', nasaSomAtivo);
+            btn.innerHTML = nasaSomAtivo ? '<i class="fas fa-volume-up"></i> Som: ON' : '<i class="fas fa-volume-mute"></i> Som: OFF';
+        }
+        if (nasaSomAtivo) tocarSomNasa('online');
+    };
+
+    window.alternarModoWarRoomNasa = () => {
+        nasaWarRoomAtivo = !nasaWarRoomAtivo;
+        const v = document.getElementById('view-trafego');
+        const btn = document.getElementById('btn-nasa-warroom');
+        if (v) v.classList.toggle('nasa-warroom-full', nasaWarRoomAtivo);
+        if (btn) {
+            btn.classList.toggle('is-on', nasaWarRoomAtivo);
+            btn.innerHTML = nasaWarRoomAtivo ? '<i class="fas fa-compress"></i> Sair War Room' : '<i class="fas fa-expand"></i> War Room';
+        }
+        if (window._spyLeafletMap) setTimeout(() => window._spyLeafletMap.invalidateSize(), 200);
+    };
+
+    window.alternarModoCompactoNasa = () => {
+        nasaModoCompacto = !nasaModoCompacto;
+        const btn = document.getElementById('btn-nasa-compact');
+        if (btn) btn.classList.toggle('is-on', nasaModoCompacto);
+        renderizarMonitorEspiao();
+    };
+
+    window.alternarHeatMapaNasa = () => {
+        nasaHeatAtivo = !nasaHeatAtivo;
+        document.getElementById('btn-nasa-heat')?.classList.toggle('active', nasaHeatAtivo);
+        atualizarMapaERankings(nasaLastSessions);
+    };
+
+    window.alternarGeofenceSPNasa = () => {
+        nasaGeofenceAtivo = !nasaGeofenceAtivo;
+        document.getElementById('btn-nasa-geofence')?.classList.toggle('active', nasaGeofenceAtivo);
+        if (window._spyLeafletMap) {
+            if (spyGeofenceLayer) {
+                window._spyLeafletMap.removeLayer(spyGeofenceLayer);
+                spyGeofenceLayer = null;
+            }
+            if (nasaGeofenceAtivo) {
+                spyGeofenceLayer = L.circle([-23.5505, -46.6333], {
+                    radius: 38000,
+                    color: '#00e5ff',
+                    fillColor: '#00e5ff',
+                    fillOpacity: 0.06,
+                    weight: 2,
+                    dashArray: '8 6'
+                }).addTo(window._spyLeafletMap).bindPopup('<b>Perímetro Grande São Paulo (38 km)</b>');
+            }
+        }
+    };
+
+    window.alternarAutoTrackMapaNasa = () => {
+        nasaAutoTrackAtivo = !nasaAutoTrackAtivo;
+        document.getElementById('btn-nasa-autotrack')?.classList.toggle('active', nasaAutoTrackAtivo);
+        if (nasaAutoTrackAtivo) showToast("Auto-Track Ativo", "O mapa vai focar automaticamente no acesso mais recente.", "success");
+    };
+
+    window.alternarVipSessaoNasa = (sid) => {
+        if (nasaVips.has(sid)) nasaVips.delete(sid);
+        else nasaVips.add(sid);
+        nasaSaveJson('nasa_spy_vips', [...nasaVips]);
+        renderizarMonitorEspiao();
+    };
+
+    window.definirTagSessaoNasa = (sid, tag) => {
+        if (!tag) delete nasaTags[sid];
+        else nasaTags[sid] = tag;
+        nasaSaveJson('nasa_spy_tags', nasaTags);
+        renderizarMonitorEspiao();
+    };
+
+    window.editarNotaSessaoNasa = (sid) => {
+        const atual = nasaNotes[sid] || '';
+        const nova = prompt('Nota privada do espião para esta sessão:', atual);
+        if (nova === null) return;
+        if (nova.trim()) nasaNotes[sid] = nova.trim();
+        else delete nasaNotes[sid];
+        nasaSaveJson('nasa_spy_notes', nasaNotes);
+        renderizarMonitorEspiao();
+    };
+
+    window.bloquearIpDiretoNasa = (ip) => {
+        if (!ip) return;
+        if (!nasaBlacklist.includes(ip)) {
+            nasaBlacklist.push(ip);
+            nasaSaveJson('nasa_spy_blacklist', nasaBlacklist);
+            showToast("IP na Blacklist", `IP ${ip} ocultado do Monitor Espião.`, "warning");
+            renderizarSegurancaNasa();
+            renderizarMonitorEspiao();
+        }
+    };
+
+    window.adicionarIpBlacklistNasa = () => {
+        const inp = document.getElementById('nasa-blacklist-input');
+        const ip = (inp?.value || '').trim();
+        if (!ip) return;
+        window.bloquearIpDiretoNasa(ip);
+        if (inp) inp.value = '';
+    };
+
+    window.removerIpBlacklistNasa = (ip) => {
+        nasaBlacklist = nasaBlacklist.filter(x => x !== ip);
+        nasaSaveJson('nasa_spy_blacklist', nasaBlacklist);
+        renderizarSegurancaNasa();
+        renderizarMonitorEspiao();
+    };
+
+    window.adicionarAlvoWatchlistNasa = () => {
+        const inp = document.getElementById('nasa-watchlist-input');
+        const val = (inp?.value || '').trim();
+        if (!val) return;
+        if (!nasaWatchlist.includes(val)) {
+            nasaWatchlist.push(val);
+            nasaSaveJson('nasa_spy_watchlist', nasaWatchlist);
+            showToast("Watchlist Atualizada", `Vigiando alvo: ${val}`, "success");
+        }
+        if (inp) inp.value = '';
+        renderizarSegurancaNasa();
+    };
+
+    window.removerAlvoWatchlistNasa = (val) => {
+        nasaWatchlist = nasaWatchlist.filter(x => x !== val);
+        nasaSaveJson('nasa_spy_watchlist', nasaWatchlist);
+        renderizarSegurancaNasa();
+    };
+
+    window.alternarCompararSessaoNasa = (sid) => {
+        const idx = nasaCompareIds.indexOf(sid);
+        if (idx >= 0) nasaCompareIds.splice(idx, 1);
+        else {
+            if (nasaCompareIds.length >= 2) nasaCompareIds.shift();
+            nasaCompareIds.push(sid);
+        }
+        const bar = document.getElementById('nasa-compare-bar');
+        const st = document.getElementById('nasa-compare-status');
+        if (bar) bar.style.display = nasaCompareIds.length > 0 ? 'flex' : 'none';
+        if (st) st.innerText = `${nasaCompareIds.length}/2 sessões selecionadas para comparar`;
+        renderizarMonitorEspiao();
+    };
+
+    window.limparComparadorNasa = () => {
+        nasaCompareIds = [];
+        const bar = document.getElementById('nasa-compare-bar');
+        const pnl = document.getElementById('nasa-compare-panel');
+        if (bar) bar.style.display = 'none';
+        if (pnl) { pnl.style.display = 'none'; pnl.innerHTML = ''; }
+        renderizarMonitorEspiao();
+    };
+
+    window.abrirComparadorSessoesNasa = () => {
+        if (nasaCompareIds.length < 2) {
+            showToast("Selecione 2 Sessões", "Clique no botão Comparar em 2 sessões diferentes.", "warning");
+            return;
+        }
+        const s1 = nasaLastSessions.find(x => x.sid === nasaCompareIds[0]);
+        const s2 = nasaLastSessions.find(x => x.sid === nasaCompareIds[1]);
+        const pnl = document.getElementById('nasa-compare-panel');
+        if (!s1 || !s2 || !pnl) return;
+        const cardComp = (s) => `
+            <div class="nasa-card" style="border-color:#c084fc;">
+                <div class="nasa-card-head">
+                    <h4>${s.dispositivo} ${escaparHtmlWA(s.empresaDigitada || s.locInfo.texto)}</h4>
+                    <span class="nasa-score-pill ${s.lead.tempCls}">${s.lead.tempLabel} ${s.lead.score}</span>
+                </div>
+                <div style="font-size:0.82rem; color:#e2e8f0; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div><span style="color:#94a3b8;display:block;font-size:0.7rem;">IP / Operadora</span><b>${escaparHtmlWA(s.ipPublico || 'N/D')}</b> (${escaparHtmlWA(s.operadora || 'N/D')})</div>
+                    <div><span style="color:#94a3b8;display:block;font-size:0.7rem;">Dispositivo</span><b>${escaparHtmlWA(s.modelo)}</b> (${escaparHtmlWA(s.tela || '--')})</div>
+                    <div><span style="color:#94a3b8;display:block;font-size:0.7rem;">Etapa / Origem</span><b>${escaparHtmlWA(s.etapaAtual)}</b> • ${escaparHtmlWA(s.origem)}</div>
+                    <div><span style="color:#94a3b8;display:block;font-size:0.7rem;">Scroll / Ações</span><b>${s.scrollMax}%</b> • ${s.eventos.length} eventos</div>
+                    <div><span style="color:#94a3b8;display:block;font-size:0.7rem;">CNPJ / Ramo</span><b>${escaparHtmlWA(s.cnpjDigitado || 'Não digitou')}</b> (${escaparHtmlWA(s.ramoEscolhido || '--')})</div>
+                    <div><span style="color:#94a3b8;display:block;font-size:0.7rem;">WhatsApp</span><b>${escaparHtmlWA(s.telefoneDigitado || 'Não informou')}</b></div>
+                </div>
+            </div>`;
+        pnl.style.display = 'block';
+        pnl.innerHTML = `<div class="nasa-compare-grid">${cardComp(s1)}${cardComp(s2)}</div>`;
+    };
+
+    window.abordarLeadWhatsAppNasa = (sid) => {
+        const s = nasaLastSessions.find(x => x.sid === sid);
+        if (!s) return;
+        const tel = (s.telefoneDigitado || '').replace(/\D/g, '');
+        const empresa = s.empresaDigitada || s.cnpjDigitado || 'seu estabelecimento';
+        const msg = `Olá! Tudo bem? Vi que você consultou o portal da Vigilância Sanitária para ${empresa} (${s.etapaAtual}). Posso te ajudar a finalizar seu protocolo ou tirar alguma dúvida agora?`;
+        const url = tel.length >= 10
+            ? `https://api.whatsapp.com/send?phone=${tel.startsWith('55') ? tel : '55' + tel}&text=${encodeURIComponent(msg)}`
+            : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+    };
+
+    window.consultarCnpjSessaoNasa = async (cnpjRaw) => {
+        const cnpj = String(cnpjRaw || '').replace(/\D/g, '');
+        if (cnpj.length !== 14) {
+            showToast("CNPJ Inválido", "Esta sessão não possui um CNPJ de 14 dígitos.", "warning");
+            return;
+        }
+        showToast("Receita Federal", `Consultando CNPJ ${cnpj}...`, "success");
+        try {
+            const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`);
+            if (!r.ok) throw new Error("CNPJ não localizado");
+            const d = await r.json();
+            alert(`RAIO-X RECEITA FEDERAL\n\nRazão Social: ${d.razao_social}\nFantasia: ${d.nome_fantasia || '-'}\nSituação: ${d.descricao_situacao_cadastral}\nCNAE: ${d.cnae_fiscal_descricao}\nEndereço: ${d.logradouro}, ${d.numero} - ${d.bairro}, ${d.municipio}/${d.uf}\nTelefone: ${d.ddd_telefone_1 || '-'}`);
+        } catch (err) {
+            showToast("Erro Receita", err.message, "error");
+        }
+    };
+
+    window.copiarDossieSessaoNasa = (sid) => {
+        const s = nasaLastSessions.find(x => x.sid === sid);
+        if (!s) return;
+        const txt = `=== DOSSIÊ FORENSE NASA V7 ===\nLocal: ${s.locInfo.texto}\nIP: ${s.ipPublico || 'N/D'} (${s.operadora || 'N/D'})\nLead Score: ${s.lead.score}/100 (${s.lead.tempLabel})\nEtapa: ${s.etapaAtual}\nDispositivo: ${s.modelo} | Tela: ${s.tela}\nOrigem: ${s.origem}\nCNPJ/Empresa: ${s.cnpjDigitado || '-'} / ${s.empresaDigitada || '-'}\nWhatsApp: ${s.telefoneDigitado || '-'}\nScroll: ${s.scrollMax}% | Eventos: ${s.eventos.length}\nTag: ${nasaTags[sid] || '-'} | Nota: ${nasaNotes[sid] || '-'}`;
+        navigator.clipboard.writeText(txt);
+        showToast("Dossiê Copiado!", "Resumo técnico da sessão copiado para a área de transferência.", "success");
+    };
+
+    window.abrirSessaoPeloRadarNasa = (sid) => {
+        mudarEstacaoNasa('sessoes');
+        spyExpandedSessions.add(sid);
+        renderizarMonitorEspiao();
+        setTimeout(() => {
+            document.getElementById('spy-tl-' + sid)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 180);
+    };
+
     function atualizarBotaoIgnorarAparelho() {
         const btn = document.getElementById('btn-spy-ignore-me');
         if (!btn) return;
         const ignorando = localStorage.getItem('covisa_ignorar_monitor') === '1';
-        if (ignorando) {
-            btn.innerHTML = '<i class="fas fa-user-secret" style="color: var(--success);"></i> Ignorar meu aparelho: ON';
-            if (btn) btn.style.borderColor = 'var(--success)';
-        } else {
-            btn.innerHTML = '<i class="fas fa-user-secret"></i> Ignorar meu aparelho: OFF';
-            btn.style.borderColor = 'var(--border-light)';
-        }
+        btn.classList.toggle('is-on', ignorando);
+        btn.innerHTML = ignorando
+            ? '<i class="fas fa-user-secret"></i> Ignorar PC: ON'
+            : '<i class="fas fa-user-secret"></i> Ignorar PC: OFF';
     }
 
     window.alternarOcultarBotsEspiao = () => {
         spyOcultarBots = !spyOcultarBots;
         const btn = document.getElementById('btn-spy-hide-bots');
         if (btn) {
+            btn.classList.toggle('is-on', spyOcultarBots);
             btn.innerHTML = spyOcultarBots
-                ? '<i class="fas fa-robot" style="color: var(--success);"></i> Ocultar Bots: ON'
-                : '<i class="fas fa-robot" style="color: var(--text-muted);"></i> Ocultar Bots: OFF';
-            btn.style.borderColor = spyOcultarBots ? 'var(--success)' : 'var(--border-light)';
+                ? '<i class="fas fa-robot"></i> Bots: OFF'
+                : '<i class="fas fa-robot"></i> Bots: ON';
         }
         renderizarMonitorEspiao();
     };
@@ -15501,10 +16582,10 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         spyFeedPausado = !spyFeedPausado;
         const btn = document.getElementById('btn-spy-pause');
         if (btn) {
+            btn.classList.toggle('is-warn', spyFeedPausado);
             btn.innerHTML = spyFeedPausado
-                ? '<i class="fas fa-play" style="color: var(--warning);"></i> Retomar Feed'
-                : '<i class="fas fa-pause"></i> Pausar Feed';
-            btn.style.borderColor = spyFeedPausado ? 'var(--warning)' : 'var(--border-light)';
+                ? '<i class="fas fa-play"></i> Retomar'
+                : '<i class="fas fa-pause"></i> Pausar';
         }
         if (!spyFeedPausado) renderizarMonitorEspiao();
     };
@@ -15518,15 +16599,13 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
 
     window.definirFiltroEspiao = (filtro) => {
         spyFiltroAtual = filtro;
-        ['todos', 'gps', 'cnpj', 'pix', 'erro', 'ads'].forEach(f => {
+        ['todos', 'online', 'hot', 'vip', 'gps', 'cnpj', 'pix', 'erro', 'ads'].forEach(f => {
             document.getElementById('spy-flt-' + f)?.classList.toggle('active', f === filtro);
         });
         renderizarMonitorEspiao();
     };
 
-    window.trocarPeriodoEspiao = () => {
-        assinarLogsEspiao();
-    };
+    window.trocarPeriodoEspiao = () => { assinarLogsEspiao(); };
 
     window.alternarTimelineSessao = (sid) => {
         if (spyExpandedSessions.has(sid)) spyExpandedSessions.delete(sid);
@@ -15536,9 +16615,12 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
     };
 
     window.focarNoMapaEspiao = (lat, lng) => {
+        mudarEstacaoNasa('orbital');
         if (window._spyLeafletMap && typeof lat === 'number' && typeof lng === 'number') {
-            window._spyLeafletMap.setView([lat, lng], 16, { animate: true });
-            document.getElementById('spy-live-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => {
+                window._spyLeafletMap.invalidateSize();
+                window._spyLeafletMap.setView([lat, lng], 16, { animate: true });
+            }, 180);
         }
     };
 
@@ -15559,25 +16641,17 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         ['ruas', 'satelite', 'escuro'].forEach(e => {
             document.getElementById('spy-map-style-' + e)?.classList.toggle('active', e === estilo);
         });
-
-        if (spyTileLayer) {
-            window._spyLeafletMap.removeLayer(spyTileLayer);
-        }
+        if (spyTileLayer) window._spyLeafletMap.removeLayer(spyTileLayer);
         mapEl?.classList.remove('spy-map-dark');
-
         if (estilo === 'satelite') {
             spyTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                attribution: '&copy; Esri World Imagery',
-                maxZoom: 19
+                attribution: '&copy; Esri World Imagery', maxZoom: 19
             }).addTo(window._spyLeafletMap);
         } else {
             spyTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap',
-                maxZoom: 19
+                attribution: '&copy; OpenStreetMap', maxZoom: 19
             }).addTo(window._spyLeafletMap);
-            if (estilo === 'escuro') {
-                mapEl?.classList.add('spy-map-dark');
-            }
+            if (estilo === 'escuro') mapEl?.classList.add('spy-map-dark');
         }
     };
 
@@ -15589,7 +16663,6 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         const ufRaw = (d.estadoGPS || (d.localizacao && d.localizacao.includes(' - ') ? d.localizacao.split(' - ')[1] : '') || '').trim();
         const uf = normalizarUFEspiao(ufRaw);
         const cep = (d.cepGPS || '').trim();
-
         if (/localizando|aguardando/i.test(cidade)) cidade = '';
 
         let texto = '';
@@ -15605,15 +16678,14 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         if (fonte === 'gps') {
             const precNum = Number(d.precisaoGPS || 0);
             if (precNum > 250) {
-                badge = `<span class="spy-badge spy-badge-ip" title="Localização aproximada pela rede/antena (±${precNum}m)"><i class="fas fa-map-marker-alt"></i> Local Aprox. (±${precNum >= 1000 ? (precNum/1000).toFixed(1) + 'km' : precNum + 'm'})</span>`;
+                badge = `<span class="spy-badge spy-badge-ip"><i class="fas fa-map-marker-alt"></i> Local (±${precNum >= 1000 ? (precNum/1000).toFixed(1) + 'km' : precNum + 'm'})</span>`;
             } else {
                 const precTxt = precNum > 0 ? ` ±${precNum}m` : '';
-                badge = `<span class="spy-badge spy-badge-gps"><i class="fas fa-crosshairs"></i> GPS Exato${precTxt}</span>`;
+                badge = `<span class="spy-badge spy-badge-gps"><i class="fas fa-crosshairs"></i> GPS${precTxt}</span>`;
             }
         } else if (fonte === 'cnpj') {
-            badge = '<span class="spy-badge spy-badge-cnpj"><i class="fas fa-building"></i> Endereço CNPJ</span>';
+            badge = '<span class="spy-badge spy-badge-cnpj"><i class="fas fa-building"></i> End. CNPJ</span>';
         }
-
         return { fonte, texto, badge, cidade, bairro, uf, rua, cep };
     }
 
@@ -15621,22 +16693,15 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         const acaoTexto = d.acao || "Acessou o portal";
         const low = acaoTexto.toLowerCase();
         const tipo = d.tipoEvento || '';
-
         if (tipo === 'erro' || low.includes('erro') || low.includes('falha') || low.includes('rage click')) {
             return { cls: 'action-alert', icon: 'fa-exclamation-triangle', isError: true };
         }
-        if (tipo === 'gps' || low.includes('gps exato')) {
-            return { cls: 'action-gps', icon: 'fa-crosshairs', isError: false };
-        }
-        if (tipo === 'pix' || low.includes('pix') || low.includes('whatsapp')) {
-            return { cls: 'action-pix', icon: 'fa-qrcode', isError: false };
-        }
+        if (tipo === 'gps' || low.includes('gps exato')) return { cls: 'action-gps', icon: 'fa-crosshairs', isError: false };
+        if (tipo === 'pix' || low.includes('pix') || low.includes('whatsapp')) return { cls: 'action-pix', icon: 'fa-qrcode', isError: false };
         if (tipo === 'campo' || low.includes('preencheu') || low.includes('informou') || low.includes('cnpj') || low.includes('ramo')) {
             return { cls: 'action-type', icon: 'fa-keyboard', isError: false };
         }
-        if (tipo === 'clique' || low.includes('tocou') || low.includes('clicou')) {
-            return { cls: 'action-click', icon: 'fa-mouse-pointer', isError: false };
-        }
+        if (tipo === 'clique' || low.includes('tocou') || low.includes('clicou')) return { cls: 'action-click', icon: 'fa-mouse-pointer', isError: false };
         return { cls: 'action-read', icon: 'fa-eye', isError: false };
     }
 
@@ -15645,95 +16710,285 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         if (!mapEl || typeof L === 'undefined' || window._spyLeafletMap) return;
         const map = L.map('spy-live-map', { zoomControl: true }).setView([-23.58, -46.63], 10);
         spyTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap',
-            maxZoom: 19
+            attribution: '&copy; OpenStreetMap', maxZoom: 19
         }).addTo(map);
         spyLeafletLayer = L.layerGroup().addTo(map);
+        spyHeatLayer = L.layerGroup().addTo(map);
         window._spyLeafletMap = map;
     }
 
-    function atualizarMapaERankings(sessoesAgrupadas) {
-        spyMapBoundsPoints = [];
-        if (spyLeafletLayer) {
-            spyLeafletLayer.clearLayers();
-            sessoesAgrupadas.forEach(s => {
-                if (typeof s.lat === 'number' && typeof s.lng === 'number') {
-                    spyMapBoundsPoints.push([s.lat, s.lng]);
-                    const cor = s.temErro ? '#ef4444' : (s.locFonte === 'gps' ? '#10b981' : '#2563eb');
-                    const marker = L.circleMarker([s.lat, s.lng], {
-                        radius: s.locFonte === 'gps' ? 10 : 8,
-                        color: '#ffffff',
-                        fillColor: cor,
-                        fillOpacity: 0.9,
-                        weight: 2.5
-                    });
-                    const mapsLink = `https://www.google.com/maps?q=${s.lat},${s.lng}`;
-                    const popupHtml = `
-                        <div style="font-family: Inter, sans-serif; min-width: 210px; color: #0f172a; line-height: 1.45;">
-                            <strong style="font-size:13px;">${escaparHtmlWA(s.empresaDigitada || s.locInfo.texto)}</strong><br/>
-                            ${s.ipPublico ? `<span style="font-size:11px; color:#334155;">IP: <b>${escaparHtmlWA(s.ipPublico)}</b></span><br/>` : ''}
-                            ${s.operadora ? `<span style="font-size:11px; color:#334155;">Provedor: ${escaparHtmlWA(s.operadora)}</span><br/>` : ''}
-                            <span style="font-size:11px; color:#334155;">${escaparHtmlWA(s.modelo)} • ${escaparHtmlWA(s.origem)}</span><br/>
-                            <span style="font-size:11px;">Etapa: <b>${escaparHtmlWA(s.etapaAtual)}</b></span><br/>
-                            <a href="${mapsLink}" target="_blank" style="display:inline-block; margin-top:5px; color:#1d4ed8; font-weight:800; font-size:12px;">Abrir no Google Maps ↗</a>
-                        </div>`;
-                    marker.bindPopup(popupHtml);
-                    marker.addTo(spyLeafletLayer);
+    function atualizarGraficosNasa(sessoes) {
+        if (typeof Chart === 'undefined') return;
+        // 1. Gráfico por Hora
+        const hours = new Array(24).fill(0);
+        sessoes.forEach(s => {
+            const h = new Date(s.primeiraHora || Date.now()).getHours();
+            if (h >= 0 && h < 24) hours[h]++;
+        });
+        const ctxH = document.getElementById('nasa-chart-hourly');
+        if (ctxH) {
+            if (nasaChartHourly) nasaChartHourly.destroy();
+            nasaChartHourly = new Chart(ctxH, {
+                type: 'line',
+                data: {
+                    labels: hours.map((_, i) => `${String(i).padStart(2, '0')}h`),
+                    datasets: [{
+                        label: 'Sessões',
+                        data: hours,
+                        borderColor: '#00e5ff',
+                        backgroundColor: 'rgba(0, 229, 255, 0.16)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(56,189,248,0.08)' } },
+                        y: { beginAtZero: true, ticks: { color: '#94a3b8', stepSize: 1 }, grid: { color: 'rgba(56,189,248,0.08)' } }
+                    }
                 }
             });
         }
 
-        const mapaLocais = new Map();
-        const mapaOrigens = new Map();
-        let foraSP = 0;
-        let qtdGps = 0;
-        let qtdErros = 0;
+        // 2. Gráfico de Dispositivos / Sistemas
+        const devMap = { Android: 0, iPhone: 0, Windows: 0, Mac: 0, Outros: 0 };
+        sessoes.forEach(s => {
+            const m = (s.modelo || '').toLowerCase();
+            if (m.includes('android')) devMap.Android++;
+            else if (m.includes('iphone') || m.includes('ipad')) devMap.iPhone++;
+            else if (m.includes('windows')) devMap.Windows++;
+            else if (m.includes('mac')) devMap.Mac++;
+            else devMap.Outros++;
+        });
+        const ctxD = document.getElementById('nasa-chart-devices');
+        if (ctxD) {
+            if (nasaChartDevices) nasaChartDevices.destroy();
+            nasaChartDevices = new Chart(ctxD, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(devMap),
+                    datasets: [{
+                        data: Object.values(devMap),
+                        backgroundColor: ['#00f5a0', '#38bdf8', '#3b82f6', '#c084fc', '#fbbf24'],
+                        borderColor: '#050b18',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: '#e2e8f0', font: { size: 11 } } } }
+                }
+            });
+        }
+    }
+
+    function renderizarSegurancaNasa() {
+        // Console de Erros & Rage Clicks
+        const errBox = document.getElementById('nasa-errors-console');
+        const errs = spyLogsCache.filter(d => classificarAcaoEspiao(d).isError);
+        const errBadge = document.getElementById('nasa-err-total-badge');
+        const tabErr = document.getElementById('nasa-cnt-erros-tab');
+        if (errBadge) errBadge.innerText = `${errs.length} ocorrências`;
+        if (tabErr) tabErr.innerText = errs.length;
+        if (errBox) {
+            errBox.innerHTML = errs.length === 0
+                ? '<div style="text-align:center; color:#94a3b8; padding:26px;">Nenhum erro ou travamento detectado neste período.</div>'
+                : errs.slice(0, 40).map(e => `
+                    <div class="nasa-sec-item is-err">
+                        <div style="flex:1;">
+                            <strong style="color:#fecaca; display:block;">${escaparHtmlWA(e.acao || 'Erro')}</strong>
+                            <span style="font-size:0.73rem; color:#94a3b8;">${new Date(e.dataHora).toLocaleTimeString('pt-BR')} • ${escaparHtmlWA(e.ipPublico || 'IP N/D')} • ${escaparHtmlWA(e.modelo || '')}</span>
+                        </div>
+                        ${e.sessionId ? `<button type="button" class="nasa-hud-btn" style="padding:4px 9px; font-size:0.72rem;" onclick="abrirSessaoPeloRadarNasa('${escaparHtmlWA(e.sessionId)}')">Ver Sessão</button>` : ''}
+                    </div>`).join('');
+        }
+
+        // Inspetor de Bots
+        const botBox = document.getElementById('nasa-bots-inspector');
+        const botBadge = document.getElementById('nasa-bots-total-badge');
+        if (botBadge) botBadge.innerText = `${nasaLastBots.length} bloqueados`;
+        if (botBox) {
+            botBox.innerHTML = nasaLastBots.length === 0
+                ? '<div style="text-align:center; color:#94a3b8; padding:26px;">Nenhum bot ou datacenter bloqueado neste período.</div>'
+                : nasaLastBots.slice(0, 30).map(b => `
+                    <div class="nasa-sec-item">
+                        <div>
+                            <strong style="color:#fde68a;">🤖 ${escaparHtmlWA(b.ipPublico || 'IP oculto')}</strong> — ${escaparHtmlWA(b.operadora || 'Provedor desconhecido')}
+                            <div style="font-size:0.72rem; color:#94a3b8;">${escaparHtmlWA(b.locInfo?.texto || '')} • ${escaparHtmlWA(b.modelo)} (${escaparHtmlWA(b.tela || '--')})</div>
+                        </div>
+                    </div>`).join('');
+        }
+
+        // Blacklist
+        const blBox = document.getElementById('nasa-blacklist-list');
+        if (blBox) {
+            blBox.innerHTML = nasaBlacklist.length === 0
+                ? '<div style="text-align:center; color:#94a3b8; padding:16px; font-size:0.8rem;">Nenhum IP bloqueado.</div>'
+                : nasaBlacklist.map(ip => `
+                    <div class="nasa-sec-item">
+                        <strong style="font-family:var(--font-code); color:#fca5a5;">${escaparHtmlWA(ip)}</strong>
+                        <button type="button" class="nasa-hud-btn" style="padding:4px 9px; font-size:0.72rem;" onclick="removerIpBlacklistNasa('${escaparHtmlWA(ip)}')">Desbloquear</button>
+                    </div>`).join('');
+        }
+
+        // Watchlist
+        const wlBox = document.getElementById('nasa-watchlist-list');
+        if (wlBox) {
+            wlBox.innerHTML = nasaWatchlist.length === 0
+                ? '<div style="text-align:center; color:#94a3b8; padding:16px; font-size:0.8rem;">Nenhum alvo na Watchlist.</div>'
+                : nasaWatchlist.map(w => `
+                    <div class="nasa-sec-item">
+                        <strong style="color:#6ee7b7;"><i class="fas fa-crosshairs"></i> ${escaparHtmlWA(w)}</strong>
+                        <button type="button" class="nasa-hud-btn" style="padding:4px 9px; font-size:0.72rem;" onclick="removerAlvoWatchlistNasa('${escaparHtmlWA(w)}')">Remover</button>
+                    </div>`).join('');
+        }
+    }
+
+    function atualizarMapaERankings(sessoesAgrupadas) {
+        spyMapBoundsPoints = [];
+        if (spyLeafletLayer) spyLeafletLayer.clearLayers();
+        if (spyHeatLayer) spyHeatLayer.clearLayers();
+
+        sessoesAgrupadas.forEach(s => {
+            if (typeof s.lat === 'number' && typeof s.lng === 'number') {
+                spyMapBoundsPoints.push([s.lat, s.lng]);
+                const cor = s.temErro ? '#ef4444' : (s.online ? '#00f5a0' : (s.locFonte === 'gps' ? '#10b981' : '#38bdf8'));
+                if (spyLeafletLayer) {
+                    const marker = L.circleMarker([s.lat, s.lng], {
+                        radius: s.online ? 11 : (s.locFonte === 'gps' ? 9 : 7),
+                        color: '#ffffff', fillColor: cor, fillOpacity: 0.92, weight: 2
+                    });
+                    const mapsLink = `https://www.google.com/maps?q=${s.lat},${s.lng}`;
+                    marker.bindPopup(`
+                        <div style="font-family: Inter, sans-serif; min-width: 210px; color: #0f172a; line-height: 1.45;">
+                            <strong style="font-size:13px;">${escaparHtmlWA(s.empresaDigitada || s.locInfo.texto)}</strong><br/>
+                            <span style="font-size:11px;">Score: <b>${s.lead.score}/100</b> (${s.lead.tempLabel})</span><br/>
+                            ${s.ipPublico ? `<span style="font-size:11px; color:#334155;">IP: <b>${escaparHtmlWA(s.ipPublico)}</b></span><br/>` : ''}
+                            <span style="font-size:11px; color:#334155;">${escaparHtmlWA(s.modelo)} • ${escaparHtmlWA(s.origem)}</span><br/>
+                            <span style="font-size:11px;">Etapa: <b>${escaparHtmlWA(s.etapaAtual)}</b></span><br/>
+                            <a href="${mapsLink}" target="_blank" style="display:inline-block; margin-top:5px; color:#1d4ed8; font-weight:800; font-size:12px;">Google Maps ↗</a>
+                        </div>`);
+                    marker.addTo(spyLeafletLayer);
+                }
+                if (nasaHeatAtivo && spyHeatLayer) {
+                    L.circle([s.lat, s.lng], {
+                        radius: 2400, color: 'transparent',
+                        fillColor: s.lead.temp === 'hot' ? '#ef4444' : '#f59e0b',
+                        fillOpacity: 0.24
+                    }).addTo(spyHeatLayer);
+                }
+            }
+        });
+
+        if (nasaAutoTrackAtivo && window._spyLeafletMap && spyMapBoundsPoints.length > 0) {
+            window._spyLeafletMap.setView(spyMapBoundsPoints[0], 13, { animate: true });
+        }
+
+        // Radar Orbital Blips & Dock Online
+        const onlineList = sessoesAgrupadas.filter(s => s.online);
+        const blipsLayer = document.getElementById('nasa-radar-blips-layer');
+        const blipsCnt = document.getElementById('nasa-radar-blips-count');
+        if (blipsCnt) blipsCnt.innerText = `${onlineList.length} alvo(s)`;
+        if (blipsLayer) {
+            const alvosRadar = onlineList.length > 0 ? onlineList : sessoesAgrupadas.slice(0, 12);
+            blipsLayer.innerHTML = alvosRadar.slice(0, 16).map((s, idx) => {
+                const ang = ((idx * 137.5) * Math.PI) / 180;
+                const dist = s.online ? (18 + (idx % 4) * 16) : (32 + (idx % 3) * 14);
+                const x = 50 + Math.cos(ang) * dist;
+                const y = 50 + Math.sin(ang) * dist;
+                const col = s.temErro ? '#ef4444' : (s.online ? '#00f5a0' : '#38bdf8');
+                return `<div class="nasa-blip" style="left:${x}%; top:${y}%; background:${col}; color:${col};" title="${escaparHtmlWA(s.locInfo.texto)} • Score ${s.lead.score}" onclick="abrirSessaoPeloRadarNasa('${escaparHtmlWA(s.sid)}')"></div>`;
+            }).join('');
+        }
+
+        const dockEl = document.getElementById('nasa-online-dock');
+        if (dockEl) {
+            dockEl.innerHTML = onlineList.length === 0
+                ? '<div style="text-align:center; color:#94a3b8; padding:34px 10px; font-size:0.82rem;">Nenhum visitante online neste segundo.</div>'
+                : onlineList.map(s => `
+                    <div class="nasa-online-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                            <strong style="color:#fff; font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.dispositivo} ${escaparHtmlWA(s.empresaDigitada || s.locInfo.texto)}</strong>
+                            <span class="nasa-score-pill ${s.lead.tempCls}">${s.lead.score}</span>
+                        </div>
+                        <div style="font-size:0.74rem; color:#94a3b8;">${escaparHtmlWA(s.etapaAtual)} • ${escaparHtmlWA(s.origem)}</div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn-live-screen" style="padding:4px 9px; font-size:0.72rem;" onclick="abrirTelaAoVivoEspiao('${escaparHtmlWA(s.sid)}')"><i class="fas fa-desktop"></i> Tela HD</button>
+                            <button type="button" class="nasa-hud-btn" style="padding:4px 8px; font-size:0.71rem;" onclick="abrirSessaoPeloRadarNasa('${escaparHtmlWA(s.sid)}')"><i class="fas fa-microscope"></i> Raio-X</button>
+                        </div>
+                    </div>`).join('');
+        }
+
+        // Rankings & KPIs
+        const mapaLocais = new Map(), mapaOrigens = new Map(), mapaIsps = new Map();
+        let foraSP = 0, qtdGps = 0, qtdErros = 0, qtdHot = 0, sumDur = 0, sumScroll = 0, sumEv = 0, qtdRetorno = 0;
 
         sessoesAgrupadas.forEach(s => {
             if (s.locFonte === 'gps') qtdGps++;
             if (s.temErro) qtdErros++;
+            if (s.lead.temp === 'hot') qtdHot++;
+            if (s.recorrente || s.visitaNumero > 1) qtdRetorno++;
+            sumDur += Math.max(1, Math.round((s.ultimaHora - s.primeiraHora) / 1000));
+            sumScroll += Number(s.scrollMax || 0);
+            sumEv += s.eventos.length;
+
             const ufNorm = (s.locInfo.uf || '').toUpperCase();
-            if (ufNorm && ufNorm !== 'SP') {
-                foraSP++;
-            }
+            if (ufNorm && ufNorm !== 'SP') foraSP++;
             if (s.locInfo.cidade) {
-                const chaveLocal = s.locInfo.bairro
-                    ? `${s.locInfo.bairro}, ${s.locInfo.cidade} - ${ufNorm || 'SP'}`
-                    : `${s.locInfo.cidade}${ufNorm ? ' - ' + ufNorm : ''}`;
-                mapaLocais.set(chaveLocal, (mapaLocais.get(chaveLocal) || 0) + 1);
+                const chave = s.locInfo.bairro ? `${s.locInfo.bairro}, ${s.locInfo.cidade} - ${ufNorm || 'SP'}` : `${s.locInfo.cidade}${ufNorm ? ' - ' + ufNorm : ''}`;
+                mapaLocais.set(chave, (mapaLocais.get(chave) || 0) + 1);
             }
             const orig = s.origem || 'Acesso Direto';
             mapaOrigens.set(orig, (mapaOrigens.get(orig) || 0) + 1);
+            if (s.operadora) mapaIsps.set(s.operadora.slice(0, 32), (mapaIsps.get(s.operadora.slice(0, 32)) || 0) + 1);
         });
 
+        const totalS = sessoesAgrupadas.length;
         const elGps = document.getElementById('trafego-gps-count');
         if (elGps) elGps.innerHTML = `${qtdGps} / <span id="trafego-err-count" style="color: var(--danger);">${qtdErros}</span>`;
+        const elHot = document.getElementById('nasa-kpi-hot');
+        if (elHot) elHot.innerText = qtdHot;
+        const elCntS = document.getElementById('nasa-cnt-sessoes');
+        if (elCntS) elCntS.innerText = totalS;
+
+        const avgDur = totalS > 0 ? Math.round(sumDur / totalS) : 0;
+        const elAvgT = document.getElementById('nasa-kpi-avgtime');
+        if (elAvgT) elAvgT.innerText = avgDur >= 60 ? `${Math.floor(avgDur / 60)}m ${avgDur % 60}s` : `${avgDur}s`;
+        const elAvgScr = document.getElementById('nasa-kpi-scroll');
+        if (elAvgScr) elAvgScr.innerText = `Scroll médio: ${totalS > 0 ? Math.round(sumScroll / totalS) : 0}%`;
+        const elRet = document.getElementById('nasa-kpi-return');
+        if (elRet) elRet.innerText = `${totalS > 0 ? Math.round((qtdRetorno / totalS) * 100) : 0}%`;
+        const elAvgEv = document.getElementById('nasa-kpi-avg-ev');
+        if (elAvgEv) elAvgEv.innerText = totalS > 0 ? (sumEv / totalS).toFixed(1) : '0';
+
+        // Eventos por minuto (últimos 5 min)
+        const cincoMin = Date.now() - 5 * 60 * 1000;
+        const evRecent = spyLogsCache.filter(x => (x.dataHora || 0) > cincoMin).length;
+        const elEpm = document.getElementById('nasa-spy-epm');
+        if (elEpm) elEpm.innerHTML = `<i class="fas fa-bolt" style="color:#fbbf24;"></i> ${(evRecent / 5).toFixed(1)} eventos/min`;
 
         const badgeFora = document.getElementById('spy-fora-sp-badge');
         if (badgeFora) {
             badgeFora.style.display = foraSP > 0 ? 'inline-flex' : 'none';
-            badgeFora.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Fora de SP: ${foraSP}`;
+            badgeFora.innerHTML = `Fora SP: ${foraSP}`;
         }
 
-        const topLocEl = document.getElementById('spy-top-locais');
-        if (topLocEl) {
-            const topLocs = [...mapaLocais.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-            topLocEl.innerHTML = topLocs.length === 0
-                ? '<div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 14px;">Sem cidades identificadas ainda</div>'
-                : topLocs.map(([nome, qtd]) => `<div class="spy-rank-item"><strong>${escaparHtmlWA(nome)}</strong><span>${qtd}</span></div>`).join('');
-        }
+        const renderRank = (id, mapObj, emptyMsg) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const top = [...mapObj.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7);
+            el.innerHTML = top.length === 0
+                ? `<div style="color:var(--text-muted); font-size:0.82rem; text-align:center; padding:16px;">${emptyMsg}</div>`
+                : top.map(([nome, qtd]) => `<div class="spy-rank-item"><strong>${escaparHtmlWA(nome)}</strong><span>${qtd}</span></div>`).join('');
+        };
+        renderRank('spy-top-locais', mapaLocais, 'Sem cidades identificadas');
+        renderRank('spy-top-origens', mapaOrigens, 'Sem origens registradas');
+        renderRank('nasa-top-isps', mapaIsps, 'Sem operadoras registradas');
 
-        const topOrigEl = document.getElementById('spy-top-origens');
-        if (topOrigEl) {
-            const topOrigs = [...mapaOrigens.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-            topOrigEl.innerHTML = topOrigs.length === 0
-                ? '<div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 14px;">Sem dados neste período</div>'
-                : topOrigs.map(([nome, qtd]) => `<div class="spy-rank-item"><strong>${escaparHtmlWA(nome)}</strong><span>${qtd}</span></div>`).join('');
-        }
-
-        // Atualiza barra de Telemetria Real Verificada com as sessões reais (sem bots)
         try {
-            const totalS = sessoesAgrupadas.length;
             const mobCnt = sessoesAgrupadas.filter(x => x.dispositivo === '📱' || /android|iphone|ipad|mobile/i.test(x.modelo || '')).length;
             const mobPct = totalS > 0 ? Math.round((mobCnt / totalS) * 100) : 0;
             const cnpjLeads = sessoesAgrupadas.filter(x => x.cnpjDigitado || x.temCnpj).length;
@@ -15742,22 +16997,23 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
             const entrou = parseInt((document.getElementById('funil-entrou')?.innerText || '0').replace(/\D/g, ''), 10) || totalS;
             const enviou = parseInt((document.getElementById('funil-enviou')?.innerText || '0').replace(/\D/g, ''), 10) || 0;
             const conv = entrou > 0 ? Math.round((enviou / entrou) * 100) : 0;
-
             const s1 = document.getElementById('spy-real-device-split');
             const s2 = document.getElementById('spy-real-leads-cnpj');
             const s3 = document.getElementById('spy-real-conv-rate');
             const s4 = document.getElementById('spy-real-gps-rate');
-            if (s1) s1.innerText = totalS > 0 ? `${mobPct}% Celular • ${100 - mobPct}% PC` : 'Sem acessos reais';
-            if (s2) s2.innerText = `${cnpjLeads} sessão(ões)`;
+            if (s1) s1.innerText = totalS > 0 ? `${mobPct}% Cel • ${100 - mobPct}% PC` : 'Sem acessos';
+            if (s2) s2.innerText = `${cnpjLeads} com CNPJ`;
             if (s3) s3.innerText = `${conv}% (${enviou}/${entrou})`;
-            if (s4) s4.innerText = `${gpsReal} GPS Exato • ${ipReal} Rede/IP`;
+            if (s4) s4.innerText = `${gpsReal} GPS • ${ipReal} IP`;
         } catch (_) {}
+
+        if (nasaEstacaoAtual === 'graficos') atualizarGraficosNasa(sessoesAgrupadas);
+        renderizarSegurancaNasa();
     }
 
     function agruparSessoesEspiao(logs) {
         const grupos = new Map();
         const agora = Date.now();
-
         logs.forEach(d => {
             const sid = d.sessionId || `legado_${(d.localizacao || 'x')}_${(d.modelo || 'x')}_${Math.floor((d.dataHora || 0) / 1800000)}`;
             if (!grupos.has(sid)) {
@@ -15770,58 +17026,33 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                     dispositivo: base.dispositivo || '💻',
                     modelo: base.modelo || 'Desconhecido',
                     modeloAparelho: base.modeloAparelho || '',
-                    gpu: base.gpu || '',
-                    ramGB: base.ramGB || '',
-                    cpuNucleos: base.cpuNucleos || '',
-                    bateria: base.bateria || '',
-                    tela: base.tela || '',
-                    viewport: base.viewport || '',
-                    orientacao: base.orientacao || '',
-                    conexao: base.conexao || '',
-                    idioma: base.idioma || '',
-                    fusoHorario: base.fusoHorario || '',
-                    scrollMax: Number(base.scrollMax || 0),
-                    origem: base.origem || 'Acesso Direto',
-                    utmCampaign: base.utmCampaign || '',
-                    utmTerm: base.utmTerm || '',
-                    referrerUrl: base.referrerUrl || '',
-                    urlEntrada: base.urlEntrada || '',
+                    gpu: base.gpu || '', ramGB: base.ramGB || '', cpuNucleos: base.cpuNucleos || '',
+                    bateria: base.bateria || '', tela: base.tela || '', viewport: base.viewport || '',
+                    orientacao: base.orientacao || '', conexao: base.conexao || '', idioma: base.idioma || '',
+                    fusoHorario: base.fusoHorario || '', scrollMax: Number(base.scrollMax || 0),
+                    origem: base.origem || 'Acesso Direto', utmCampaign: base.utmCampaign || '',
+                    utmTerm: base.utmTerm || '', referrerUrl: base.referrerUrl || '', urlEntrada: base.urlEntrada || '',
                     visitaNumero: Number(base.visitaNumero || (base.recorrente ? 2 : 1)),
-                    primeiraVisitaEm: base.primeiraVisitaEm || '',
-                    recorrente: Boolean(base.recorrente),
-                    ipPublico: base.ipPublico || '',
-                    operadora: base.operadora || '',
-                    gpsStatus: base.gpsStatus || 'pendente',
-                    locFonte: base.locFonte || (base.bairroGPS ? 'gps' : 'ip'),
-                    lat: typeof base.lat === 'number' ? base.lat : null,
-                    lng: typeof base.lng === 'number' ? base.lng : null,
-                    precisaoGPS: base.precisaoGPS || null,
-                    locInfo: formatarLocalHonesto(base),
-                    cnpjDigitado: base.cnpjDigitado || '',
-                    empresaDigitada: base.empresaDigitada || '',
-                    ramoEscolhido: base.ramoEscolhido || '',
-                    telefoneDigitado: base.telefoneDigitado || '',
+                    primeiraVisitaEm: base.primeiraVisitaEm || '', recorrente: Boolean(base.recorrente),
+                    ipPublico: base.ipPublico || '', operadora: base.operadora || '',
+                    gpsStatus: base.gpsStatus || 'pendente', locFonte: base.locFonte || (base.bairroGPS ? 'gps' : 'ip'),
+                    lat: typeof base.lat === 'number' ? base.lat : null, lng: typeof base.lng === 'number' ? base.lng : null,
+                    precisaoGPS: base.precisaoGPS || null, locInfo: formatarLocalHonesto(base),
+                    cnpjDigitado: base.cnpjDigitado || '', empresaDigitada: base.empresaDigitada || '',
+                    ramoEscolhido: base.ramoEscolhido || '', telefoneDigitado: base.telefoneDigitado || '',
                     etapaAtual: base.etapaAtual || d.acao || 'Navegando',
-                    ultimaHora: d.dataHora || 0,
-                    primeiraHora: d.dataHora || 0,
-                    temErro: false,
-                    temPix: false,
-                    temCnpj: false,
-                    eventos: []
+                    ultimaHora: d.dataHora || 0, primeiraHora: d.dataHora || 0,
+                    temErro: false, temPix: false, temCnpj: false, eventos: []
                 });
             }
-
             const g = grupos.get(sid);
             g.eventos.push(d);
             if ((d.dataHora || 0) > g.ultimaHora) g.ultimaHora = d.dataHora;
             if ((d.dataHora || 0) < g.primeiraHora) g.primeiraHora = d.dataHora;
-
-            // Mescla campos ricos de eventos posteriores
             if (d.ipPublico && !g.ipPublico) g.ipPublico = d.ipPublico;
             if (d.operadora && !g.operadora) g.operadora = d.operadora;
             if (d.bateria && !g.bateria) g.bateria = d.bateria;
             if (d.gpu && !g.gpu) g.gpu = d.gpu;
-            if (d.modeloAparelho && !g.modeloAparelho) g.modeloAparelho = d.modeloAparelho;
             if (Number(d.scrollMax || 0) > g.scrollMax) g.scrollMax = Number(d.scrollMax);
             if (d.gpsStatus && d.gpsStatus !== 'pendente') g.gpsStatus = d.gpsStatus;
             if (d.ramoEscolhido && !g.ramoEscolhido) g.ramoEscolhido = d.ramoEscolhido;
@@ -15832,13 +17063,9 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
             if ((rank[novaFonte] || 0) > (rank[g.locFonte] || 0) || ((rank[novaFonte] || 0) === (rank[g.locFonte] || 0) && !g.locInfo.cidade && d.municipioGPS)) {
                 g.locFonte = novaFonte;
                 g.locInfo = formatarLocalHonesto(d);
-                if (typeof d.lat === 'number' && typeof d.lng === 'number') {
-                    g.lat = d.lat;
-                    g.lng = d.lng;
-                }
+                if (typeof d.lat === 'number' && typeof d.lng === 'number') { g.lat = d.lat; g.lng = d.lng; }
                 if (d.precisaoGPS) g.precisaoGPS = d.precisaoGPS;
             }
-
             if (d.cnpjDigitado && !g.cnpjDigitado) g.cnpjDigitado = d.cnpjDigitado;
             if (d.empresaDigitada && !g.empresaDigitada) g.empresaDigitada = d.empresaDigitada;
             if (d.origem && g.origem === 'Acesso Direto' && d.origem !== 'Acesso Direto') g.origem = d.origem;
@@ -15849,24 +17076,66 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
             if (d.cnpjDigitado || (d.acao || '').toLowerCase().includes('cnpj') || (d.acao || '').toLowerCase().includes('protocolo')) g.temCnpj = true;
         });
 
-        let lista = [...grupos.values()];
-        if (spyOcultarBots) {
-            lista = lista.filter(s => !detectarSessaoBot(s));
-        }
-        return lista.sort((a, b) => (b.online - a.online) || (b.ultimaHora - a.ultimaHora));
+        const todas = [...grupos.values()];
+        const bots = [];
+        let reais = [];
+        todas.forEach(s => {
+            s.lead = calcularLeadScoreNasa(s);
+            if (s.ipPublico && nasaBlacklist.includes(s.ipPublico)) return;
+            if (detectarSessaoBot(s)) {
+                bots.push(s);
+                if (!spyOcultarBots) reais.push(s);
+            } else {
+                reais.push(s);
+            }
+        });
+        nasaLastBots = bots;
+        const elBlk = document.getElementById('nasa-spy-blocked-count');
+        if (elBlk) elBlk.innerHTML = `<i class="fas fa-shield-alt" style="color:#c084fc;"></i> ${bots.length} bots barrados`;
+
+        // Watchlist check + Som de novos online
+        reais.forEach(s => {
+            if (s.online && !nasaKnownOnlineIds.has(s.sid)) {
+                nasaKnownOnlineIds.add(s.sid);
+                if (s.temErro) tocarSomNasa('erro');
+                else if (s.lead.temp === 'hot') tocarSomNasa('lead');
+            }
+            if (nasaWatchlist.length > 0 && !nasaWatchlistAlerted.has(s.sid)) {
+                const hay = `${s.ipPublico} ${s.cnpjDigitado} ${s.locInfo?.texto} ${s.empresaDigitada}`.toLowerCase();
+                const hit = nasaWatchlist.find(w => hay.includes(w.toLowerCase()));
+                if (hit) {
+                    nasaWatchlistAlerted.add(s.sid);
+                    tocarSomNasa('lead');
+                    showToast("🎯 ALVO WATCHLIST DETECTADO!", `Alvo "${hit}" ativo em ${s.locInfo.texto}`, "warning");
+                }
+            }
+        });
+
+        const sortBy = document.getElementById('nasa-sort-select')?.value || 'recentes';
+        reais.sort((a, b) => {
+            const vipDiff = (nasaVips.has(b.sid) ? 1 : 0) - (nasaVips.has(a.sid) ? 1 : 0);
+            if (vipDiff !== 0) return vipDiff;
+            if (sortBy === 'score') return b.lead.score - a.lead.score;
+            if (sortBy === 'tempo') return (b.ultimaHora - b.primeiraHora) - (a.ultimaHora - a.primeiraHora);
+            if (sortBy === 'scroll') return b.scrollMax - a.scrollMax;
+            return (b.online - a.online) || (b.ultimaHora - a.ultimaHora);
+        });
+        return reais;
     }
 
     function passaFiltroEspiao(item, ehSessao) {
         const busca = (document.getElementById('spy-search-input')?.value || '').toLowerCase().trim();
         if (busca) {
             const alvo = ehSessao
-                ? `${item.ipPublico} ${item.operadora} ${item.locInfo?.texto} ${item.modelo} ${item.cnpjDigitado} ${item.empresaDigitada} ${item.origem} ${item.gpu}`.toLowerCase()
+                ? `${item.ipPublico} ${item.operadora} ${item.locInfo?.texto} ${item.modelo} ${item.cnpjDigitado} ${item.empresaDigitada} ${item.origem} ${nasaTags[item.sid] || ''} ${nasaNotes[item.sid] || ''}`.toLowerCase()
                 : `${item.ipPublico || ''} ${item.operadora || ''} ${item.localizacao || ''} ${item.acao || ''} ${item.cnpjDigitado || ''}`.toLowerCase();
             if (!alvo.includes(busca)) return false;
         }
-
         if (spyFiltroAtual === 'todos') return true;
         if (ehSessao) {
+            if (spyFiltroAtual === 'online') return item.online;
+            if (spyFiltroAtual === 'hot') return item.lead.temp === 'hot';
+            if (spyFiltroAtual === 'vip') return nasaVips.has(item.sid);
             if (spyFiltroAtual === 'gps') return item.locFonte === 'gps';
             if (spyFiltroAtual === 'cnpj') return item.temCnpj || Boolean(item.cnpjDigitado);
             if (spyFiltroAtual === 'pix') return item.temPix;
@@ -15876,7 +17145,7 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         }
         const low = (item.acao || '').toLowerCase();
         if (spyFiltroAtual === 'gps') return item.locFonte === 'gps' || item.tipoEvento === 'gps';
-        if (spyFiltroAtual === 'cnpj') return Boolean(item.cnpjDigitado) || low.includes('cnpj') || low.includes('cpf') || low.includes('protocolo') || low.includes('anexou');
+        if (spyFiltroAtual === 'cnpj') return Boolean(item.cnpjDigitado) || low.includes('cnpj') || low.includes('cpf') || low.includes('protocolo');
         if (spyFiltroAtual === 'pix') return item.tipoEvento === 'pix' || low.includes('pix');
         if (spyFiltroAtual === 'erro') return classificarAcaoEspiao(item).isError;
         if (spyFiltroAtual === 'ads') return (item.origem || '').toLowerCase().includes('ads');
@@ -15888,6 +17157,7 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         if (!feedContainer) return;
 
         const sessoes = agruparSessoesEspiao(spyLogsCache);
+        nasaLastSessions = sessoes;
         atualizarMapaERankings(sessoes);
 
         if (spyModoAtual === 'sessoes') {
@@ -15901,66 +17171,46 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                 const durSeg = Math.max(1, Math.round((s.ultimaHora - s.primeiraHora) / 1000));
                 const durTxt = durSeg >= 60 ? `${Math.floor(durSeg / 60)}m ${durSeg % 60}s` : `${durSeg}s`;
                 const horaUlt = new Date(s.ultimaHora).toLocaleTimeString('pt-BR');
-                const cardCls = s.temErro ? 'is-error' : (s.locFonte === 'gps' ? 'is-gps' : (s.online ? 'is-online' : ''));
+                const isVip = nasaVips.has(s.sid);
+                const isCmp = nasaCompareIds.includes(s.sid);
+                const cardCls = `${s.temErro ? 'is-error' : (s.locFonte === 'gps' ? 'is-gps' : (s.online ? 'is-online' : ''))} ${isVip ? 'is-vip' : ''} ${nasaModoCompacto ? 'is-compact' : ''}`;
                 const openCls = spyExpandedSessions.has(s.sid) ? 'open' : '';
 
                 const statusOnline = s.online
-                    ? (s.visivel
-                        ? '<span class="spy-badge spy-badge-gps"><i class="fas fa-circle" style="font-size:0.5rem;"></i> Online na tela</span>'
-                        : '<span class="spy-badge spy-badge-ip"><i class="fas fa-window-minimize"></i> Em outra aba</span>')
+                    ? (s.visivel ? '<span class="spy-badge spy-badge-gps"><i class="fas fa-circle" style="font-size:0.5rem;"></i> Online</span>' : '<span class="spy-badge spy-badge-ip">Outra aba</span>')
                     : `<span class="spy-badge spy-badge-muted"><i class="fas fa-clock"></i> ${horaUlt}</span>`;
 
-                const gpsStatusBadge = s.gpsStatus === 'bloqueado'
-                    ? '<span class="spy-badge spy-badge-err" title="O visitante clicou em Bloquear na permissão de GPS"><i class="fas fa-ban"></i> GPS Bloqueado</span>'
-                    : '';
-
-                const badgeAds = (s.origem || '').toLowerCase().includes('ads')
-                    ? `<span class="spy-badge spy-badge-ads"><i class="fas fa-bullhorn"></i> ${escaparHtmlWA(s.origem)}</span>`
-                    : `<span class="spy-chip"><i class="fas fa-compass"></i> ${escaparHtmlWA(s.origem)}</span>`;
-
                 const btnTelaAoVivo = s.online
-                    ? `<button type="button" class="btn-live-screen" onclick="event.stopPropagation(); abrirTelaAoVivoEspiao('${escaparHtmlWA(s.sid)}')" title="Assistir a tela deste visitante em tempo real em HD"><i class="fas fa-desktop"></i> Ver Tela Ao Vivo</button>`
+                    ? `<button type="button" class="btn-live-screen" onclick="event.stopPropagation(); abrirTelaAoVivoEspiao('${escaparHtmlWA(s.sid)}')"><i class="fas fa-desktop"></i> Tela HD</button>`
                     : '';
-
-                const ehCelularSess = s.dispositivo === '📱' || /android|iphone|ipad|mobile/i.test(s.modelo || '');
-                const btnClarity = '';
-
                 const btnMapa = (typeof s.lat === 'number' && typeof s.lng === 'number')
-                    ? `<button type="button" class="wa-btn-sm" style="padding:6px 11px; font-size:0.78rem; border-color:#10b981;" onclick="event.stopPropagation(); focarNoMapaEspiao(${s.lat}, ${s.lng})"><i class="fas fa-map-pin" style="color:#10b981;"></i> Ver no Mapa</button>`
+                    ? `<button type="button" class="nasa-hud-btn" style="padding:5px 9px; font-size:0.74rem;" onclick="event.stopPropagation(); focarNoMapaEspiao(${s.lat}, ${s.lng})"><i class="fas fa-map-pin" style="color:#10b981;"></i></button>`
                     : '';
 
-                // Chips de dados reais e honestos (sem "4G" ou "100% bateria" falso em PC Desktop)
+                const ehCel = s.dispositivo === '📱' || /android|iphone|ipad|mobile/i.test(s.modelo || '');
                 const chips = [];
                 if (s.ipPublico) chips.push(`<span class="spy-chip chip-ip"><i class="fas fa-network-wired"></i> ${escaparHtmlWA(s.ipPublico)}</span>`);
-                if (s.operadora) chips.push(`<span class="spy-chip chip-isp"><i class="fas fa-broadcast-tower"></i> ${escaparHtmlWA(s.operadora.slice(0, 34))}</span>`);
-                chips.push(`<span class="spy-chip"><i class="fas ${ehCelularSess ? 'fa-mobile-alt' : 'fa-laptop'}"></i> ${escaparHtmlWA(s.modelo)}</span>`);
-                if (ehCelularSess && s.conexao) chips.push(`<span class="spy-chip"><i class="fas fa-signal"></i> ${escaparHtmlWA(s.conexao)}</span>`);
-                if (ehCelularSess && s.bateria) chips.push(`<span class="spy-chip chip-bat"><i class="fas fa-battery-three-quarters"></i> ${escaparHtmlWA(s.bateria)}</span>`);
-                if (s.scrollMax > 0) chips.push(`<span class="spy-chip"><i class="fas fa-arrows-alt-v"></i> Leu ${s.scrollMax}%</span>`);
-                chips.push(`<span class="spy-chip"><i class="fas fa-clock"></i> Visita #${s.visitaNumero} • ${durTxt}</span>`);
-                chips.push(badgeAds);
-                if (s.ramoEscolhido) chips.push(`<span class="spy-chip chip-cnpj"><i class="fas fa-store"></i> Ramo: ${escaparHtmlWA(s.ramoEscolhido)}</span>`);
+                if (s.operadora) chips.push(`<span class="spy-chip chip-isp"><i class="fas fa-broadcast-tower"></i> ${escaparHtmlWA(s.operadora.slice(0, 30))}</span>`);
+                chips.push(`<span class="spy-chip"><i class="fas ${ehCel ? 'fa-mobile-alt' : 'fa-laptop'}"></i> ${escaparHtmlWA(s.modelo)}</span>`);
+                if (ehCel && s.bateria) chips.push(`<span class="spy-chip chip-bat"><i class="fas fa-battery-three-quarters"></i> ${escaparHtmlWA(s.bateria)}</span>`);
+                if (s.scrollMax > 0) chips.push(`<span class="spy-chip"><i class="fas fa-arrows-alt-v"></i> ${s.scrollMax}%</span>`);
+                chips.push(`<span class="spy-chip"><i class="fas fa-clock"></i> #${s.visitaNumero} • ${durTxt}</span>`);
+                chips.push(`<span class="spy-chip"><i class="fas fa-compass"></i> ${escaparHtmlWA(s.origem)}</span>`);
                 if (s.cnpjDigitado) chips.push(`<span class="spy-chip chip-cnpj"><i class="fas fa-id-card"></i> ${escaparHtmlWA(s.empresaDigitada || s.cnpjDigitado)}</span>`);
                 if (s.telefoneDigitado) chips.push(`<span class="spy-chip chip-bat"><i class="fab fa-whatsapp"></i> ${escaparHtmlWA(s.telefoneDigitado)}</span>`);
-                if (s.temErro) chips.push(`<span class="spy-badge spy-badge-err"><i class="fas fa-bug"></i> Erro detectado</span>`);
+                if (nasaTags[s.sid]) chips.push(`<span class="nasa-tag-chip"><i class="fas fa-tag"></i> ${escaparHtmlWA(nasaTags[s.sid])}</span>`);
+                if (nasaNotes[s.sid]) chips.push(`<span class="spy-chip" style="border-color:#fbbf24; color:#fde68a;"><i class="fas fa-sticky-note"></i> ${escaparHtmlWA(nasaNotes[s.sid].slice(0, 42))}</span>`);
 
-                // Colapsa cliques idênticos consecutivos na linha do tempo
                 const tlCompacta = [];
                 s.eventos.forEach(ev => {
                     const prev = tlCompacta[tlCompacta.length - 1];
                     if (prev && prev.ev.acao === ev.acao) prev.qtd++;
                     else tlCompacta.push({ ev, qtd: 1 });
                 });
-
-                const tlHtml = tlCompacta.slice(0, 30).map(({ ev, qtd }) => {
+                const tlHtml = tlCompacta.slice(0, 25).map(({ ev, qtd }) => {
                     const c = classificarAcaoEspiao(ev);
                     const h = new Date(ev.dataHora).toLocaleTimeString('pt-BR');
-                    return `
-                        <div class="spy-tl-row">
-                            <span style="color:#c084fc; font-weight:800;">[${h}]</span>
-                            <span class="action-box ${c.cls}"><i class="fas ${c.icon}"></i> ${escaparHtmlWA(ev.acao || '')}</span>
-                            ${qtd > 1 ? `<span class="spy-tl-count">x${qtd}</span>` : ''}
-                        </div>`;
+                    return `<div class="spy-tl-row"><span style="color:#c084fc; font-weight:800;">[${h}]</span><span class="action-box ${c.cls}"><i class="fas ${c.icon}"></i> ${escaparHtmlWA(ev.acao || '')}</span>${qtd > 1 ? `<span class="spy-tl-count">x${qtd}</span>` : ''}</div>`;
                 }).join('');
 
                 const xrayHtml = `
@@ -15968,30 +17218,42 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                         <div class="spy-xray-item"><span>Endereço / Local</span><strong>${escaparHtmlWA(s.locInfo.texto)}</strong></div>
                         <div class="spy-xray-item"><span>IP & Operadora</span><strong>${escaparHtmlWA(s.ipPublico || 'N/D')}${s.operadora ? ' • ' + escaparHtmlWA(s.operadora) : ''}</strong></div>
                         <div class="spy-xray-item"><span>Coordenadas & GPS</span><strong>${s.lat !== null ? `${s.lat}, ${s.lng}` : 'Sem coordenadas'} (${escaparHtmlWA(s.gpsStatus)})</strong></div>
-                        <div class="spy-xray-item"><span>Hardware (GPU / RAM / CPU)</span><strong>${escaparHtmlWA([s.gpu, s.ramGB, s.cpuNucleos].filter(Boolean).join(' • ') || 'Padrão')}</strong></div>
-                        <div class="spy-xray-item"><span>Campanha / Origem / Termo</span><strong>${escaparHtmlWA([s.origem, s.utmTerm].filter(Boolean).join(' • '))}</strong></div>
-                        <div class="spy-xray-item"><span>Tela / Idioma / Ações Externas</span><strong style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">${escaparHtmlWA(s.tela || '--')} ${typeof s.lat === 'number' ? `<a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" style="color:#6ee7b7; text-decoration:underline;">Google Maps ↗</a>` : ''} <a href="#" onclick="event.preventDefault(); abrirClaritySessao('${escaparHtmlWA(s.sid)}')" style="color:#93c5fd; text-decoration:underline;">Clarity ↗</a></strong></div>
+                        <div class="spy-xray-item"><span>Hardware</span><strong>${escaparHtmlWA([s.gpu, s.ramGB, s.cpuNucleos].filter(Boolean).join(' • ') || 'Padrão')}</strong></div>
+                        <div class="spy-xray-item"><span>Origem / Campanha</span><strong>${escaparHtmlWA([s.origem, s.utmTerm].filter(Boolean).join(' • '))}</strong></div>
+                        <div class="spy-xray-item"><span>Tela / Externos</span><strong>${escaparHtmlWA(s.tela || '--')} ${typeof s.lat === 'number' ? `<a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" style="color:#6ee7b7;text-decoration:underline;margin-left:6px;">Maps ↗</a>` : ''} <a href="#" onclick="event.preventDefault(); abrirClaritySessao('${escaparHtmlWA(s.sid)}')" style="color:#93c5fd;text-decoration:underline;margin-left:6px;">Clarity ↗</a></strong></div>
+                    </div>
+                    <div class="nasa-crm-bar" onclick="event.stopPropagation()">
+                        <button type="button" class="nasa-hud-btn is-on" style="padding:5px 10px; font-size:0.74rem;" onclick="abordarLeadWhatsAppNasa('${escaparHtmlWA(s.sid)}')"><i class="fab fa-whatsapp"></i> Chamar WhatsApp</button>
+                        ${s.cnpjDigitado ? `<button type="button" class="nasa-hud-btn" style="padding:5px 10px; font-size:0.74rem; border-color:#c084fc; color:#e9d5ff;" onclick="consultarCnpjSessaoNasa('${escaparHtmlWA(s.cnpjDigitado)}')"><i class="fas fa-building"></i> Receita Federal</button>` : ''}
+                        <select class="nasa-hud-btn" style="padding:5px 9px; font-size:0.74rem;" onchange="definirTagSessaoNasa('${escaparHtmlWA(s.sid)}', this.value)">
+                            <option value="">🏷️ Tag...</option>
+                            ${['Lead Quente', 'Já Chamei WA', 'Suporte', 'Cliente', 'Concorrente'].map(t => `<option value="${t}" ${nasaTags[s.sid] === t ? 'selected' : ''}>${t}</option>`).join('')}
+                        </select>
+                        <button type="button" class="nasa-hud-btn" style="padding:5px 10px; font-size:0.74rem;" onclick="editarNotaSessaoNasa('${escaparHtmlWA(s.sid)}')"><i class="fas fa-sticky-note"></i> Nota</button>
+                        <button type="button" class="nasa-hud-btn" style="padding:5px 10px; font-size:0.74rem;" onclick="copiarDossieSessaoNasa('${escaparHtmlWA(s.sid)}')"><i class="fas fa-copy"></i> Copiar Dossiê</button>
+                        ${s.ipPublico ? `<button type="button" class="nasa-hud-btn is-danger" style="padding:5px 10px; font-size:0.74rem;" onclick="bloquearIpDiretoNasa('${escaparHtmlWA(s.ipPublico)}')"><i class="fas fa-ban"></i> Bloquear IP</button>` : ''}
                     </div>`;
 
                 return `
                     <div class="spy-session-card ${cardCls}">
                         <div class="spy-session-head" onclick="alternarTimelineSessao('${escaparHtmlWA(s.sid)}')">
-                            <div style="flex:1; min-width:280px;">
+                            <div style="flex:1; min-width:260px;">
                                 <div class="spy-session-title-row">
-                                    <span style="font-size:1.35rem;" title="${escaparHtmlWA(s.modelo)}">${s.dispositivo}</span>
+                                    <span style="font-size:1.25rem;">${s.dispositivo}</span>
                                     ${statusOnline}
+                                    <span class="nasa-score-pill ${s.lead.tempCls}">${s.lead.tempLabel} ${s.lead.score}</span>
                                     ${s.locInfo.badge}
-                                    ${gpsStatusBadge}
                                     <span class="spy-loc-title">${escaparHtmlWA(s.locInfo.texto)}</span>
                                 </div>
                                 <div class="spy-chips-row">${chips.join('')}</div>
                             </div>
-                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                <span style="font-size:0.82rem; color:#ffffff; font-weight:800; background:rgba(59,130,246,0.22); border:1px solid rgba(59,130,246,0.45); padding:6px 12px; border-radius:8px;">${escaparHtmlWA(s.etapaAtual)}</span>
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <span style="font-size:0.78rem; color:#ffffff; font-weight:800; background:rgba(59,130,246,0.22); border:1px solid rgba(59,130,246,0.45); padding:5px 10px; border-radius:8px;">${escaparHtmlWA(s.etapaAtual)}</span>
                                 ${btnTelaAoVivo}
-                                ${btnClarity}
                                 ${btnMapa}
-                                <span class="wa-btn-sm" style="padding:6px 10px; font-size:0.78rem;"><i class="fas fa-microscope" style="color:var(--gemini-purple);"></i> Raio-X</span>
+                                <button type="button" class="nasa-hud-btn ${isVip ? 'is-warn' : ''}" style="padding:5px 8px; font-size:0.74rem;" onclick="event.stopPropagation(); alternarVipSessaoNasa('${escaparHtmlWA(s.sid)}')" title="Favoritar VIP"><i class="fas fa-star"></i></button>
+                                <button type="button" class="nasa-hud-btn ${isCmp ? 'is-on' : ''}" style="padding:5px 8px; font-size:0.74rem;" onclick="event.stopPropagation(); alternarCompararSessaoNasa('${escaparHtmlWA(s.sid)}')" title="Comparar lado a lado"><i class="fas fa-columns"></i></button>
+                                <span class="nasa-hud-btn" style="padding:5px 9px; font-size:0.74rem;"><i class="fas fa-microscope" style="color:#c084fc;"></i> Raio-X</span>
                             </div>
                         </div>
                         <div class="spy-session-timeline ${openCls}" id="spy-tl-${escaparHtmlWA(s.sid)}">
@@ -16009,13 +17271,9 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
             const compactados = [];
             filtrados.forEach(d => {
                 const prev = compactados[compactados.length - 1];
-                if (prev && prev.d.acao === d.acao && (prev.d.sessionId || prev.d.localizacao) === (d.sessionId || d.localizacao)) {
-                    prev.qtd++;
-                } else {
-                    compactados.push({ d, qtd: 1 });
-                }
+                if (prev && prev.d.acao === d.acao && (prev.d.sessionId || prev.d.localizacao) === (d.sessionId || d.localizacao)) prev.qtd++;
+                else compactados.push({ d, qtd: 1 });
             });
-
             feedContainer.innerHTML = compactados.slice(0, 120).map(({ d, qtd }) => {
                 const hora = new Date(d.dataHora).toLocaleTimeString('pt-BR');
                 const loc = formatarLocalHonesto(d);
@@ -16023,10 +17281,10 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                 return `
                     <div class="feed-item" style="font-family: var(--font-code); color:#f1f5f9;">
                         <span class="time">[${hora}]</span>
-                        <span class="device" title="${escaparHtmlWA(d.modelo || '')}">${d.dispositivo || '💻'}</span>
+                        <span class="device">${d.dispositivo || '💻'}</span>
                         ${loc.badge}
                         ${d.ipPublico ? `<span class="spy-chip chip-ip" style="padding:2px 8px;">${escaparHtmlWA(d.ipPublico)}</span>` : ''}
-                        <span style="color: #ffffff; font-weight: 800; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escaparHtmlWA(loc.texto)}">${escaparHtmlWA(loc.texto)}</span>
+                        <span style="color:#fff; font-weight:800; max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escaparHtmlWA(loc.texto)}</span>
                         <span class="action-box ${c.cls}"><i class="fas ${c.icon}"></i> ${escaparHtmlWA(d.acao || '')}</span>
                         ${qtd > 1 ? `<span class="spy-tl-count">x${qtd}</span>` : ''}
                     </div>`;
@@ -16034,54 +17292,183 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
         }
     };
 
-    function assinarLogsEspiao() {
-        if (spyUnsubLogs) {
-            spyUnsubLogs();
-            spyUnsubLogs = null;
+    // Exportações Forenses & Diagnóstico IA (Estação 5)
+    window.exportarSessoesCsvNasa = () => {
+        if (nasaLastSessions.length === 0) return showToast("Sem Dados", "Nenhuma sessão para exportar.", "warning");
+        const header = ['Score', 'Temperatura', 'Online', 'Local', 'IP', 'Operadora', 'Dispositivo', 'Origem', 'Etapa', 'CNPJ', 'Empresa', 'WhatsApp', 'Scroll%', 'Eventos', 'Tag', 'Nota'];
+        const rows = nasaLastSessions.map(s => [
+            s.lead.score, s.lead.tempLabel, s.online ? 'SIM' : 'NAO', s.locInfo.texto, s.ipPublico, s.operadora,
+            s.modelo, s.origem, s.etapaAtual, s.cnpjDigitado, s.empresaDigitada, s.telefoneDigitado,
+            s.scrollMax, s.eventos.length, nasaTags[s.sid] || '', nasaNotes[s.sid] || ''
+        ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(';'));
+        const csv = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Monitor_NASA_Sessoes_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        showToast("CSV Exportado!", `${nasaLastSessions.length} sessões baixadas.`, "success");
+    };
+
+    window.exportarBackupJsonNasa = () => {
+        const payload = { geradoEm: new Date().toISOString(), totalSessoes: nasaLastSessions.length, botsBarrados: nasaLastBots.length, sessoes: nasaLastSessions, tags: nasaTags, notas: nasaNotes };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Backup_Forense_NASA_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        showToast("Backup JSON Salvo!", "Arquivo forense gerado com sucesso.", "success");
+    };
+
+    window.exportarRelatorioPdfNasa = async () => {
+        if (typeof PDFLib === 'undefined') return showToast("Erro PDF", "Biblioteca PDFLib não carregada.", "error");
+        try {
+            const { PDFDocument, rgb, StandardFonts } = PDFLib;
+            const pdfDoc = await PDFDocument.create();
+            const page = pdfDoc.addPage([595.28, 841.89]);
+            const { width, height } = page.getSize();
+            const fBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+            const fReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+            const safe = (t) => String(t || '').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+
+            page.drawRectangle({ x: 0, y: height - 95, width, height: 95, color: rgb(0.03, 0.08, 0.18) });
+            page.drawText('RELATORIO EXECUTIVO - MONITOR ESPIAO ORBITAL NASA V7', { x: 36, y: height - 45, size: 13, font: fBold, color: rgb(0, 0.9, 1) });
+            page.drawText(safe(`Emitido em: ${new Date().toLocaleString('pt-BR')} | COVISA Digital SP`), { x: 36, y: height - 68, size: 9, font: fReg, color: rgb(0.8, 0.88, 0.96) });
+
+            const hotCnt = nasaLastSessions.filter(s => s.lead.temp === 'hot').length;
+            const cnpjCnt = nasaLastSessions.filter(s => s.cnpjDigitado || s.temCnpj).length;
+            const errCnt = nasaLastSessions.filter(s => s.temErro).length;
+
+            let y = height - 130;
+            [
+                `Total de Sessoes Reais: ${nasaLastSessions.length}   |   Bots Barrados: ${nasaLastBots.length}`,
+                `Leads Quentes (>=65 pts): ${hotCnt}   |   Com CNPJ: ${cnpjCnt}   |   Sessoes com Erro: ${errCnt}`,
+                `Visitantes Hoje: ${document.getElementById('trafego-hoje')?.innerText || '0'}   |   Pico Online: ${picoMaximo}`
+            ].forEach(line => {
+                page.drawText(safe(line), { x: 36, y, size: 10, font: fBold, color: rgb(0.1, 0.14, 0.22) });
+                y -= 20;
+            });
+
+            y -= 12;
+            page.drawText('TOP SESSOES PRIORITARIAS (POR LEAD SCORE):', { x: 36, y, size: 10, font: fBold, color: rgb(0.05, 0.3, 0.65) });
+            y -= 18;
+            nasaLastSessions.slice(0, 22).forEach((s, i) => {
+                if (y < 55) return;
+                const row = `${i + 1}. [Score ${s.lead.score}] ${s.empresaDigitada || s.locInfo.texto} | IP: ${s.ipPublico || '-'} | ${s.etapaAtual} | ${s.origem}`;
+                page.drawText(safe(row).slice(0, 96), { x: 36, y, size: 8.5, font: fReg, color: rgb(0.15, 0.2, 0.28) });
+                y -= 16;
+            });
+
+            const bytes = await pdfDoc.save();
+            const blob = new Blob([bytes], { type: 'application/pdf' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Relatorio_NASA_Espiao_${new Date().toISOString().slice(0, 10)}.pdf`;
+            a.click();
+            showToast("PDF NASA Gerado!", "Relatório executivo baixado com sucesso.", "success");
+        } catch (err) {
+            showToast("Erro PDF", err.message, "error");
         }
+    };
+
+    window.gerarDiagnosticoEspiaoIA = async () => {
+        const btn = document.getElementById('btn-nasa-diag-ia');
+        const box = document.getElementById('nasa-ia-diag-box');
+        if (!btn || !box) return;
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analisando...';
+        box.innerHTML = '<i class="fas fa-circle-notch fa-spin" style="color:#c084fc;"></i> A Central Multi-IA está auditando sessões, funil, erros e origens...';
+        try {
+            const hot = nasaLastSessions.filter(s => s.lead.temp === 'hot').length;
+            const cnpjs = nasaLastSessions.filter(s => s.cnpjDigitado).map(s => s.empresaDigitada || s.cnpjDigitado).slice(0, 5).join(', ') || 'Nenhum';
+            const prompt = `Aja como Diretor de Growth e Inteligência de Dados do portal COVISA SP. Analise estes dados reais do Monitor Espião:
+- Sessões reais no período: ${nasaLastSessions.length} (Bots barrados: ${nasaLastBots.length})
+- Leads quentes: ${hot} | Empresas/CNPJs vistos: ${cnpjs}
+- Funil hoje: Entrou=${document.getElementById('funil-entrou')?.innerText || 0}, CNPJ=${document.getElementById('funil-cnpj')?.innerText || 0}, Enviou=${document.getElementById('funil-enviou')?.innerText || 0}, PIX=${document.getElementById('funil-pix')?.innerText || 0}, Pagou=${document.getElementById('funil-pagou')?.innerText || 0}
+- Erros detectados: ${document.getElementById('nasa-cnt-erros-tab')?.innerText || 0}
+
+Responda em HTML limpo (use <b>, <br>, <ul><li>, sem markdown *) com:
+1) Diagnóstico direto de onde estamos perdendo clientes;
+2) 3 ações práticas para fechar mais clientes hoje.`;
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            const data = await resp.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sem resposta da IA. Verifique o token na Central Multi-IA.';
+            box.innerHTML = txt;
+        } catch (err) {
+            box.innerHTML = `<span style="color:#fca5a5;">Falha ao consultar IA: ${escaparHtmlWA(err.message)}</span>`;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    };
+
+    function assinarLogsEspiao() {
+        if (spyUnsubLogs) { spyUnsubLogs(); spyUnsubLogs = null; }
         const periodo = document.getElementById('spy-periodo-select')?.value || 'hoje';
         let desde = Date.now() - (60 * 60 * 1000);
         if (periodo === 'hoje') {
-            const d0 = new Date();
-            d0.setHours(0, 0, 0, 0);
-            desde = d0.getTime();
+            const d0 = new Date(); d0.setHours(0, 0, 0, 0); desde = d0.getTime();
         } else if (periodo === '7d') {
             desde = Date.now() - (7 * 24 * 60 * 60 * 1000);
         }
-
         const qLogs = query(collection(db, "logs_visitantes"), where("dataHora", ">", desde), orderBy("dataHora", "desc"));
         spyUnsubLogs = onSnapshot(qLogs, (snapshot) => {
             const lista = [];
             snapshot.forEach((docSnap) => lista.push(docSnap.data()));
             spyLogsCache = lista;
-            if (!spyFeedPausado && !liveWatchSid) {
-                renderizarMonitorEspiao();
-            }
+            if (!spyFeedPausado && !liveWatchSid) renderizarMonitorEspiao();
         });
     }
 
     function atualizarFunilNaTela(dadosStats) {
         const entrou = Number(dadosStats.total || 0);
-        const setStep = (idNum, idPct, val) => {
-            const n = Number(val || 0);
+        const vals = {
+            consulta: Number(dadosStats.funil_consulta || 0),
+            cnpj: Number(dadosStats.funil_cnpj || 0),
+            anexo: Number(dadosStats.funil_anexo || 0),
+            enviou: Number(dadosStats.funil_enviou || 0),
+            pix: Number(dadosStats.funil_pix || 0),
+            pagou: Number(dadosStats.funil_pagou || 0)
+        };
+        const setStep = (idNum, idPct, idDrop, val, prev) => {
             const elN = document.getElementById(idNum);
             const elP = document.getElementById(idPct);
-            if (elN) elN.innerText = n.toLocaleString('pt-BR');
-            if (elP) elP.innerText = entrou > 0 ? `${Math.min(100, Math.round((n / entrou) * 100))}%` : '0%';
+            const elD = document.getElementById(idDrop);
+            if (elN) elN.innerText = val.toLocaleString('pt-BR');
+            if (elP) elP.innerText = entrou > 0 ? `${Math.min(100, Math.round((val / entrou) * 100))}%` : '0%';
+            if (elD) {
+                const queda = prev > 0 ? Math.max(0, Math.round(((prev - val) / prev) * 100)) : 0;
+                elD.innerText = `Queda: ${queda}%`;
+            }
         };
         const elEntrou = document.getElementById('funil-entrou');
         if (elEntrou) elEntrou.innerText = entrou.toLocaleString('pt-BR');
-        setStep('funil-consulta', 'pct-consulta', dadosStats.funil_consulta);
-        setStep('funil-cnpj', 'pct-cnpj', dadosStats.funil_cnpj);
-        setStep('funil-anexo', 'pct-anexo', dadosStats.funil_anexo);
-        setStep('funil-enviou', 'pct-enviou', dadosStats.funil_enviou);
-        setStep('funil-pix', 'pct-pix', dadosStats.funil_pix);
-        setStep('funil-pagou', 'pct-pagou', dadosStats.funil_pagou);
+        setStep('funil-consulta', 'pct-consulta', 'drop-consulta', vals.consulta, entrou);
+        setStep('funil-cnpj', 'pct-cnpj', 'drop-cnpj', vals.cnpj, vals.consulta);
+        setStep('funil-anexo', 'pct-anexo', 'drop-anexo', vals.anexo, vals.cnpj);
+        setStep('funil-enviou', 'pct-enviou', 'drop-enviou', vals.enviou, vals.anexo);
+        setStep('funil-pix', 'pct-pix', 'drop-pix', vals.pix, vals.enviou);
+        setStep('funil-pagou', 'pct-pagou', 'drop-pagou', vals.pagou, vals.pix);
     }
 
     function iniciarMonitorDeTrafegoReal() {
         atualizarBotaoIgnorarAparelho();
+        const btnSom = document.getElementById('btn-nasa-sound');
+        if (btnSom) {
+            btnSom.classList.toggle('is-on', nasaSomAtivo);
+            btnSom.innerHTML = nasaSomAtivo ? '<i class="fas fa-volume-up"></i> Som: ON' : '<i class="fas fa-volume-mute"></i> Som: OFF';
+        }
         inicializarMapaEspiao();
+
+        setInterval(() => {
+            const elClk = document.getElementById('nasa-spy-clock');
+            if (elClk) elClk.innerHTML = `<i class="far fa-clock"></i> ${new Date().toLocaleTimeString('pt-BR')} SP`;
+        }, 1000);
 
         const hojeIso = new Date().toISOString().split('T')[0];
         const statsDocRef = doc(db, "estatisticas", hojeIso);
@@ -16100,42 +17487,31 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
 
         onSnapshot(collection(db, "trafego_aovivo"), (snapshot) => {
             snapshot.docChanges().forEach((change) => {
-                if (change.type === "added" || change.type === "modified") {
-                    sessoesAtivas[change.doc.id] = change.doc.data();
-                }
-                if (change.type === "removed") {
-                    delete sessoesAtivas[change.doc.id];
-                }
+                if (change.type === "added" || change.type === "modified") sessoesAtivas[change.doc.id] = change.doc.data();
+                if (change.type === "removed") delete sessoesAtivas[change.doc.id];
             });
-            if (!spyFeedPausado && !liveWatchSid && spyLogsCache.length > 0) {
-                renderizarMonitorEspiao();
-            }
+            if (!spyFeedPausado && !liveWatchSid && spyLogsCache.length > 0) renderizarMonitorEspiao();
         });
 
         assinarLogsEspiao();
 
         setInterval(() => {
             const agora = Date.now();
-            let onlineAgora = 0;
-            let ativosTela = 0;
-            let outraAba = 0;
-
+            let onlineAgora = 0, ativosTela = 0, outraAba = 0;
             for (const id in sessoesAtivas) {
                 const s = sessoesAtivas[id];
                 const ts = typeof s === 'number' ? s : (s?.ultima_acao || 0);
-                if (agora - ts > 20000) {
-                    delete sessoesAtivas[id];
-                } else {
+                if (agora - ts > 20000) delete sessoesAtivas[id];
+                else {
                     onlineAgora++;
                     if (s && s.visivel === false) outraAba++;
                     else ativosTela++;
                 }
             }
-
             const elAgora = document.getElementById('trafego-agora');
             const elSub = document.getElementById('trafego-agora-sub');
             if (elAgora) elAgora.innerText = onlineAgora;
-            if (elSub) elSub.innerText = `${ativosTela} ativos na tela • ${outraAba} em outra aba`;
+            if (elSub) elSub.innerText = `${ativosTela} na tela • ${outraAba} outra aba`;
 
             if (onlineAgora > picoMaximo) {
                 picoMaximo = onlineAgora;
