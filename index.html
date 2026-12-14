@@ -1615,7 +1615,6 @@
                   <span id="checklist-ramo-badge" class="checklist-ramo-badge">Análise Digital</span>
                 </div>
                 <div class="docs-grid" id="lista-documentos"></div>
-                <div id="risco-multa" style="display: none;"></div>
               </div>
 
               <div style="display: flex; align-items: center; gap: 10px; margin: 16px 0; flex-wrap: wrap;">
@@ -3949,44 +3948,7 @@
       }
     };
 
-    window.calcularRisco = function() {
-      const divRisco = document.getElementById('risco-multa');
-      const tipo = document.getElementById('tipo_estab')?.value || 'Outros';
-      const cfg = RAMOS_CHECKLIST_CONFIG[tipo] || RAMOS_CHECKLIST_CONFIG['Outros'];
-      if (!divRisco) return;
-
-      divRisco.style.display = 'block';
-      const obrigatorios = document.querySelectorAll('.doc-check:not([data-opcional="true"])');
-      const marcados = document.querySelectorAll('.doc-check:not([data-opcional="true"]):checked').length;
-      const total = obrigatorios.length;
-      const naoMarcados = Math.max(0, total - marcados);
-
-      if (naoMarcados === 0 && total > 0) {
-        divRisco.innerHTML = `
-          <div class="risco-elegant-card is-ok">
-            <div class="risco-elegant-ico"><i class="fas fa-shield-alt"></i></div>
-            <div style="flex:1;">
-              <div class="risco-elegant-title">
-                <span>Dossiê Pronto para Análise Prioritária</span>
-                <span class="risco-elegant-counter">${marcados}/${total} marcados</span>
-              </div>
-              <div class="risco-elegant-desc">${cfg.alertaCompleto}</div>
-            </div>
-          </div>`;
-      } else {
-        divRisco.innerHTML = `
-          <div class="risco-elegant-card">
-            <div class="risco-elegant-ico"><i class="fas fa-clipboard-list"></i></div>
-            <div style="flex:1;">
-              <div class="risco-elegant-title">
-                <span>Pendências Documentais — ${cfg.titulo}</span>
-                <span class="risco-elegant-counter">${marcados}/${total} em mãos</span>
-              </div>
-              <div class="risco-elegant-desc">${cfg.alertaPendencia}</div>
-            </div>
-          </div>`;
-      }
-    };
+    window.calcularRisco = function() {};
 
     window.mostrarChecklist = function() {
       const tipo = document.getElementById('tipo_estab').value;
