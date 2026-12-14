@@ -1615,6 +1615,7 @@
                   <span id="checklist-ramo-badge" class="checklist-ramo-badge">Análise Digital</span>
                 </div>
                 <div class="docs-grid" id="lista-documentos"></div>
+                <div id="risco-multa" style="display: none;"></div>
               </div>
 
               <div style="display: flex; align-items: center; gap: 10px; margin: 16px 0; flex-wrap: wrap;">
@@ -3751,7 +3752,7 @@
           ["Controle de Pragas", "fa-bug", "Controle de Pragas"],
           ["ASO Funcionários", "fa-stethoscope", "ASO Manipuladores"]
         ],
-        alertaPendencia: "Faltam documentos importantes para <strong>Serviços de Alimentação</strong> (como Manual BPF, Controle de Pragas ou Limpeza de Caixa d'Água). Recomendamos protocolar agora para iniciar a análise e evitar notificações ou multas da RDC 216.",
+        alertaPendencia: "Faltam documentos importantes para <strong>Serviços de Alimentação</strong> (como Manual BPF, Controle de Pragas ou Limpeza de Caixa d'Água). Recomendamos protocolar agora para iniciar a análise e evitar notificações.",
         alertaCompleto: "Excelente! Seus documentos essenciais de <strong>Alimentação</strong> estão marcados. Gere seu protocolo gratuito agora para análise prioritária."
       },
       "Mercado": {
@@ -3928,7 +3929,7 @@
           ["PGRSS Resíduos", "fa-biohazard", "PGRSS Saúde"],
           ["Pragas e Caixa D'água", "fa-bug", "Pragas e Caixa d'Água"]
         ],
-        alertaPendencia: "<strong>Casas de Repouso e ILPIs</strong> têm fiscalização prioritária (RDC 502/21). Inicie seu protocolo agora com os documentos disponíveis para evitar sanções.",
+        alertaPendencia: "<strong>Casas de Repouso e ILPIs</strong> têm fiscalização prioritária (RDC 502/21). Inicie seu protocolo agora com os documentos disponíveis.",
         alertaCompleto: "Ótimo! Checklist de <strong>Casa de Repouso / ILPI</strong> completo. Gere seu protocolo oficial agora."
       },
       "Outros": {
@@ -3948,64 +3949,40 @@
       }
     };
 
-    window.calcularRisco = function() {};
-
-    window.mostrarChecklist = function() {
-      const tipo = document.getElementById('tipo_estab').value;
-      const listaDocs = document.getElementById('lista-documentos');
-      if (!tipo) return;
-
+    window.calcularRisco = function() {
+      const divRisco = document.getElementById('risco-multa');
+      const tipo = document.getElementById('tipo_estab')?.value || 'Outros';
       const cfg = RAMOS_CHECKLIST_CONFIG[tipo] || RAMOS_CHECKLIST_CONFIG['Outros'];
+      if (!divRisco) return;
 
-      // Atualiza título e badge do checklist conforme o ramo selecionado
-      const titEl = document.getElementById('checklist-ramo-titulo');
-      const badgeEl = document.getElementById('checklist-ramo-badge');
-      if (titEl) titEl.innerHTML = `📄 Documentos de <strong>${cfg.titulo}</strong> (fotos opcionais):`;
-      if (badgeEl) badgeEl.innerText = cfg.badge;
+      divRisco.style.display = 'block';
+      const obrigatorios = document.querySelectorAll('.doc-check:not([data-opcional="true"])');
+      const marcados = document.querySelectorAll('.doc-check:not([data-opcional="true"]):checked').length;
+      const total = obrigatorios.length;
 
-      // Personaliza também o popup elegante com o ramo escolhido
-      const mTit = document.getElementById('modal-alert-titulo');
-      const mSub = document.getElementById('modal-alert-sub');
-      if (mTit) mTit.innerText = 'Análise Documental Simplificada';
-      if (mSub) mSub.innerText = `${cfg.titulo} — Não se preocupe se faltar algum documento!`;
-
-      if (!window._silenciarPopupChecklist) {
-        document.getElementById("customAlertModal").style.display = "flex";
-      }
-
-      function criarDocItem(valor, icone, titulo, opcional = false, multiplo = false) {
-        const attrOpcional = opcional ? ' data-opcional="true"' : '';
-        const attrMultiplo = multiplo ? ' multiple' : '';
-        const textoAnexo = multiplo ? 'Anexar foto(s) ou PDF(s) adicionais:' : 'Anexar foto ou PDF:';
-        const safeId = 'doc_' + valor.replace(/[^a-zA-Z0-9]/g, '_');
-        return `
-          <div class="doc-wrapper" data-doc-name="${valor}" style="display:flex; flex-direction:column; gap:8px;">
-            <label class="doc-item"><input type="checkbox" class="doc-check" value="${valor}"${attrOpcional} onchange="window.toggleUpload(this)"/><i class="fas ${icone}"></i><span>${titulo}</span></label>
-            <div class="file-upload" style="display:none;">
-              <p style="font-size:0.75rem; color:#666; margin-bottom:6px;">${textoAnexo}</p>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
-                <button type="button" onclick="window.abrirCameraParaChecklist(this)" style="background:#eff6ff; color:var(--gov-blue); border:1.5px solid #93c5fd; border-radius:8px; padding:8px 6px; font-size:0.76rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
-                  <i class="fas fa-camera"></i> Tirar Foto
-                </button>
-                <label style="background:#f8fafc; color:#0f172a; border:1.5px dashed var(--gov-blue); border-radius:8px; padding:8px 6px; font-size:0.76rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px; margin:0;">
-                  <i class="fas fa-file-upload"></i> Arquivo / PDF
-                  <input type="file" class="file-input-check" style="display:none;" accept="application/pdf, image/*"${attrMultiplo} onchange="window.atualizarStatusAnexoChecklist(this)">
-                </label>
+      if (marcados === total && total > 0) {
+        divRisco.innerHTML = `
+          <div class="risco-elegant-card is-ok">
+            <div class="risco-elegant-ico"><i class="fas fa-check-circle"></i></div>
+            <div style="flex:1;">
+              <div class="risco-elegant-title">
+                <span>Documentos Selecionados — ${cfg.titulo}</span>
               </div>
-              <input type="file" class="file-input-camera-fallback" accept="image/*" capture="environment" style="display:none;" onchange="window.adicionarFotoCameraChecklistFallback(this)">
-              <div class="doc-anexo-status" id="status_${safeId}" style="font-size:0.74rem; color:#166534; font-weight:700;"></div>
+              <div class="risco-elegant-desc">${cfg.alertaCompleto}</div>
             </div>
-          </div>
-        `;
+          </div>`;
+      } else {
+        divRisco.innerHTML = `
+          <div class="risco-elegant-card">
+            <div class="risco-elegant-ico"><i class="fas fa-file-alt"></i></div>
+            <div style="flex:1;">
+              <div class="risco-elegant-title">
+                <span>Envio Flexível — ${cfg.titulo}</span>
+              </div>
+              <div class="risco-elegant-desc">Não se preocupe se você tiver poucos documentos hoje. Marque apenas os que já possui para gerar seu protocolo gratuitamente — o restante pode ser enviado depois.</div>
+            </div>
+          </div>`;
       }
-
-      const docsHtml = cfg.docs.map(([val, ico, lbl]) => criarDocItem(val, ico, lbl)).join('');
-      const docOutros = criarDocItem("Outros Documentos", "fa-folder-plus", "Outros Documentos", true, true);
-
-      listaDocs.innerHTML = docsHtml + docOutros;
-      document.getElementById('area-checklist').style.display = 'block';
-      document.getElementById('btn-enviar-whatsapp').style.display = 'flex';
-      window.calcularRisco();
     };
 
     window.copiarPix = function() {
