@@ -1651,7 +1651,7 @@
                 <span>Envio 100% gratuito: nenhuma taxa é cobrada agora. Você gera seu protocolo oficial em PDF na hora para análise.</span>
               </div>
 
-              <button type="submit" class="btn-success" id="btn-enviar-whatsapp" style="display: none; margin-top: 12px;">
+              <button type="submit" class="btn-success" id="btn-enviar-whatsapp" style="display: flex; margin-top: 12px;">
                 <i class="fas fa-paper-plane"></i> Gerar Protocolo Gratuito Agora
               </button>
             </form>
@@ -3747,12 +3747,20 @@
     };
 
     window.toggleUpload = function(el) {
-      const fileInput = el.closest('.doc-wrapper').querySelector('.file-upload');
+      const wrapper = el.closest('.doc-wrapper');
+      const fileInput = wrapper ? wrapper.querySelector('.file-upload') : null;
+      if (!fileInput) return;
       if (el.checked) {
         fileInput.style.display = 'block';
       } else {
         fileInput.style.display = 'none';
-        fileInput.querySelector('input[type="file"]').value = ''; 
+        const inp = fileInput.querySelector('input[type="file"]');
+        if (inp) inp.value = '';
+        if (wrapper) {
+          wrapper._fotosCamera = [];
+          const st = wrapper.querySelector('.doc-anexo-status');
+          if (st) st.innerHTML = '';
+        }
       }
       window.calcularRisco();
     };
@@ -3966,6 +3974,62 @@
         ],
         alertaPendencia: "Alguns documentos do seu estabelecimento ainda não foram marcados. Você pode enviar agora mesmo o que já tem em mãos para gerar seu protocolo gratuito e acompanhar a análise.",
         alertaCompleto: "Tudo OK! Documentos de <strong>Comércio Geral / MEI</strong> marcados. Gere seu protocolo gratuito agora."
+      }
+    };
+
+    window.mostrarChecklist = function() {
+      const sel = document.getElementById('tipo_estab');
+      const tipo = sel ? sel.value : '';
+      const area = document.getElementById('area-checklist');
+      const lista = document.getElementById('lista-documentos');
+      const btnEnviar = document.getElementById('btn-enviar-whatsapp');
+
+      if (!tipo) {
+        if (area) area.style.display = 'none';
+        return;
+      }
+
+      const cfg = RAMOS_CHECKLIST_CONFIG[tipo] || RAMOS_CHECKLIST_CONFIG['Outros'];
+      const tituloEl = document.getElementById('checklist-ramo-titulo');
+      const badgeEl = document.getElementById('checklist-ramo-badge');
+
+      if (tituloEl) tituloEl.innerText = `📄 Marque os documentos que você JÁ possui (${cfg.titulo}):`;
+      if (badgeEl) badgeEl.innerText = cfg.badge || 'Análise Digital';
+
+      if (lista) {
+        lista.innerHTML = (cfg.docs || []).map(([valor, icone, rotulo]) => `
+          <div class="doc-wrapper">
+            <label class="doc-item">
+              <input type="checkbox" class="doc-check" value="${valor}" onchange="window.toggleUpload(this)" />
+              <i class="fas ${icone}"></i>
+              <span>${rotulo}</span>
+            </label>
+            <div class="file-upload" style="display:none; margin-top:6px; padding:8px 10px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <label style="flex:1; min-width:120px; background:#fff; border:1px solid #cbd5e1; color:#0f172a; padding:6px 10px; border-radius:7px; font-size:0.75rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                  <i class="fas fa-upload" style="color:var(--gov-blue);"></i> Anexar PDF / Foto
+                  <input type="file" class="file-input-check" accept="image/*,application/pdf" multiple style="display:none;" onchange="window.atualizarStatusAnexoChecklist(this)" />
+                </label>
+                <button type="button" onclick="window.abrirCameraParaChecklist(this)" style="background:#eff6ff; border:1px solid #bfdbfe; color:#1351b4; padding:6px 10px; border-radius:7px; font-size:0.75rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                  <i class="fas fa-camera"></i> Câmera
+                </button>
+                <input type="file" class="file-input-camera-fallback" accept="image/*" capture="environment" style="display:none;" onchange="window.adicionarFotoCameraChecklistFallback(this)" />
+              </div>
+              <div class="doc-anexo-status" style="font-size:0.74rem; font-weight:700; color:#16a34a; margin-top:5px;"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (area) area.style.display = 'block';
+      if (btnEnviar) btnEnviar.style.display = 'flex';
+
+      window.calcularRisco();
+
+      if (!window._silenciarPopupChecklist && !window._jaMostrouPopupChecklist) {
+        window._jaMostrouPopupChecklist = true;
+        const modal = document.getElementById('customAlertModal');
+        if (modal) modal.style.display = 'flex';
       }
     };
 
