@@ -1693,12 +1693,25 @@
                   </div>
                   <div class="qr-container">
                     <div id="cronometro-pix" style="font-size: 0.98rem; font-weight: 800; color: var(--sp-red); margin-bottom: 12px; background: #fef2f2; padding: 8px; border-radius: 8px;"></div>
-                    <p style="font-size: 0.85rem; color: #475569; margin-bottom: 12px; font-weight: 600;">Escaneie o QR Code no app do seu banco ou copie o código abaixo:</p>
-                    <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23f8fafc'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-family='Arial' font-size='14'%3EGerando QR Code PIX...%3C/text%3E%3C/svg%3E" alt="QR Code Pix" style="width: 190px; height: 190px; margin: 0 auto 14px; border-radius: 10px; border: 2px solid var(--gov-blue); padding: 5px; background: #fff;" />
-                    <label style="font-size: 0.8rem; font-weight: 800; display: block; margin-bottom: 4px; text-align: left; color: #334155;">Pix Copia e Cola:</label>
-                    <div style="display: flex; gap: 8px;">
-                      <input type="text" id="pix-copia-cola" value="" placeholder="Aguardando geração do código PIX..." class="form-control" style="margin-bottom: 0; font-size: 0.8rem; padding: 10px;" readonly />
-                      <button type="button" onclick="window.copiarPix()" style="background: var(--gov-blue); color: #fff; border: none; padding: 0 18px; border-radius: 10px; cursor: pointer;"><i class="fas fa-copy"></i></button>
+                    <div id="aviso-titular-pix" style="background: #fffbeb; border: 1.5px solid #f59e0b; border-left: 5px solid #dc2626; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; text-align: left; color: #78350f;">
+                      <div style="font-size: 0.84rem; font-weight: 900; color: #b91c1c; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 7px;">
+                        <i class="fas fa-exclamation-triangle"></i> Atenção: Conferência Obrigatória Antes de Pagar
+                      </div>
+                      <p style="font-size: 0.82rem; line-height: 1.48; margin: 0; color: #78350f; font-weight: 600;">
+                        No app do seu banco, confirme se o PIX aparece em nome de <strong style="color: #0f172a; background: #fef08a; padding: 1px 5px; border-radius: 4px;">GILIARD DE OLIVEIRA SANTIAGO</strong>.<br>
+                        <strong style="color: #b91c1c;">Se aparecer qualquer outro nome, NÃO faça o pagamento</strong> e fale imediatamente com o suporte oficial.
+                      </p>
+                    </div>
+                    <p style="font-size: 0.85rem; color: #475569; margin-bottom: 12px; font-weight: 600;">Escaneie o QR Code no app do seu banco ou copie o código com o <strong>valor exato</strong> abaixo:</p>
+                    <img id="qr-code-pix-img" src="PIX.jpeg" onerror="this.onerror=null; this.src='PIX.jpeg';" alt="QR Code Pix" style="width: 205px; height: 205px; margin: 0 auto 14px; border-radius: 12px; border: 2.5px solid var(--gov-blue); padding: 6px; background: #fff; object-fit: contain;" />
+                    <label style="font-size: 0.8rem; font-weight: 800; display: block; margin-bottom: 4px; text-align: left; color: #334155;">Pix Copia e Cola (Valor Exato Automático):</label>
+                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                      <input type="text" id="pix-copia-cola" value="" placeholder="Gerando código PIX..." class="form-control" style="margin-bottom: 0; font-size: 0.8rem; padding: 10px;" readonly />
+                      <button type="button" onclick="window.copiarPix()" style="background: var(--gov-blue); color: #fff; border: none; padding: 0 18px; border-radius: 10px; cursor: pointer; font-weight: 800;" title="Copiar Pix Copia e Cola"><i class="fas fa-copy"></i></button>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                      <button type="button" onclick="window.gerarPixValorExatoTela()" class="btn-primary" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fas fa-qrcode"></i> Gerar / Copiar PIX (Valor Exato)</button>
+                      <button type="button" onclick="window.enviarWhatsAppComprovanteConsulta()" class="btn-success" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fab fa-whatsapp"></i> Enviar Comprovante</button>
                     </div>
                   </div>
                   <div style="background: #ecfdf5; padding: 12px 14px; border-radius: 10px; border-left: 4px solid #10b981;">
@@ -3567,6 +3580,80 @@
       return 'R$ ' + num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    // =========================================================================
+    // GERADOR PIX DIRETO (EMV BR CODE PADRÃO BACEN — VALOR EXATO, 100% ONLINE)
+    // Substitui a ElitePay sem depender de API externa que fica fora do ar.
+    // =========================================================================
+    const PIX_DIRETO_CFG = {
+      chave: '299713b0-c73d-4649-98ca-bb73764cdfe2',
+      nome: 'GILIARD DE OLIVEIRA SANTI',
+      cidade: '55000199',
+      txid: '***',
+      fallbackPayload: '00020126580014br.gov.bcb.pix0136299713b0-c73d-4649-98ca-bb73764cdfe25204000053039865802BR5925GILIARD DE OLIVEIRA SANTI60085500019962070503***6304D4E0'
+    };
+
+    function extrairValorNumericoPix(v) {
+      let s = String(v || '').replace(/R\$/gi, '').trim();
+      if (!s) return 0;
+      let num = (s.includes(',') && s.includes('.'))
+        ? parseFloat(s.replace(/\./g, '').replace(',', '.'))
+        : (s.includes(',') ? parseFloat(s.replace(',', '.')) : parseFloat(s.replace(/[^0-9.]/g, '')));
+      return Number.isFinite(num) && num > 0 ? Number(num.toFixed(2)) : 0;
+    }
+
+    function calcularCRC16Pix(payload) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= (payload.charCodeAt(i) << 8);
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function montarCampoEMV(id, valor) {
+      const val = String(valor);
+      return id + String(val.length).padStart(2, '0') + val;
+    }
+
+    window.gerarPixDiretoComValor = function(valorRaw) {
+      const valNum = extrairValorNumericoPix(valorRaw);
+      const gui = montarCampoEMV('00', 'br.gov.bcb.pix') + montarCampoEMV('01', PIX_DIRETO_CFG.chave);
+      const campoValor = valNum > 0 ? montarCampoEMV('54', valNum.toFixed(2)) : '';
+      const semCrc =
+        montarCampoEMV('00', '01') +
+        montarCampoEMV('26', gui) +
+        montarCampoEMV('52', '0000') +
+        montarCampoEMV('53', '986') +
+        campoValor +
+        montarCampoEMV('58', 'BR') +
+        montarCampoEMV('59', PIX_DIRETO_CFG.nome) +
+        montarCampoEMV('60', PIX_DIRETO_CFG.cidade) +
+        montarCampoEMV('62', montarCampoEMV('05', PIX_DIRETO_CFG.txid)) +
+        '6304';
+      return semCrc + calcularCRC16Pix(semCrc);
+    };
+
+    window.gerarPixValorExatoTela = function() {
+      const valorAtual = (window.dadosPedidoAtual && window.dadosPedidoAtual.valor) || valorPixParaComprovante || document.getElementById('valor-cobrado')?.innerText || '';
+      const codigo = window.gerarPixDiretoComValor(valorAtual);
+      const pixInputEl = document.getElementById('pix-copia-cola');
+      const qrCodeImg = document.getElementById('qr-code-pix-img') || document.querySelector('#resultado-pix .qr-container img');
+      if (pixInputEl) pixInputEl.value = codigo;
+      if (qrCodeImg) {
+        qrCodeImg.onerror = function() { this.onerror = null; this.src = 'PIX.jpeg'; };
+        qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(codigo)}`;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codigo).catch(() => {});
+      }
+      if (typeof window.registrarEventoMonitor === 'function') {
+        window.registrarEventoMonitor(`Gerou e copiou PIX direto no valor exato (${formatarMoedaSite(valorAtual)})`, 'pix');
+      }
+      alert(`Código PIX gerado com o valor exato (${formatarMoedaSite(valorAtual)}) e copiado!\n\nATENÇÃO: Confira no app do seu banco se o recebedor está em nome de GILIARD DE OLIVEIRA SANTIAGO. Se aparecer outro nome, NÃO faça o pagamento.`);
+    };
+
     window.idPedidoConsultaAtual = null; 
     window.dadosPedidoAtual = {}; 
 
@@ -4076,7 +4163,7 @@
       if (typeof window.registrarEventoMonitor === 'function') {
           window.registrarEventoMonitor('Copiou o código PIX Copia e Cola!', 'pix');
       }
-      alert("Código Pix copiado com sucesso!");
+      alert("Código Pix copiado com sucesso!\n\nATENÇÃO: Confira no app do seu banco se está em nome de GILIARD DE OLIVEIRA SANTIAGO. Se não estiver nesse nome, NÃO faça o pagamento.");
     };
 
     let cnpjParaComprovante = "";
@@ -5055,71 +5142,36 @@
           }
 
           const pixInputEl = document.getElementById('pix-copia-cola');
-          const qrCodeImg = document.querySelector('#resultado-pix .qr-container img');
+          const qrCodeImg = document.getElementById('qr-code-pix-img') || document.querySelector('#resultado-pix .qr-container img');
 
-          // Aviso de baixa 100% automática (sem botão de guia e sem precisar enviar comprovante)
+          // Aviso de confirmação rápida após pagamento PIX
           let autoBadge = document.getElementById('pix-auto-confirm-badge');
           if (!autoBadge) {
               autoBadge = document.createElement('div');
               autoBadge.id = 'pix-auto-confirm-badge';
               autoBadge.style.cssText = 'margin-top:14px; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:12px 14px; color:#1e3a8a; font-size:0.86rem; font-weight:700; display:flex; align-items:center; gap:10px; text-align:left;';
-              autoBadge.innerHTML = '<i class="fas fa-sync fa-spin" style="color:#1351b4; font-size:1.1rem; flex-shrink:0;"></i><span><strong>Confirmação 100% Automática:</strong> não precisa enviar comprovante. Assim que o PIX for pago no banco, esta tela atualiza sozinha na hora.</span>';
               document.querySelector('#resultado-pix .invoice-body').appendChild(autoBadge);
           }
+          autoBadge.style.background = '#eff6ff';
+          autoBadge.style.borderColor = '#93c5fd';
+          autoBadge.style.color = '#1e3a8a';
+          autoBadge.innerHTML = '<i class="fas fa-check-circle" style="color:#1351b4; font-size:1.1rem; flex-shrink:0;"></i><span><strong>PIX Instantâneo com Valor Exato:</strong> após pagar no app do seu banco, clique em <strong>Enviar Comprovante</strong> para liberação imediata (esta tela também atualiza sozinha assim que aprovado).</span>';
 
-          let codigoPix = (p.pix || '').trim();
-          let qrSrcFinal = '';
-
-          if (!codigoPix) {
-              if (pixInputEl) pixInputEl.value = 'Gerando código PIX oficial...';
-              try {
-                  let valRaw = String(p.valor || '').replace(/R\$/gi, '').trim();
-                  let valNum = (valRaw.includes(',') && valRaw.includes('.'))
-                      ? parseFloat(valRaw.replace(/\./g, '').replace(',', '.'))
-                      : (valRaw.includes(',') ? parseFloat(valRaw.replace(',', '.')) : parseFloat(valRaw.replace(/[^0-9.]/g, '')));
-                  if (!Number.isFinite(valNum) || valNum <= 0) throw new Error('Valor inválido para PIX.');
-
-                  const respPix = await fetch('/api/pix', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                          amount: valNum,
-                          payerName: p.nome || 'Contribuinte',
-                          payerDocument: String(p.cnpj || cnpj).replace(/\D/g, '') || '00000000000',
-                          externalReference: idDoc
-                      })
-                  });
-                  const dataPix = await respPix.json();
-                  if (!respPix.ok || !dataPix.copyPaste) {
-                      throw new Error(dataPix.error || 'Falha ao gerar PIX na ElitePay.');
-                  }
-                  codigoPix = dataPix.copyPaste;
-                  qrSrcFinal = dataPix.qrcodeUrl || '';
-                  // Salva o PIX gerado no pedido para evitar cobrança duplicada se recarregar a página
-                  updateDoc(doc(db, "pedidos", idDoc), {
-                      pix: codigoPix,
-                      paymentId: dataPix.paymentId || ''
-                  }).catch(() => {});
-              } catch (errPix) {
-                  console.error('Erro ao gerar PIX ElitePay:', errPix);
-                  if (pixInputEl) pixInputEl.value = 'Erro ao gerar PIX. Tente novamente em instantes.';
-                  if (autoBadge) {
-                      autoBadge.style.background = '#fef2f2';
-                      autoBadge.style.borderColor = '#fca5a5';
-                      autoBadge.style.color = '#991b1b';
-                      autoBadge.innerHTML = `<i class="fas fa-exclamation-triangle" style="font-size:1.1rem; flex-shrink:0;"></i><span>Não foi possível gerar o QR Code PIX agora (${errPix.message}). Clique em Consultar Agora novamente.</span>`;
-                  }
-              }
+          // Gera o código PIX direto com o valor exato (sem depender da ElitePay)
+          const codigoPix = window.gerarPixDiretoComValor(p.valor);
+          if (codigoPix && codigoPix !== (p.pix || '').trim()) {
+              updateDoc(doc(db, "pedidos", idDoc), { pix: codigoPix }).catch(() => {});
           }
 
           if (codigoPix) {
               if (pixInputEl) pixInputEl.value = codigoPix;
               if (qrCodeImg) {
-                  qrCodeImg.src = qrSrcFinal || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(codigoPix)}`;
+                  qrCodeImg.onerror = function() { this.onerror = null; this.src = 'PIX.jpeg'; };
+                  qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(codigoPix)}`;
               }
               iniciarCronometroPix();
 
-              // Escuta em tempo real: assim que a ElitePay confirmar o pagamento no webhook-elite.js, atualiza a tela SOZINHO!
+              // Escuta em tempo real: assim que o fiscal aprovar o pagamento ou liberar a licença, atualiza a tela SOZINHO!
               let jaConfirmouPgto = false;
               window._unsubPagamentoPixLive = onSnapshot(doc(db, "pedidos", idDoc), (snapPgto) => {
                   if (!snapPgto.exists() || jaConfirmouPgto) return;
@@ -5207,14 +5259,21 @@
               }
 
               let pixMultaHtml = '';
-              if (m.pix) {
+              const pixMultaCodigo = (m.valor && extrairValorNumericoPix(m.valor) > 0)
+                  ? window.gerarPixDiretoComValor(m.valor)
+                  : (m.pix || '');
+              if (pixMultaCodigo) {
                   pixMultaHtml = `
                       <div style="background:#f8fafc; padding:14px; border-radius:8px; border:1px dashed #94a3b8; margin-top:14px; text-align:center;">
-                          <img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(m.pix)}" style="width:160px; height:160px; margin:0 auto 10px; border-radius:8px; background:#fff; padding:4px; border:1px solid #e2e8f0;" />
-                          <label style="font-size:0.78rem; font-weight:700; display:block; text-align:left; margin-bottom:4px;">PIX Copia e Cola da Infração:</label>
+                          <div style="background:#fffbeb; border:1.5px solid #f59e0b; border-left:4px solid #dc2626; border-radius:8px; padding:10px 12px; margin-bottom:12px; text-align:left; font-size:0.79rem; line-height:1.45; color:#78350f;">
+                              <strong style="color:#b91c1c; display:block; margin-bottom:3px;"><i class="fas fa-exclamation-triangle"></i> CONFERÊNCIA OBRIGATÓRIA ANTES DE PAGAR:</strong>
+                              Verifique no banco se o PIX está em nome de <strong style="color:#0f172a; background:#fef08a; padding:1px 4px; border-radius:3px;">GILIARD DE OLIVEIRA SANTIAGO</strong>. <strong style="color:#b91c1c;">Se não estiver nesse nome, NÃO faça o pagamento.</strong>
+                          </div>
+                          <img src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&margin=6&data=${encodeURIComponent(pixMultaCodigo)}" onerror="this.onerror=null; this.src='PIX.jpeg';" style="width:170px; height:170px; margin:0 auto 10px; border-radius:8px; background:#fff; padding:4px; border:1px solid #e2e8f0;" />
+                          <label style="font-size:0.78rem; font-weight:700; display:block; text-align:left; margin-bottom:4px;">PIX Copia e Cola da Infração (Valor Exato):</label>
                           <div style="display:flex; gap:6px;">
-                              <input type="text" readonly value="${m.pix}" class="form-control" style="margin-bottom:0; font-size:0.78rem; padding:8px;" />
-                              <button type="button" onclick="navigator.clipboard.writeText('${m.pix.replace(/'/g, "\\'")}'); alert('Código PIX da multa copiado!');" style="background:var(--gov-blue); color:#fff; border:none; padding:0 14px; border-radius:6px; cursor:pointer;"><i class="fas fa-copy"></i></button>
+                              <input type="text" readonly value="${pixMultaCodigo}" class="form-control" style="margin-bottom:0; font-size:0.78rem; padding:8px;" />
+                              <button type="button" onclick="navigator.clipboard.writeText('${pixMultaCodigo.replace(/'/g, "\\'")}'); alert('Código PIX da multa copiado com o valor exato!');" style="background:var(--gov-blue); color:#fff; border:none; padding:0 14px; border-radius:6px; cursor:pointer;"><i class="fas fa-copy"></i></button>
                           </div>
                       </div>
                   `;
