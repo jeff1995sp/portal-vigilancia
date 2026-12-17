@@ -4831,14 +4831,18 @@
                   </label>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                  <strong style="color:#34d399; font-size:0.8rem;"><i class="fas fa-cloud-upload-alt"></i> Liberar este PDF para Download do Cliente no Site</strong>
+                  <strong style="color:#34d399; font-size:0.8rem;"><i class="fas fa-cloud-upload-alt"></i> Salvar no Dossiê ou Liberar este PDF para o Cliente</strong>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <input type="text" id="docgen-liberar-titulo" placeholder="Nome do botão no site (ex: Alvará Sanitário 2026)" style="flex:1; min-width:180px; background:#040914; border:1px solid #26385a; color:#fff; padding:8px 11px; border-radius:8px; font-size:0.82rem;" />
+                  <input type="text" id="docgen-liberar-titulo" placeholder="Nome do documento / botão no site (ex: Alvará Sanitário 2026)" style="flex:1; min-width:170px; background:#040914; border:1px solid #26385a; color:#fff; padding:8px 11px; border-radius:8px; font-size:0.82rem;" />
+                  <button type="button" class="btn btn-primary" id="btn-docgen-salvar-dossie" style="padding: 8px 14px; font-size: 0.82rem; white-space:nowrap; background:linear-gradient(135deg,#0284c7,#2563eb); border:1px solid rgba(56,189,248,0.5);" onclick="salvarDocumentoNoDossie()" title="Salva este Alvará/PDF dentro do Dossiê do cliente sem liberar ainda no site">
+                    <i class="fas fa-folder-plus"></i> Salvar no Dossiê
+                  </button>
                   <button type="button" class="btn btn-success" id="btn-docgen-liberar-cliente" style="padding: 8px 15px; font-size: 0.82rem; white-space:nowrap;" onclick="liberarDocumentoParaClienteNoSite()">
                     <i class="fas fa-paper-plane"></i> Liberar p/ Cliente
                   </button>
                 </div>
+                <div id="docgen-dossie-salvo-box" style="display:none; font-size:0.76rem; color:#bae6fd; background:rgba(14,165,233,0.12); border:1px solid rgba(56,189,248,0.45); border-radius:8px; padding:7px 10px;"></div>
                 <div id="docgen-liberados-lista" style="display:none; font-size:0.76rem; color:#cbd5e1; background:#040914; border:1px solid #1e2d4a; border-radius:8px; padding:7px 10px;"></div>
               </div>
 
@@ -6443,6 +6447,7 @@
               </div>
             </div>
 
+            <div id="modal-alvara-salvo-dossie-box" style="display:none; background:rgba(14,165,233,0.12); border:1.5px solid rgba(56,189,248,0.55); border-radius:10px; padding:12px 14px; font-size:0.82rem; color:#e0f2fe; margin-bottom:10px;"></div>
             <div id="modal-docs-liberados-box" style="display:none; background:rgba(4,9,20,0.75); border:1px solid rgba(52,211,153,0.35); border-radius:10px; padding:12px 14px; font-size:0.82rem; color:#e2e8f0;"></div>
           </div>
           
@@ -10591,7 +10596,7 @@ REGRAS OBRIGATÓRIAS:
              <div class="quick-actions">
                 <button class="btn-quick q-ai" title="Auditoria IA & Dossiê" onclick="event.stopPropagation(); abrirModal('${processo.id}')"><i class="fas fa-brain"></i></button>
                 ${!isDenuncia ? `<button class="btn-quick" style="color:${aguardandoLicencaReal ? '#facc15' : '#34d399'}; border-color:${aguardandoLicencaReal ? 'rgba(250,204,21,0.65)' : 'rgba(52,211,153,0.45)'}; background:${aguardandoLicencaReal ? 'rgba(250,204,21,0.14)' : 'transparent'};" title="Escolher e Liberar Licença / Documento para este Cliente" onclick="event.stopPropagation(); abrirModalLiberarLicenca('${processo.id}')"><i class="fas fa-award"></i></button>` : ''}
-                <button class="btn-quick" style="color:#f87171; border-color:rgba(248,113,113,0.45);" title="Abrir direto no Gerador de Documentos PDF" onclick="event.stopPropagation(); abrirProcessoDiretoNoDocGen('${processo.id}')"><i class="fas fa-file-pdf"></i></button>
+                <button class="btn-quick" style="color:#f87171; border-color:rgba(248,113,113,0.45);" title="Escolher Licença/PDF, ver prévia e liberar para o cliente" onclick="event.stopPropagation(); abrirProcessoDiretoNoDocGen('${processo.id}')"><i class="fas fa-file-pdf"></i></button>
                 ${isDenuncia ? `<button class="btn-quick" style="color: #fbbf24; border-color: #f59e0b; background: rgba(245, 158, 11, 0.12);" title="Gerar Multa IA com Fotos desta Denúncia" onclick="event.stopPropagation(); abrirDenunciaNoMultasIA('${processo.id}');"><i class="fas fa-gavel"></i></button>` : ''}
                 <button class="btn-quick" style="color: var(--danger); border-color: var(--danger); background: rgba(239, 68, 68, 0.1);" title="Excluir Imediatamente" onclick="event.stopPropagation(); deletarDiretoDaTabela('${processo.id}');"><i class="fas fa-times"></i></button>
              </div>
@@ -12624,6 +12629,9 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
     };
 
     window.selecionarTipoDocumento = (tipo, btnEl) => {
+        if (docGenTipoAtual !== tipo) {
+            docGenUltimoBytes = null;
+        }
         docGenTipoAtual = tipo;
         document.querySelectorAll('.docgen-type-card').forEach(c => c.classList.toggle('active', c.dataset.doctype === tipo));
 
@@ -13096,6 +13104,9 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             if (btnCard) btnCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
+        if (typeof window.carregarListaLiberadosCliente === 'function') {
+            window.carregarListaLiberadosCliente(p.id);
+        }
         showToast("Dados Completos Sincronizados", `Modelo e dados da Receita de "${p.nome}" carregados idênticos ao Dossiê.`, "success");
 
         if (opts?.autoPreview && typeof window.gerarDocumentoOficialPDF === 'function') {
@@ -17423,12 +17434,18 @@ REGRAS:
         window._modalDocTipoEscolhidoManual = false;
         window._modalDocTiposExtras = [];
         const selTipo = document.getElementById('modal-doc-tipo-select');
+        const modeloSalvoDossie = String(dadosProc?.dossie_licenca_modelo || '').trim();
         if (selTipo && dadosProc) {
-            const cLimpoInit = String(dadosProc.cnpj || '').replace(/\D/g, '');
-            const recInit = window._receitaCacheDossie[cLimpoInit] || null;
-            const enqInit = classificarEnquadramentoPorCnae(recInit?.cnae_principal || dadosProc.cnae || dadosProc.tipo, dadosProc.tipo, dadosProc.nome || recInit?.razao_social || '', recInit?.natureza_juridica || '');
-            const modInit = cLimpoInit.length === 11 && enqInit.chave === 'geral_cnae' ? 'licenca_pf_home' : (enqInit.modeloSugerido || 'certificado_sivisa');
-            selTipo.value = Array.from(selTipo.options).some(o => o.value === modInit) ? modInit : 'certificado_sivisa';
+            if (modeloSalvoDossie && Array.from(selTipo.options).some(o => o.value === modeloSalvoDossie)) {
+                selTipo.value = modeloSalvoDossie;
+                window._modalDocTipoEscolhidoManual = true;
+            } else {
+                const cLimpoInit = String(dadosProc.cnpj || '').replace(/\D/g, '');
+                const recInit = window._receitaCacheDossie[cLimpoInit] || null;
+                const enqInit = classificarEnquadramentoPorCnae(recInit?.cnae_principal || dadosProc.cnae || dadosProc.tipo, dadosProc.tipo, dadosProc.nome || recInit?.razao_social || '', recInit?.natureza_juridica || '');
+                const modInit = cLimpoInit.length === 11 && enqInit.chave === 'geral_cnae' ? 'licenca_pf_home' : (enqInit.modeloSugerido || 'certificado_sivisa');
+                selTipo.value = Array.from(selTipo.options).some(o => o.value === modInit) ? modInit : 'certificado_sivisa';
+            }
         }
         if (typeof window.popularSelectMesclarLicenca === 'function') {
             window.popularSelectMesclarLicenca();
@@ -17437,7 +17454,7 @@ REGRAS:
             window.renderizarChipsLicencaMesclada();
         }
         if (document.getElementById('modal-doc-titulo-custom')) {
-            document.getElementById('modal-doc-titulo-custom').value = '';
+            document.getElementById('modal-doc-titulo-custom').value = dadosProc?.dossie_licenca_titulo || '';
         }
         if (document.getElementById('modal-doc-exigir-assinatura')) {
             document.getElementById('modal-doc-exigir-assinatura').checked = false;
@@ -17453,6 +17470,10 @@ REGRAS:
         }
 
         if (!box || !pedidoId) return;
+
+        if (typeof window.carregarAlvaraSalvoNoModal === 'function') {
+            window.carregarAlvaraSalvoNoModal(pedidoId);
+        }
 
         try {
             const snap = await getDocs(collection(db, "pedidos", pedidoId, "documentos_liberados"));
@@ -22161,10 +22182,283 @@ Responda APENAS JSON válido:
         return btoa(bin);
     }
 
+    window._alvaraSalvoDossieAtual = null;
+
+    function resolverPedidoIdNoDocGen() {
+        const sel = document.getElementById('docgen-process-selector');
+        let pedidoId = (sel?.value || '').trim();
+        if (pedidoId) return pedidoId;
+
+        const cnpjDig = (document.getElementById('docgen-cnpj')?.value || '').replace(/\D/g, '');
+        const protoVal = (document.getElementById('docgen-protocolo')?.value || '').trim().toUpperCase();
+        if (Array.isArray(todosProcessos)) {
+            const achado = todosProcessos.find(p => {
+                if (p.tipo === '🚨 DENÚNCIA') return false;
+                const pDig = String(p.cnpj || '').replace(/\D/g, '');
+                if (cnpjDig && (cnpjDig.length === 11 || cnpjDig.length === 14) && pDig === cnpjDig) return true;
+                const pProt = (typeof obterProtocoloOficialProcesso === 'function') ? obterProtocoloOficialProcesso(p.id, p).toUpperCase() : '';
+                if (protoVal && pProt && pProt === protoVal) return true;
+                return false;
+            });
+            if (achado) {
+                if (sel) sel.value = achado.id;
+                return achado.id;
+            }
+        }
+        return '';
+    }
+
+    window.abrirDossieAbaDecisao = async (pedidoId) => {
+        if (!pedidoId) return;
+        const navProc = document.getElementById('nav-item-processos');
+        switchView('view-processos', navProc);
+        await abrirModal(pedidoId);
+        setTimeout(() => {
+            const btnFin = document.querySelector('#modalDetalhes .tab-btn[onclick*="tab-financeiro"]');
+            if (btnFin) btnFin.click();
+            setTimeout(() => {
+                const cardLic = document.getElementById('modal-liberar-licenca-card');
+                if (cardLic) cardLic.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 180);
+        }, 160);
+    };
+
+    window.carregarAlvaraSalvoNoModal = async (pedidoId) => {
+        const boxSalvo = document.getElementById('modal-alvara-salvo-dossie-box');
+        window._alvaraSalvoDossieAtual = null;
+        if (!boxSalvo || !pedidoId) return;
+        boxSalvo.style.display = 'none';
+        boxSalvo.innerHTML = '';
+        try {
+            const snapSalvo = await getDoc(doc(db, "pedidos", pedidoId, "guia_pagamento", "alvara_dossie"));
+            if (!snapSalvo.exists()) return;
+            const dS = snapSalvo.data() || {};
+            if (!dS.pdf_base64) return;
+            window._alvaraSalvoDossieAtual = { pedidoId, ...dS };
+            const tagsSeg = [
+                dS.marca_agua ? 'Marca d\'Água' : '',
+                dS.selo_dourado ? `Selo ${dS.orgao_selo || 'COVISA'}` : ''
+            ].filter(Boolean).join(' • ');
+            boxSalvo.style.display = 'block';
+            boxSalvo.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <div style="min-width:200px; flex:1;">
+                        <div style="font-weight:900; color:#38bdf8; font-size:0.78rem; text-transform:uppercase; margin-bottom:3px;">
+                            <i class="fas fa-thumbtack"></i> Alvará / Documento Salvo no Dossiê (Pronto para Liberar)
+                        </div>
+                        <strong style="color:#ffffff; display:block; font-size:0.9rem;">${escaparHtmlWA(dS.titulo || dS.filename || 'Documento Salvo')}</strong>
+                        <span style="font-size:0.74rem; color:#bae6fd;">Salvo em ${escaparHtmlWA(dS.data || 'agora')}${tagsSeg ? ' • ' + escaparHtmlWA(tagsSeg) : ''} • ${escaparHtmlWA(dS.filename || 'PDF')}</span>
+                    </div>
+                    <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+                        <button type="button" onclick="verAlvaraSalvoNoDossie()" style="background:#0f172a; border:1px solid #38bdf8; color:#bae6fd; padding:7px 11px; border-radius:8px; cursor:pointer; font-size:0.76rem; font-weight:800;">
+                            <i class="fas fa-eye"></i> Ver PDF
+                        </button>
+                        <button type="button" id="btn-liberar-alvara-salvo-dossie" onclick="liberarAlvaraSalvoNoDossie()" style="background:#10b981; border:none; color:#022c22; padding:7px 13px; border-radius:8px; cursor:pointer; font-size:0.77rem; font-weight:900;">
+                            <i class="fas fa-paper-plane"></i> Liberar Este PDF p/ Cliente
+                        </button>
+                        <button type="button" onclick="removerAlvaraSalvoDoDossie('${pedidoId}')" style="background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; padding:7px 9px; border-radius:8px; cursor:pointer; font-size:0.76rem; font-weight:800;" title="Remover rascunho salvo no Dossiê">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>`;
+        } catch (e) {
+            console.warn('Aviso ao ler alvará salvo no dossiê:', e);
+        }
+    };
+
+    window.verAlvaraSalvoNoDossie = () => {
+        const dS = window._alvaraSalvoDossieAtual;
+        if (!dS || !dS.pdf_base64) return showToast("Aviso", "Nenhum PDF salvo encontrado.", "warning");
+        try {
+            const b64 = String(dS.pdf_base64).replace(/^data:application\/pdf;base64,/, '');
+            const bin = atob(b64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            const url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+            window.open(url, '_blank', 'noopener');
+        } catch (e) {
+            showToast("Erro", "Não foi possível abrir o PDF salvo.", "error");
+        }
+    };
+
+    window.liberarAlvaraSalvoNoDossie = async () => {
+        const dS = window._alvaraSalvoDossieAtual;
+        if (!dS || !dS.pedidoId || !dS.pdf_base64) return showToast("Aviso", "Nenhum PDF salvo no Dossiê.", "warning");
+        const btn = document.getElementById('btn-liberar-alvara-salvo-dossie');
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Liberando...'; }
+        try {
+            const tituloCustomModal = (document.getElementById('modal-doc-titulo-custom')?.value || '').trim();
+            const tituloFinal = tituloCustomModal || dS.titulo || 'Alvará Sanitário Oficial';
+            const precisaAssinar = Boolean(document.getElementById('modal-doc-exigir-assinatura')?.checked ?? dS.precisa_assinar);
+
+            await addDoc(collection(db, "pedidos", dS.pedidoId, "documentos_liberados"), {
+                titulo: tituloFinal,
+                filename: dS.filename || 'Alvara_COVISA.pdf',
+                tipo: dS.tipo || 'alvara_oficial',
+                precisa_assinar: precisaAssinar,
+                pdf_base64: dS.pdf_base64,
+                criado_em: Date.now(),
+                data: new Date().toLocaleString('pt-BR')
+            });
+
+            await updateDoc(doc(db, "pedidos", dS.pedidoId), {
+                pago: true,
+                aguardando_alvara: false,
+                tem_documentos_liberados: true
+            });
+
+            const selSt = document.getElementById("modal-status-select");
+            if (selSt) selSt.value = "pago";
+            atualizarLinkZap();
+            showToast("Licença Liberada!", `"${tituloFinal}" (salva no Dossiê) foi liberada para o cliente baixar!`, "success");
+            registrarLog("Licença Salva Liberada", `Liberou "${tituloFinal}" do Dossiê para ${dadosProcessoAtual?.nome || dS.pedidoId}`);
+            await carregarDocsLiberadosNoModal(dS.pedidoId, dadosProcessoAtual);
+        } catch (e) {
+            console.error(e);
+            showToast("Erro ao Liberar", e.message || "Falha ao liberar PDF salvo.", "error");
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        }
+    };
+
+    window.removerAlvaraSalvoDoDossie = async (pedidoId) => {
+        if (!pedidoId) return;
+        try {
+            await deleteDoc(doc(db, "pedidos", pedidoId, "guia_pagamento", "alvara_dossie"));
+            await updateDoc(doc(db, "pedidos", pedidoId), {
+                tem_alvara_dossie: false,
+                dossie_licenca_modelo: null,
+                dossie_licenca_titulo: null,
+                dossie_licenca_filename: null
+            });
+            window._alvaraSalvoDossieAtual = null;
+            const boxSalvo = document.getElementById('modal-alvara-salvo-dossie-box');
+            if (boxSalvo) { boxSalvo.style.display = 'none'; boxSalvo.innerHTML = ''; }
+            const boxDocGen = document.getElementById('docgen-dossie-salvo-box');
+            if (boxDocGen) { boxDocGen.style.display = 'none'; boxDocGen.innerHTML = ''; }
+            showToast("Removido do Dossiê", "Alvará salvo removido do Dossiê.", "success");
+        } catch (e) {
+            showToast("Erro", "Não foi possível remover do Dossiê.", "error");
+        }
+    };
+
+    window.salvarDocumentoNoDossie = async () => {
+        const pedidoId = resolverPedidoIdNoDocGen();
+        if (!pedidoId) {
+            return showToast("Selecione o Cliente", "Escolha primeiro o processo/cliente na caixa 'Ou Importar Processo do Firebase' (item 2) ou informe um CNPJ já cadastrado.", "warning");
+        }
+        if (!docGenUltimoBytes) {
+            await gerarDocumentoOficialPDF(false);
+        }
+        if (!docGenUltimoBytes) {
+            return showToast("Gere o PDF Primeiro", "Clique em 'Gerar Prévia' antes de salvar no Dossiê.", "warning");
+        }
+
+        const btn = document.getElementById('btn-docgen-salvar-dossie');
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...'; }
+
+        try {
+            const tituloCustom = (document.getElementById('docgen-liberar-titulo')?.value || '').trim();
+            const cardAtivo = document.querySelector('.docgen-type-card.active strong')?.innerText || 'Alvará / Documento COVISA';
+            const tituloFinal = tituloCustom || cardAtivo;
+            const precisaAssinar = Boolean(document.getElementById('docgen-liberar-assinatura')?.checked);
+            const marcaAgua = Boolean(document.getElementById('docgen-marca-agua')?.checked);
+            const seloDourado = Boolean(document.getElementById('docgen-selo-dourado')?.checked);
+            const orgaoSelo = (document.getElementById('docgen-orgao-selo')?.value || 'COVISA').trim();
+            const filenameFinal = docGenUltimoFilename || 'Alvara_COVISA.pdf';
+            const pdfBase64 = 'data:application/pdf;base64,' + bytesParaBase64(docGenUltimoBytes);
+
+            if (pdfBase64.length > 900000) {
+                throw new Error("PDF maior que 900KB. Gere com 1 página para salvar no Dossiê.");
+            }
+
+            const dataStr = new Date().toLocaleString('pt-BR');
+            await setDoc(doc(db, "pedidos", pedidoId, "guia_pagamento", "alvara_dossie"), {
+                titulo: tituloFinal,
+                filename: filenameFinal,
+                tipo: docGenTipoAtual || 'alvara_oficial',
+                precisa_assinar: precisaAssinar,
+                marca_agua: marcaAgua,
+                selo_dourado: seloDourado,
+                orgao_selo: orgaoSelo,
+                pdf_base64: pdfBase64,
+                salvo_em: Date.now(),
+                data: dataStr
+            });
+
+            const getDG = (id) => (document.getElementById(id)?.value || '').trim();
+            const ruaDG = getDG('docgen-rua');
+            const numDG = getDG('docgen-num');
+            const endDG = numDG ? `${ruaDG}${ruaDG ? ', Nº ' : ''}${numDG}` : ruaDG;
+            const patchDossie = {
+                tem_alvara_dossie: true,
+                dossie_licenca_modelo: docGenTipoAtual || 'alvara_oficial',
+                dossie_licenca_titulo: tituloFinal,
+                dossie_licenca_filename: filenameFinal,
+                dossie_licenca_precisa_assinar: precisaAssinar,
+                dossie_licenca_salva_em: Date.now()
+            };
+            if (getDG('docgen-cnae')) patchDossie.cnae = getDG('docgen-cnae');
+            if (getDG('docgen-rt')) patchDossie.responsavel = getDG('docgen-rt');
+            if (endDG) patchDossie.endereco = endDG;
+            if (getDG('docgen-bairro')) patchDossie.bairro = getDG('docgen-bairro');
+            if (getDG('docgen-cep')) patchDossie.cep = getDG('docgen-cep');
+            if (getDG('docgen-cidade')) patchDossie.cidadeUF = getDG('docgen-cidade');
+            if (getDG('docgen-telefone')) patchDossie.telefone = getDG('docgen-telefone');
+            if (getDG('docgen-emissao')) patchDossie.emissao = getDG('docgen-emissao');
+            if (getDG('docgen-validade')) patchDossie.validade = getDG('docgen-validade');
+            if (getDG('docgen-protocolo')) patchDossie.protocolo = getDG('docgen-protocolo');
+
+            await updateDoc(doc(db, "pedidos", pedidoId), patchDossie);
+
+            const pLocal = todosProcessos.find(x => x.id === pedidoId);
+            if (pLocal) Object.assign(pLocal, patchDossie);
+
+            showToast("Salvo no Dossiê!", `"${tituloFinal}" foi salvo no Dossiê de ${pLocal?.nome || 'cliente'}. Ainda não foi liberado no site.`, "success");
+            registrarLog("Alvará Salvo no Dossiê", `Salvou "${tituloFinal}" (${docGenTipoAtual}) no Dossiê ${pedidoId.substring(0, 8)}`);
+            await carregarListaLiberadosCliente(pedidoId);
+        } catch (err) {
+            console.error(err);
+            showToast("Erro ao Salvar no Dossiê", err.message || "Falha ao salvar no Firebase.", "error");
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        }
+    };
+
     window.carregarListaLiberadosCliente = async (pedidoId) => {
         const box = document.getElementById('docgen-liberados-lista');
+        const boxSalvoDG = document.getElementById('docgen-dossie-salvo-box');
+        if (boxSalvoDG) {
+            boxSalvoDG.style.display = 'none';
+            boxSalvoDG.innerHTML = '';
+        }
+        if (box && !pedidoId) { box.style.display = 'none'; return; }
+        if (!pedidoId) return;
+
+        // 1. Verifica se existe Alvará/Documento salvo no Dossiê
+        if (boxSalvoDG) {
+            try {
+                const snapS = await getDoc(doc(db, "pedidos", pedidoId, "guia_pagamento", "alvara_dossie"));
+                if (snapS.exists() && snapS.data().pdf_base64) {
+                    const ds = snapS.data();
+                    boxSalvoDG.style.display = 'block';
+                    boxSalvoDG.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span><i class="fas fa-thumbtack" style="color:#38bdf8;"></i> <strong>Salvo no Dossiê:</strong> ${escaparHtmlWA(ds.titulo || ds.filename)} <span style="color:#94a3b8;">(${escaparHtmlWA(ds.data || 'agora')})</span></span>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <button type="button" onclick="abrirDossieAbaDecisao('${pedidoId}')" style="background:rgba(56,189,248,0.2); border:1px solid #38bdf8; color:#e0f2fe; padding:3px 9px; border-radius:6px; cursor:pointer; font-size:0.72rem; font-weight:800;">
+                                    <i class="fas fa-external-link-alt"></i> Abrir Dossiê
+                                </button>
+                                <button type="button" onclick="removerAlvaraSalvoDoDossie('${pedidoId}')" style="background:none; border:none; color:#fca5a5; cursor:pointer; font-weight:900; font-size:0.9rem;" title="Remover do Dossiê">&times;</button>
+                            </div>
+                        </div>`;
+                }
+            } catch (_) {}
+        }
+
         if (!box) return;
-        if (!pedidoId) { box.style.display = 'none'; return; }
         try {
             const snap = await getDocs(collection(db, "pedidos", pedidoId, "documentos_liberados"));
             if (snap.empty) {
@@ -22193,7 +22487,7 @@ Responda APENAS JSON válido:
     };
 
     window.liberarDocumentoParaClienteNoSite = async () => {
-        const pedidoId = document.getElementById('docgen-process-selector')?.value;
+        const pedidoId = resolverPedidoIdNoDocGen();
         if (!pedidoId) {
             return showToast("Selecione o Cliente", "Escolha primeiro o processo/cliente na caixa 'Ou Importar Processo do Firebase' (item 2).", "warning");
         }
@@ -22230,17 +22524,22 @@ Responda APENAS JSON válido:
                 data: new Date().toLocaleString('pt-BR')
             });
 
-            const emDG = (document.getElementById('docgen-emissao')?.value || formatarDataBR(new Date())).trim();
-            const valDG = (document.getElementById('docgen-validade')?.value || '').trim();
-            const protDG = (document.getElementById('docgen-protocolo')?.value || '').trim();
+            const getDG = (id) => (document.getElementById(id)?.value || '').trim();
+            const emDG = getDG('docgen-emissao') || formatarDataBR(new Date());
+            const valDG = getDG('docgen-validade');
+            const protDG = getDG('docgen-protocolo');
             const patchDG = {
                 pago: true,
                 aguardando_alvara: false,
                 tem_documentos_liberados: true,
+                dossie_licenca_modelo: docGenTipoAtual || 'alvara_oficial',
+                dossie_licenca_titulo: tituloFinal,
                 emissao: emDG
             };
             if (valDG) patchDG.validade = valDG;
             if (protDG) patchDG.protocolo = protDG;
+            if (getDG('docgen-cnae')) patchDG.cnae = getDG('docgen-cnae');
+            if (getDG('docgen-rt')) patchDG.responsavel = getDG('docgen-rt');
 
             // Marca o pedido como pago/aprovado para o cliente já ver os downloads ao consultar
             await updateDoc(doc(db, "pedidos", pedidoId), patchDG);
@@ -22278,8 +22577,7 @@ Responda APENAS JSON válido:
             const sel = document.getElementById('docgen-process-selector');
             if (sel) {
                 sel.value = idPedido;
-                importarProcessoNoDocGen(idPedido);
-                carregarListaLiberadosCliente(idPedido);
+                importarProcessoNoDocGen(idPedido, { autoPreview: true });
             }
         }, 120);
     };
