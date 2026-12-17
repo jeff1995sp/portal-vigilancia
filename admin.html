@@ -13618,7 +13618,10 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
                 if (/^CRMV\b/.test(c)) return 'Médico(a) Veterinário(a)';
                 return '';
             }
-            return s;
+            const limpoCbo = s.replace(/\s*,?\s*\bem\s+geral\b/gi, '').replace(/\s{2,}/g, ' ').replace(/[,\-\s]+$/, '').trim();
+            if (/^cirurgi[ãa]o[\s\-]+dentista$/i.test(limpoCbo)) return 'Cirurgião-Dentista';
+            if (/^cirurgi[ãa][\s\-]+dentista$/i.test(limpoCbo)) return 'Cirurgiã-Dentista';
+            return limpoCbo || s;
         };
         if (limpo(ext.cnae) && typeof window.normalizarCnaeComDescricao === 'function') ext.cnae = window.normalizarCnaeComDescricao(ext.cnae, ext.ramo || '');
         ext.rt_sub_espec = sanitizarFormacaoRT(ext.rt_sub_espec, ext.rt_sub_conselho || ext.crm);
@@ -18881,7 +18884,7 @@ REGRAS:
     };
 
     window.normalizarFormacaoRT = (v, conselhoRef = '') => {
-        const s = String(v || '').trim();
+        let s = String(v || '').trim();
         if (!s || /\d\s*\/\s*\d{2}|\bcnae\b|^\d|atividade\s+odontol|servi[çc]os\s+combinados|apoio\s+administrativo/i.test(s)) {
             const c = String(conselhoRef || '').toUpperCase();
             if (/\bCRO\b/.test(c)) return 'Cirurgião-Dentista';
@@ -18892,6 +18895,9 @@ REGRAS:
             if (/\bCRMV\b/.test(c)) return 'Médico(a) Veterinário(a)';
             return 'Profissional Habilitado';
         }
+        s = s.replace(/\s*,?\s*\bem\s+geral\b/gi, '').replace(/\s{2,}/g, ' ').replace(/[,\-\s]+$/, '').trim();
+        if (/^cirurgi[ãa]o[\s\-]+dentista$/i.test(s)) return 'Cirurgião-Dentista';
+        if (/^cirurgi[ãa][\s\-]+dentista$/i.test(s)) return 'Cirurgiã-Dentista';
         return s;
     };
 
