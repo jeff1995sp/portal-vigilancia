@@ -13605,28 +13605,12 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (limpo(ext.rt_titular_nome)) {
                 ext.rt = `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}`;
             }
-                    // Blindagem de Formação / Especialidade do RT (nunca aceitar fragmento de CNAE ex: "5/04, atividade odontológica")
-        const sanitizarFormacaoRT = (v, conselhoRef) => {
-            const s = limpo(v);
-            if (!s || /\d\s*\/\s*\d{2}|\bcnae\b|^\d|atividade\s+odontol|servi[çc]os\s+combinados|apoio\s+administrativo/i.test(s)) {
-                const c = String(conselhoRef || '').toUpperCase();
-                if (/^CRO\b/.test(c)) return 'Cirurgião-Dentista';
-                if (/^CRM\b/.test(c)) return 'Médico(a)';
-                if (/^CRF\b/.test(c)) return 'Farmacêutico(a)';
-                if (/^COREN\b/.test(c)) return 'Enfermeiro(a)';
-                if (/^CRBM\b/.test(c)) return 'Biomédico(a)';
-                if (/^CRMV\b/.test(c)) return 'Médico(a) Veterinário(a)';
-                return '';
+            if (limpo(ext.cnae) && typeof window.normalizarCnaeComDescricao === 'function') ext.cnae = window.normalizarCnaeComDescricao(ext.cnae, ext.ramo || '');
+            if (typeof window.normalizarFormacaoRT === 'function') {
+                ext.rt_sub_espec = window.normalizarFormacaoRT(ext.rt_sub_espec, ext.rt_sub_conselho || ext.crm);
+                ext.especialidade = window.normalizarFormacaoRT(ext.especialidade, ext.crm || ext.rt_sub_conselho);
             }
-            const limpoCbo = s.replace(/\s*,?\s*\bem\s+geral\b/gi, '').replace(/\s{2,}/g, ' ').replace(/[,\-\s]+$/, '').trim();
-            if (/^cirurgi[ãa]o[\s\-]+dentista$/i.test(limpoCbo)) return 'Cirurgião-Dentista';
-            if (/^cirurgi[ãa][\s\-]+dentista$/i.test(limpoCbo)) return 'Cirurgiã-Dentista';
-            return limpoCbo || s;
-        };
-        if (limpo(ext.cnae) && typeof window.normalizarCnaeComDescricao === 'function') ext.cnae = window.normalizarCnaeComDescricao(ext.cnae, ext.ramo || '');
-        ext.rt_sub_espec = sanitizarFormacaoRT(ext.rt_sub_espec, ext.rt_sub_conselho || ext.crm);
-        ext.especialidade = sanitizarFormacaoRT(ext.especialidade, ext.crm || ext.rt_sub_conselho);
-        return ext;
+            return ext;
         }
 
         const normStr = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -13884,7 +13868,54 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         if (todosCons.length) {
             if (!/\b\d{4,7}\b/.test(limpo(ext.rt_titular_conselho))) ext.rt_titular_conselho = todosCons[0];
             if (!/\b\d{4,7}\b/.test(limpo(ext.rt_sub_conselho))) ext.rt_sub_conselho = todosCons[todosCons.length - 1];
+            // Anti-duplicação: se RT Titular e RT Substituto ficaram com o mesmo conselho mas existem 2 conselhos no documento
+            if (todosCons.length >= 2 && limpo(ext.rt_titular_conselho) && limpo(ext.rt_titular_conselho) === limpo(ext.rt_sub_conselho) && normStr(ext.rt_titular_nome) !== normStr(ext.rt_sub_nome)) {
+                const outroCons = todosCons.find(c => c !== limpo(ext.rt_titular_conselho));
+                if (outroCons) ext.rt_sub_conselho = outroCons;
+            }
             if (!limpo(ext.crm) || !/\b\d{4,7}\b/.test(limpo(ext.crm))) ext.crm = todosCons[0];
+        }
+
+        // Separação inteligente: CMVS do Estabelecimento vs CMVS do Equipamento (Raio-X / Formulário XIII)
+        const todosCmvsRaw = [...new Set((textoBruto.match(/\b355[0-9OQD]30801-\d{3}-\d{6}-\d-\d\b/gi) || []).map(c => window.normalizarCmvsSP(c, textoBruto)).filter(Boolean))];
+        let cmvsEquip = '';
+        if (todosCmvsRaw.length >= 2) {
+            for (const c of todosCmvsRaw) {
+                const p = textoBruto.indexOf(c);
+                const ctx = p !== -1 ? textoBruto.slice(Math.max(0, p - 260), Math.min(textoBruto.length, p + 260)) : '';
+                if (/raio[s]?[\s\-]?x|intra[\-\s]?oral|diox|equipamento|formul[áa]rio\s*xiii|c[óo]d\.?\s*207|eq\.?\s*01|60\s*kv/i.test(ctx)) {
+                    cmvsEquip = c;
+                    break;
+                }
+            }
+            const cmvsEstab = todosCmvsRaw.find(c => c !== cmvsEquip) || todosCmvsRaw[0];
+            if (cmvsEstab && (!limpo(ext.cmvs) || limpo(ext.cmvs) === cmvsEquip)) {
+                ext.cmvs = cmvsEstab;
+            }
+        }
+
+        // Extração determinística do Equipamento de Raio-X (Formulário XIII) caso a IA tenha omitido
+        if (!limpo(ext.equipamento_resumo) && /raio[s]?[\s\-]?x|intra[\-\s]?oral|diox[\-\s]?\d+|equipamento\s+de\s+interesse/i.test(textoBruto)) {
+            const partesEq = [];
+            const mTipoEq = textoBruto.match(/(?:EQ\.?\s*\d+\s*[-–]\s*\d+\s*[-–]\s*)?(RAIO[S]?[\s\-]?X\s+ODONTOL[ÓO]GICO(?:\s+INTRA[\-\s]?ORAL|\s+PANOR[ÂA]MICO)?|RAIO[S]?[\s\-]?X[^\n|;]{0,45})/i);
+            partesEq.push(mTipoEq ? mTipoEq[0].replace(/\s+/g, ' ').trim().toUpperCase() : 'RAIOS X ODONTOLÓGICO INTRA-ORAL');
+            const cmvsParaEq = cmvsEquip || (todosCmvsRaw.length >= 2 ? todosCmvsRaw[todosCmvsRaw.length - 1] : '');
+            if (cmvsParaEq) partesEq.push(`CMVS ${cmvsParaEq}`);
+            const mModelo = textoBruto.match(/((?:Micro\s+Imagem\s+)?DIOX[\-\s]?\d+(?:\s*\(port[áa]til\))?|(?:Dabi\s+Atlante|Gnatus|Saevo|Kavo|Vatech|Carestream)[^\n|;,]{0,35})/i);
+            if (mModelo) partesEq.push(mModelo[1].replace(/\s+/g, ' ').trim());
+            const mSerie = textoBruto.match(/(?:n[úu]mero\s+de\s+s[ée]rie|n[º°o]\s*s[ée]rie|s[ée]rie)[:\s\-]*([A-Z0-9\-]{5,20})/i);
+            if (mSerie) partesEq.push(`série ${mSerie[1].trim()}`);
+            const mKv = textoBruto.match(/(\d{2,3}\s*kV(?:\s*\/\s*\d+(?:[.,]\d+)?\s*mA)?)/i);
+            if (mKv) partesEq.push(mKv[1].replace(/\s+/g, ' ').trim());
+            ext.equipamento_resumo = partesEq.join('; ');
+        }
+
+        if (limpo(ext.cnae) && typeof window.normalizarCnaeComDescricao === 'function') {
+            ext.cnae = window.normalizarCnaeComDescricao(ext.cnae, ext.ramo || '');
+        }
+        if (typeof window.normalizarFormacaoRT === 'function') {
+            ext.rt_sub_espec = window.normalizarFormacaoRT(ext.rt_sub_espec, ext.rt_sub_conselho || ext.crm);
+            ext.especialidade = window.normalizarFormacaoRT(ext.especialidade, ext.crm || ext.rt_sub_conselho);
         }
 
         if (limpo(ext.rt_titular_nome)) {
@@ -13912,6 +13943,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
 
             const midias = hist.filter(m => m.media && m.media.id).slice(-6);
             const anexos = [];
+            const textosPdfsWa = [];
             let totalB64 = 0;
 
             for (let i = 0; i < midias.length; i++) {
@@ -13924,6 +13956,13 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
                     if (!r.ok) continue;
                     const blob = await r.blob();
                     if (blob.size > 8 * 1024 * 1024) continue;
+                    if (mime === 'application/pdf' && typeof window.extrairTextoPdfLocal === 'function') {
+                        try {
+                            const txtPdf = await window.extrairTextoPdfLocal(blob);
+                            if (txtPdf && txtPdf.trim().length > 20) textosPdfsWa.push(`[PDF ${fn}]
+${txtPdf}`);
+                        } catch (_) {}
+                    }
                     let inl = (mime.startsWith('image/') && blob.size > 650000)
                         ? await comprimirImagemBlobParaGemini(blob)
                         : { mime_type: mime, data: await blobParaBase64Puro(blob) };
@@ -14008,7 +14047,8 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             if (!rIA.ok) throw new Error(`Erro HTTP ${rIA.status} na IA`);
             const jIA = await rIA.json();
             const raw = jIA.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const ext = window.enriquecerExtracaoComTextoReal(extrairJsonSeguroIA(raw), transcricao);
+            if (textosPdfsWa.length) window._ultimoTextoOcrLocal = textosPdfsWa.join('\n\n');
+            const ext = window.enriquecerExtracaoComTextoReal(extrairJsonSeguroIA(raw), textosPdfsWa.length ? textosPdfsWa.join('\n\n') + '\n' + transcricao : transcricao);
             const limpo = window.limparValorExtraidoIA;
 
             // Reforço inteligente na sugestão de modelo (nunca troca seu modelo selecionado!)
