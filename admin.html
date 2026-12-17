@@ -13771,7 +13771,9 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
                 .replace(/\s+/g, ' ')
                 .trim();
             if (!t || !/[A-Za-zÀ-ÿ0-9]{2,}/.test(t)) return '';
-            if (/^(\d{1,2}\.|logradouro|n[úu]mero|complemento|bairro|munic[íi]pio|cep|telefone|e-?mail|esfera|natureza|orienta[çc][ãa]o)/i.test(t)) return '';
+            if (/(@|\.com\b|\.com\.br\b|\.org\b|\.net\b|\.gov\b|https?:\/\/|www\.)/i.test(t)) return '';
+            if (/^\(?\d{2}\)?\s*\d{4,5}[\-\s]?\d{4}$/.test(t)) return '';
+            if (/^(\d{1,2}\.|logradouro|n[úu]mero|complemento|bairro|munic[íi]pio|cep|telefone|e-?mail|esfera|natureza|orienta[çc][ãa]o|privado|empresa\s+privada)/i.test(t)) return '';
             return t;
         };
         ['rua', 'complemento', 'bairro', 'cidade'].forEach(k => {
@@ -13798,7 +13800,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (n12 && /^\d{1,6}[A-Za-z]?$/.test(n12.replace(/\s+/g, ''))) ext.num = n12.replace(/\s+/g, '');
         }
         if (!limpo(ext.complemento)) {
-            let c13 = extrairCampoSecaoIII(/\b13\.\s*Complemento\*?\s*:?/i, /\b14\.\s*Bairro|\b15\.\s*Munic/i);
+            let c13 = extrairCampoSecaoIII(/\b13\.\s*Complemento\*?\s*:?/i, /\b14\.\s*Bairro|\b15\.\s*Munic|\b16\.\s*CEP|\b17\.\s*Tel|\b18\.\s*e-?mail/i);
             if (!c13) {
                 const mComp = blocoSec3.match(/\b((?:Conj\.?|Cj\.?|Sala|Sl\.?|Apto\.?|Bloco|Bl\.?|Loja|Lj\.?|Andar|Ed\.?|Edif\.?|Torre)[^\n|]{1,55})/i);
                 if (mComp) c13 = limparTextoEndereco(mComp[1]);
@@ -13806,7 +13808,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (c13) ext.complemento = c13;
         }
         if (!limpo(ext.bairro)) {
-            const b14 = extrairCampoSecaoIII(/\b14\.\s*Bairro\*?\s*:?/i, /\b15\.\s*Munic|\b16\.\s*CEP/i);
+            const b14 = extrairCampoSecaoIII(/\b14\.\s*Bairro\*?\s*:?/i, /\b15\.\s*Munic|\b16\.\s*CEP|\b17\.\s*Tel|\b18\.\s*e-?mail/i);
             if (b14 && /[A-Za-zÀ-ÿ]{3,}/.test(b14)) ext.bairro = b14;
         }
         if (!limpo(ext.cidade)) {
@@ -18957,7 +18959,9 @@ REGRAS:
         const docRotulo = digits.length === 11 ? 'CPF' : 'CNPJ';
         const limparParteEnd = (v) => {
             const t = String(v || '').replace(/^[\s"'`*:;|\-–—•]+/, '').replace(/[\s"'`*:;|\-–—•]+$/, '').trim();
-            return /[A-Za-zÀ-ÿ0-9]{2,}/.test(t) ? t : '';
+            if (!/[A-Za-zÀ-ÿ0-9]{2,}/.test(t)) return '';
+            if (/(@|\.com\b|\.com\.br\b|\.org\b|\.net\b|https?:\/\/|www\.)/i.test(t)) return '';
+            return t;
         };
         const bairroPdf = limparParteEnd(dados.bairro);
         const compPdf = limparParteEnd(dados.complemento);
