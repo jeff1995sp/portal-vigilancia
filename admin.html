@@ -4352,9 +4352,7 @@
                       <i class="fas fa-plus-circle"></i> + Completar c/ Arquivo
                       <input type="file" id="docgen-complementar-file" accept="image/*,application/pdf" multiple style="display:none;" onchange="executarRenovadorPorFotoIA(this, true)" />
                     </label>
-                    <button type="button" class="btn btn-success" id="btn-renovar-sobre-pdf" style="display:none; padding: 9px 14px; font-size: 0.8rem;" onclick="renovarSobrePdfOriginal()">
-                      <i class="fas fa-stamp"></i> 2. Carimbar PDF Original
-                    </button>
+
                   </div>
                   <div id="docgen-arquivos-lidos" style="display:none; font-size:0.75rem; color:#bae6fd; background:rgba(14,165,233,0.1); border:1px solid rgba(56,189,248,0.35); border-radius:8px; padding:6px 10px;"></div>
                   <div id="docgen-renovador-status" style="display:none; font-size:0.8rem; color:#fde68a;"></div>
@@ -7496,9 +7494,17 @@
             out.push(p);
           }
           if (ocrBlocos.length) {
-            out.push({
-              text: `\n\n=== DADOS LIDOS DOS DOCUMENTOS ANEXADOS (USE ESTES DADOS PARA PREENCHER O JSON) ===\n${ocrBlocos.join('\n\n')}`
-            });
+            const blocoFinalOcr = ocrBlocos.join('\n\n');
+            window._ultimoTextoOcrLocal = blocoFinalOcr;
+            const anexoTxt = `\n\n=== DADOS LIDOS DOS DOCUMENTOS ANEXADOS (USE ESTES DADOS PARA PREENCHER O JSON) ===\n${blocoFinalOcr}`;
+            const firstTxt = out.find(item => item && typeof item.text === 'string');
+            if (firstTxt) {
+              firstTxt.text = firstTxt.text + anexoTxt;
+            } else {
+              out.unshift({ text: anexoTxt });
+            }
+          } else {
+            window._ultimoTextoOcrLocal = '';
           }
           return out;
         }
@@ -23355,9 +23361,33 @@ Responda APENAS JSON válido:
                 el.value = v;
             };
 
-            if (!modoComplementar && ext.tipo_sugerido) {
-                const card = document.querySelector(`.docgen-type-card[data-doctype="${ext.tipo_sugerido}"]`);
-                if (card) selecionarTipoDocumento(ext.tipo_sugerido, card);
+            // Mantém SEMPRE o modelo que o usuário escolheu (nunca troca sozinho para outro alvará!)
+            // Reforço local via Regex sobre o texto/OCR extraído do PDF caso a IA deixe algum número em branco
+            const ocrRef = String(window._ultimoTextoOcrLocal || '');
+            if (ocrRef) {
+                if (!limpo(ext.cnpj)) {
+                    const mCnpj = ocrRef.match(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/);
+                    if (mCnpj) ext.cnpj = mCnpj[0];
+                }
+                if (!limpo(ext.cmvs)) {
+                    const mCmvs = ocrRef.match(/\b355030801-\d{3}-\d{6}-\d-\d\b/);
+                    if (mCmvs) ext.cmvs = mCmvs[0];
+                }
+                if (!limpo(ext.cep)) {
+                    const mCep = ocrRef.match(/\b\d{5}-\d{3}\b/);
+                    if (mCep) ext.cep = mCep[0];
+                }
+                if (!limpo(ext.cnae)) {
+                    const mCnae = ocrRef.match(/\b\d{4}-\d\/\d{2}\b/);
+                    if (mCnae) ext.cnae = mCnae[0];
+                }
+                const cpfsOcr = [...new Set(ocrRef.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g) || [])];
+                if (!limpo(ext.rt_sub_cpf) && cpfsOcr.length) {
+                    ext.rt_sub_cpf = cpfsOcr[cpfsOcr.length - 1];
+                }
+                if (!limpo(ext.rt_titular_cpf) && cpfsOcr.length > 1) {
+                    ext.rt_titular_cpf = cpfsOcr[0];
+                }
             }
 
             setVal('docgen-nome', ext.nome);
