@@ -7376,14 +7376,51 @@
           });
         }
 
-        // CONVERSOR UNIVERSAL DE PDF -> IMAGENS JPEG + TEXTO + OCR LOCAL (PDF.js + Tesseract.js)
-        // Garante leitura 100% de PDFs escaneados e fotos MESMO quando o Gemini cai e entra o Groq (modo texto)!
+        // CONVERSOR UNIVERSAL DE PDF -> IMAGENS JPEG + TEXTO + OCR LOCAL RÁPIDO (PDF.js + Tesseract.js)
+        // Reutiliza 1 único worker OCR (evita travar em PDFs de 5 páginas) + timeout por página + status ao vivo!
+        function atualizarStatusLeituraGlobal(msg) {
+          try {
+            const st = document.getElementById('docgen-renovador-status');
+            if (st && st.style.display !== 'none' && /fa-spin/i.test(st.innerHTML)) {
+              st.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${msg}`;
+            }
+            const btnWa = document.getElementById('btn-docgen-puxar-wa');
+            if (btnWa && btnWa.disabled && /fa-spin/i.test(btnWa.innerHTML)) {
+              btnWa.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${msg}`;
+            }
+          } catch (_) {}
+        }
+
+        async function obterWorkerOcrCache() {
+          if (!window.Tesseract) return null;
+          if (window._ocrCachedWorker) return window._ocrCachedWorker;
+          if (window._ocrWorkerPromise) return window._ocrWorkerPromise;
+          window._ocrWorkerPromise = (async () => {
+            try {
+              const w = await window.Tesseract.createWorker('por');
+              window._ocrCachedWorker = w;
+              return w;
+            } catch (e) {
+              console.warn('Falha ao iniciar worker Tesseract:', e);
+              window._ocrWorkerPromise = null;
+              return null;
+            }
+          })();
+          return window._ocrWorkerPromise;
+        }
+
         async function rodarOcrLocalSeguro(sourceCanvasOrDataUrl) {
           if (!window.Tesseract) return '';
           try {
-            const res = await window.Tesseract.recognize(sourceCanvasOrDataUrl, 'por', {
-              logger: () => {}
-            });
+            const worker = await Promise.race([
+              obterWorkerOcrCache(),
+              new Promise((r) => setTimeout(() => r(null), 15000))
+            ]);
+            if (!worker) return '';
+            const res = await Promise.race([
+              worker.recognize(sourceCanvasOrDataUrl),
+              new Promise((r) => setTimeout(() => r(null), 12000))
+            ]);
             return String(res?.data?.text || '').replace(/\n{3,}/g, '\n\n').trim();
           } catch (ocrErr) {
             console.warn('OCR local falhou:', ocrErr);
@@ -7394,6 +7431,9 @@
         async function expandirMidiasParaVisaoIA(rawParts) {
           const out = [];
           const ocrBlocos = [];
+          let imagensAnexadas = 0;
+          const MAX_IMAGENS_WORKER = 3; // Evita estourar limite de tamanho/tempo do Cloudflare Worker
+
           for (const p of rawParts) {
             const inl = p && (p.inline_data || p.inlineData);
             if (!inl || !inl.data) {
@@ -7410,6 +7450,7 @@
                 const maxPages = Math.min(pdf.numPages, 6);
                 let textoPdf = '';
                 for (let pn = 1; pn <= maxPages; pn++) {
+                  atualizarStatusLeituraGlobal(`Lendo página ${pn}/${maxPages} do PDF...`);
                   const pg = await pdf.getPage(pn);
                   let pgTxt = '';
                   try {
@@ -7417,7 +7458,7 @@
                     pgTxt = (tc.items || []).map(it => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
                   } catch (_) {}
                   const vp1 = pg.getViewport({ scale: 1 });
-                  const scale = Math.min(1.65, 1380 / Math.max(vp1.width, 1));
+                  const scale = Math.min(1.4, 1150 / Math.max(vp1.width, 1));
                   const vp = pg.getViewport({ scale });
                   const canvas = document.createElement('canvas');
                   canvas.width = Math.round(vp.width);
@@ -7426,15 +7467,20 @@
                   ctx.fillStyle = '#ffffff';
                   ctx.fillRect(0, 0, canvas.width, canvas.height);
                   await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-                  const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.84);
-                  out.push({
-                    inline_data: {
-                      mime_type: 'image/jpeg',
-                      data: jpgDataUrl.split(',')[1]
-                    }
-                  });
-                  // Se a página for escaneada (pouco ou nenhum texto embutido), roda OCR local nela!
+
+                  if (imagensAnexadas < MAX_IMAGENS_WORKER) {
+                    const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                    out.push({
+                      inline_data: {
+                        mime_type: 'image/jpeg',
+                        data: jpgDataUrl.split(',')[1]
+                      }
+                    });
+                    imagensAnexadas++;
+                  }
+
                   if (pgTxt.length < 60) {
+                    atualizarStatusLeituraGlobal(`OCR na pág. ${pn}/${maxPages}...`);
                     const ocrTxt = await rodarOcrLocalSeguro(canvas);
                     if (ocrTxt) pgTxt = ocrTxt;
                   }
@@ -7451,40 +7497,39 @@
               }
             } else if (mime.startsWith('image/')) {
               const dataUrlImg = `data:${mime};base64,${inl.data}`;
-              if (inl.data.length > 1400000) {
-                try {
-                  const resized = await new Promise((resolve) => {
-                    const im = new Image();
-                    im.onload = () => {
-                      const maxS = 1480;
-                      let w = im.width, h = im.height;
-                      if (w > maxS || h > maxS) {
-                        if (w >= h) { h = Math.round((h * maxS) / w); w = maxS; }
-                        else { w = Math.round((w * maxS) / h); h = maxS; }
-                      }
-                      const cv = document.createElement('canvas');
-                      cv.width = w; cv.height = h;
-                      const cx = cv.getContext('2d');
-                      cx.fillStyle = '#ffffff';
-                      cx.fillRect(0, 0, w, h);
-                      cx.drawImage(im, 0, 0, w, h);
-                      resolve(cv.toDataURL('image/jpeg', 0.84).split(',')[1]);
-                    };
-                    im.onerror = () => resolve(null);
-                    im.src = dataUrlImg;
-                  });
-                  if (resized) {
-                    out.push({ inline_data: { mime_type: 'image/jpeg', data: resized } });
-                  } else {
+              if (imagensAnexadas < MAX_IMAGENS_WORKER) {
+                if (inl.data.length > 700000) {
+                  try {
+                    const resized = await new Promise((resolve) => {
+                      const im = new Image();
+                      im.onload = () => {
+                        const maxS = 1150;
+                        let w = im.width, h = im.height;
+                        if (w > maxS || h > maxS) {
+                          if (w >= h) { h = Math.round((h * maxS) / w); w = maxS; }
+                          else { w = Math.round((w * maxS) / h); h = maxS; }
+                        }
+                        const cv = document.createElement('canvas');
+                        cv.width = w; cv.height = h;
+                        const cx = cv.getContext('2d');
+                        cx.fillStyle = '#ffffff';
+                        cx.fillRect(0, 0, w, h);
+                        cx.drawImage(im, 0, 0, w, h);
+                        resolve(cv.toDataURL('image/jpeg', 0.75).split(',')[1]);
+                      };
+                      im.onerror = () => resolve(null);
+                      im.src = dataUrlImg;
+                    });
+                    out.push(resized ? { inline_data: { mime_type: 'image/jpeg', data: resized } } : p);
+                  } catch (_) {
                     out.push(p);
                   }
-                } catch (_) {
+                } else {
                   out.push(p);
                 }
-              } else {
-                out.push(p);
+                imagensAnexadas++;
               }
-              // Roda OCR local na imagem para garantir leitura mesmo se cair em provedor só-texto
+              atualizarStatusLeituraGlobal('Lendo texto da imagem (OCR)...');
               const ocrImg = await rodarOcrLocalSeguro(dataUrlImg);
               if (ocrImg) {
                 ocrBlocos.push(`[CONTEÚDO EXTRAÍDO DA IMAGEM VIA OCR]:\n${ocrImg}`);
@@ -7494,7 +7539,7 @@
             out.push(p);
           }
           if (ocrBlocos.length) {
-            const blocoFinalOcr = ocrBlocos.join('\n\n');
+            const blocoFinalOcr = ocrBlocos.join('\n\n').slice(0, 16000);
             window._ultimoTextoOcrLocal = blocoFinalOcr;
             const anexoTxt = `\n\n=== DADOS LIDOS DOS DOCUMENTOS ANEXADOS (USE ESTES DADOS PARA PREENCHER O JSON) ===\n${blocoFinalOcr}`;
             const firstTxt = out.find(item => item && typeof item.text === 'string');
@@ -7506,6 +7551,7 @@
           } else {
             window._ultimoTextoOcrLocal = '';
           }
+          atualizarStatusLeituraGlobal('Enviando para IA extrair os dados...');
           return out;
         }
 
@@ -7524,14 +7570,22 @@
         }
 
         const route = obterModoMultiIA() === 'analyze' ? '/api/analyze' : '/api/ai';
-        const workerResp = await _nativeFetch(`${MULTI_IA_WORKER_URL}${route}`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${tok}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(payload)
-        });
+        const acMulti = new AbortController();
+        const tMulti = setTimeout(() => acMulti.abort(), 45000);
+        let workerResp;
+        try {
+          workerResp = await _nativeFetch(`${MULTI_IA_WORKER_URL}${route}`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${tok}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload),
+            signal: acMulti.signal
+          });
+        } finally {
+          clearTimeout(tMulti);
+        }
 
         const data = await workerResp.json().catch(() => ({}));
         if (!workerResp.ok || !data.ok) {
@@ -13424,20 +13478,58 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             const raw = jIA.candidates?.[0]?.content?.parts?.[0]?.text || '';
             const ext = extrairJsonSeguroIA(raw);
 
+            const limpo = (v) => {
+                const s = String(v || '').trim();
+                if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined|profissional designado)$/i.test(s)) return '';
+                return s;
+            };
+
+            // Reforço local via Regex sobre a conversa + OCR dos anexos (garante CNPJ, CMVS, CPF, CRO, CEP, CNAE)
+            const textoCombinadoWa = `${transcricao}\n${window._ultimoTextoOcrLocal || ''}`;
+            if (!limpo(ext.cnpj_cpf)) {
+                const mCnpj = textoCombinadoWa.match(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/);
+                if (mCnpj) ext.cnpj_cpf = mCnpj[0];
+            }
+            if (!limpo(ext.cmvs)) {
+                const mCmvs = textoCombinadoWa.match(/\b355030801-\d{3}-\d{6}-\d-\d\b/);
+                if (mCmvs) ext.cmvs = mCmvs[0];
+            }
+            if (!limpo(ext.cep)) {
+                const mCep = textoCombinadoWa.match(/\b\d{5}-\d{3}\b/);
+                if (mCep) ext.cep = mCep[0];
+            }
+            if (!limpo(ext.cnae)) {
+                const mCnae = textoCombinadoWa.match(/\b\d{4}-\d\/\d{2}\b/);
+                if (mCnae) ext.cnae = mCnae[0];
+            }
+            const cpfsWa = [...new Set(textoCombinadoWa.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g) || [])];
+            if (!limpo(ext.rt_sub_cpf) && cpfsWa.length) {
+                ext.rt_sub_cpf = cpfsWa[cpfsWa.length - 1];
+            }
+            if (!limpo(ext.rt_titular_cpf) && cpfsWa.length > 1) {
+                ext.rt_titular_cpf = cpfsWa[0];
+            }
+            const crosWa = [...new Set((textoCombinadoWa.match(/\b(?:CRO|CRM|CRF)[\s-]*SP[\s-]*\d{4,7}\b/gi) || []).map(x => x.replace(/\s+/g, ' ').toUpperCase()))];
+            if (!limpo(ext.rt_sub_conselho) && crosWa.length) {
+                ext.rt_sub_conselho = crosWa[crosWa.length - 1];
+            }
+            if (!limpo(ext.rt_titular_conselho) && crosWa.length > 1) {
+                ext.rt_titular_conselho = crosWa[0];
+            }
+
+            // NUNCA troca o modelo que você já escolheu! Apenas mostra os botões sugeridos para clicar se quiser.
             if (ext.tipo_documento) {
-                const card = document.querySelector(`.docgen-type-card[data-doctype="${ext.tipo_documento}"]`);
-                if (card) selecionarTipoDocumento(ext.tipo_documento, card);
                 try {
                     const sugBox = document.getElementById('docgen-ia-sugestoes-box');
                     const sugRes = document.getElementById('docgen-ia-resumo-pedido');
                     const sugChips = document.getElementById('docgen-ia-chips');
                     if (sugBox && sugRes && sugChips) {
-                        const docMain = ext.tipo_documento || 'alvara_oficial';
+                        const docMain = ext.tipo_documento || docGenTipoAtual || 'alvara_oficial';
                         const sugList = Array.isArray(ext.documentos_sugeridos) && ext.documentos_sugeridos.length > 0
-                            ? ext.documentos_sugeridos
+                            ? [...ext.documentos_sugeridos]
                             : [docMain];
                         if (!sugList.includes(docMain)) sugList.unshift(docMain);
-                        sugRes.innerHTML = `<strong style="color:#6ee7b7;">Pedido detectado:</strong> ${escaparHtmlWA(ext.resumo_pedido || ext.ramo || 'Dados extraídos da conversa e anexos do WhatsApp.')}`;
+                        sugRes.innerHTML = `<strong style="color:#6ee7b7;">Pedido detectado (modelo atual mantido):</strong> ${escaparHtmlWA(ext.resumo_pedido || ext.ramo || 'Dados extraídos da conversa e anexos do WhatsApp.')}`;
                         sugChips.innerHTML = sugList.slice(0, 5).map((dt, idx) => {
                             const cEl = document.querySelector(`.docgen-type-card[data-doctype="${dt}"]`);
                             const lbl = cEl ? (cEl.querySelector('strong')?.innerText || dt) : dt;
@@ -13447,22 +13539,22 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
                     }
                 } catch (_) {}
             }
-            const homeChk = document.getElementById('docgen-home-office');
-            if (homeChk && typeof ext.home_office === 'boolean') {
-                homeChk.checked = ext.home_office;
-                alternarModoHomeOfficeDocGen();
-            }
-            const setVal = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = String(v).trim(); };
+
+            const setVal = (id, v) => {
+                const s = limpo(v);
+                const el = document.getElementById(id);
+                if (el && s) el.value = s;
+            };
             setVal('docgen-nome', ext.nome);
             setVal('docgen-cnpj', ext.cnpj_cpf);
-            setVal('docgen-crm', ext.crm);
-            setVal('docgen-especialidade', ext.especialidade);
+            setVal('docgen-crm', ext.crm || ext.rt_sub_conselho || ext.rt_titular_conselho);
+            setVal('docgen-especialidade', ext.especialidade || ext.rt_sub_espec);
             setVal('docgen-cmvs', ext.cmvs);
             setVal('docgen-cnae', ext.cnae);
-            setVal('docgen-rt', ext.rt || (ext.rt_titular_nome ? `${ext.rt_titular_nome}${ext.rt_titular_conselho ? ' — ' + ext.rt_titular_conselho : ''}` : ''));
+            setVal('docgen-rt', ext.rt || (limpo(ext.rt_titular_nome) ? `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}` : ''));
             setVal('docgen-rtsub-uvis', ext.uvis);
             setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome);
-            window._docGenRtTitularCpf = limpo(ext.rt_titular_cpf) || (modoComplementar ? window._docGenRtTitularCpf : '');
+            window._docGenRtTitularCpf = limpo(ext.rt_titular_cpf) || window._docGenRtTitularCpf || '';
             const consTitFull = limpo(ext.rt_titular_conselho)
                 ? (limpo(ext.rt_titular_cpf) && !String(ext.rt_titular_conselho).includes(limpo(ext.rt_titular_cpf))
                     ? `${limpo(ext.rt_titular_conselho)} • CPF ${limpo(ext.rt_titular_cpf)}`
@@ -13482,14 +13574,17 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             setVal('docgen-cidade', ext.cidade);
             setVal('docgen-ramo', ext.ramo);
             setVal('docgen-valor', ext.valor);
-            setVal('docgen-corpo', ext.observacoes);
+            if (limpo(ext.observacoes) && docGenTipoAtual !== 'designacao_rt_substituto' && !/_{3,}/.test(ext.observacoes)) {
+                setVal('docgen-corpo', ext.observacoes);
+            }
             if (ext.qtd_folhas && Number(ext.qtd_folhas) > 0 && Number(ext.qtd_folhas) <= 50) {
-                document.getElementById('docgen-rx-qtd').value = String(Number(ext.qtd_folhas));
+                const qEl = document.getElementById('docgen-rx-qtd');
+                if (qEl) qEl.value = String(Number(ext.qtd_folhas));
             }
             inicializarDatasPadraoDocGen(false);
 
             showToast("Auto-Preenchido!", `IA leu a conversa e ${anexos.length} arquivo(s) do WhatsApp e preencheu os campos!`, "success");
-            if (ext.nome) {
+            if (document.getElementById('docgen-nome')?.value?.trim()) {
                 await gerarDocumentoOficialPDF(false);
             }
         } catch (err) {
@@ -13585,12 +13680,10 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
         };
         window._docGenTiposExtras = Array.isArray(opts?.tiposExtras) ? [...opts.tiposExtras] : [];
 
-        // Seleciona exatamente o mesmo modelo do Dossiê (ou o modelo ideal do CNAE)
-        const modeloAlvo = (opts?.tipoModelo)
-            || (cnpjLimpo.length === 11 && enq.chave === 'geral_cnae' ? 'licenca_pf_home' : (enq.modeloSugerido || 'certificado_sivisa'));
-        if (typeof window.selecionarTipoDocumento === 'function' && modeloAlvo) {
-            const btnCard = document.querySelector(`.docgen-type-card[data-doctype="${modeloAlvo}"]`);
-            window.selecionarTipoDocumento(modeloAlvo, btnCard || null);
+        // Só troca o modelo se veio explicitamente do Dossiê (preserva o modelo que você já escolheu no Gerador!)
+        if (opts?.tipoModelo && typeof window.selecionarTipoDocumento === 'function') {
+            const btnCard = document.querySelector(`.docgen-type-card[data-doctype="${opts.tipoModelo}"]`);
+            window.selecionarTipoDocumento(opts.tipoModelo, btnCard || null);
             if (btnCard) btnCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
@@ -23408,7 +23501,16 @@ Responda APENAS JSON válido:
             // Campos específicos de Designação de RT Substituto
             setVal('docgen-rtsub-uvis', ext.uvis);
             setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome);
-            setVal('docgen-rtsub-titular-conselho', ext.rt_titular_conselho);
+            const crosOcrRen = [...new Set((ocrRef.match(/\b(?:CRO|CRM|CRF)[\s-]*SP[\s-]*\d{4,7}\b/gi) || []).map(x => x.replace(/\s+/g, ' ').toUpperCase()))];
+            if (!limpo(ext.rt_sub_conselho) && crosOcrRen.length) ext.rt_sub_conselho = crosOcrRen[crosOcrRen.length - 1];
+            if (!limpo(ext.rt_titular_conselho) && crosOcrRen.length > 1) ext.rt_titular_conselho = crosOcrRen[0];
+            window._docGenRtTitularCpf = limpo(ext.rt_titular_cpf) || (modoComplementar ? window._docGenRtTitularCpf : '');
+            const consTitRen = limpo(ext.rt_titular_conselho)
+                ? (limpo(ext.rt_titular_cpf) && !String(ext.rt_titular_conselho).includes(limpo(ext.rt_titular_cpf))
+                    ? `${limpo(ext.rt_titular_conselho)} • CPF ${limpo(ext.rt_titular_cpf)}`
+                    : limpo(ext.rt_titular_conselho))
+                : '';
+            setVal('docgen-rtsub-titular-conselho', consTitRen || ext.rt_titular_conselho);
             setVal('docgen-rtsub-nome', ext.rt_sub_nome);
             setVal('docgen-rtsub-conselho', ext.rt_sub_conselho);
             setVal('docgen-rtsub-cpf', ext.rt_sub_cpf);
