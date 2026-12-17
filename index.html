@@ -1827,34 +1827,61 @@
                     <h2 id="valor-cobrado">R$ 0,00</h2>
                   </div>
                   <div class="qr-container">
-                    <div id="cronometro-pix" style="font-size: 0.98rem; font-weight: 800; color: var(--sp-red); margin-bottom: 12px; background: #fef2f2; padding: 8px; border-radius: 8px;"></div>
-                    <div id="aviso-titular-pix" style="background: #fffbeb; border: 1.5px solid #f59e0b; border-left: 5px solid #dc2626; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; text-align: left; color: #78350f;">
-                      <div style="font-size: 0.84rem; font-weight: 900; color: #b91c1c; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 7px;">
-                        <i class="fas fa-exclamation-triangle"></i> Atenção: Conferência Obrigatória Antes de Pagar
+                    <div id="cronometro-pix" style="font-size: 0.98rem; font-weight: 800; color: var(--sp-red); margin-bottom: 14px; background: #fef2f2; padding: 8px; border-radius: 8px;"></div>
+
+                    <!-- MODO 1 (PRINCIPAL): GUIA DE PAGAMENTO EM PDF -->
+                    <div id="modo-guia-principal">
+                      <div id="box-baixar-guia-pdf" style="display: none; margin-bottom: 12px;">
+                        <p style="font-size: 0.86rem; color: #334155; margin-bottom: 10px; font-weight: 700;">Sua guia oficial de arrecadação já está liberada. Clique abaixo para baixar o PDF:</p>
+                        <button type="button" id="btn-baixar-guia-pdf" onclick="window.baixarGuiaPagamentoPDF()" class="btn-primary" style="width: 100%; padding: 15px 16px; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; gap: 9px;">
+                          <i class="fas fa-file-pdf" style="color: #fde047; font-size: 1.15rem;"></i>
+                          <span id="txt-baixar-guia-pdf">Baixar Guia de Pagamento em PDF</span>
+                        </button>
                       </div>
-                      <p style="font-size: 0.82rem; line-height: 1.48; margin: 0; color: #78350f; font-weight: 600;">
-                        No app do seu banco, confirme se o PIX aparece em nome de <strong style="color: #0f172a; background: #fef08a; padding: 1px 5px; border-radius: 4px;">GILIARD DE OLIVEIRA SANTIAGO</strong>.<br>
-                        <strong style="color: #b91c1c;">Se aparecer qualquer outro nome, NÃO faça o pagamento</strong> e fale imediatamente com o suporte oficial.
-                      </p>
+                      <div id="box-aguardando-guia-pdf" style="display: none; margin-bottom: 12px; background: #fffbeb; border: 1px solid #f59e0b; border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; color: #78350f; font-weight: 700;">
+                        <i class="fas fa-clock"></i> Guia em PDF em preparação pelo setor fiscal. Se preferir, gere o QR Code PIX abaixo.
+                      </div>
+                      <button type="button" id="btn-abrir-modo-qr" onclick="window.alternarModoPagamentoTela('pix')" style="width: 100%; background: #ffffff; color: var(--gov-dark-blue); border: 2px solid var(--gov-blue); padding: 13px 16px; border-radius: 10px; font-weight: 800; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <i class="fas fa-qrcode" style="color: var(--gov-blue); font-size: 1.05rem;"></i>
+                        <span>Prefere pagar na hora? Gerar QR Code PIX</span>
+                      </button>
                     </div>
-                    <p style="font-size: 0.85rem; color: #475569; margin-bottom: 12px; font-weight: 600;">Escaneie o QR Code no app do seu banco ou copie o código com o <strong>valor exato</strong> abaixo:</p>
-                    <img id="qr-code-pix-img" src="PIX.jpeg" onerror="this.onerror=null; this.src='PIX.jpeg';" alt="QR Code Pix" style="width: 205px; height: 205px; margin: 0 auto 14px; border-radius: 12px; border: 2.5px solid var(--gov-blue); padding: 6px; background: #fff; object-fit: contain;" />
-                    <label style="font-size: 0.8rem; font-weight: 800; display: block; margin-bottom: 4px; text-align: left; color: #334155;">Pix Copia e Cola (Valor Exato Automático):</label>
-                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-                      <input type="text" id="pix-copia-cola" value="" placeholder="Gerando código PIX..." class="form-control" style="margin-bottom: 0; font-size: 0.8rem; padding: 10px;" readonly />
-                      <button type="button" onclick="window.copiarPix()" style="background: var(--gov-blue); color: #fff; border: none; padding: 0 18px; border-radius: 10px; cursor: pointer; font-weight: 800;" title="Copiar Pix Copia e Cola"><i class="fas fa-copy"></i></button>
-                    </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                      <button type="button" onclick="window.gerarPixValorExatoTela()" class="btn-primary" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fas fa-qrcode"></i> Copiar PIX (Valor Exato)</button>
-                      <button type="button" onclick="window.enviarWhatsAppComprovanteConsulta()" class="btn-success" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fab fa-whatsapp"></i> Enviar no WhatsApp</button>
-                    </div>
-                    <div id="box-upload-comprovante-pix" style="margin-top: 10px; background: #ffffff; border: 1.5px dashed #93c5fd; border-radius: 10px; padding: 10px 12px; text-align: center;">
-                      <label id="label-upload-comprovante-pix" style="display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--gov-dark-blue); font-weight: 800; font-size: 0.83rem; cursor: pointer;">
-                        <i class="fas fa-receipt" style="color: var(--gov-blue);"></i>
-                        <span>Já pagou? Anexar Comprovante PIX direto aqui (Opcional)</span>
-                        <input type="file" id="input-comprovante-pix" accept="image/*,application/pdf" style="display: none;" onchange="window.enviarComprovantePixTela(this)" />
-                      </label>
-                      <div id="status-comprovante-pix" style="display: none; margin-top: 6px; font-size: 0.8rem; font-weight: 800; color: #15803d;"></div>
+
+                    <!-- MODO 2 (OPCIONAL AO CLICAR EM GERAR QR CODE): QR + COPIA E COLA + ANEXAR COMPROVANTE -->
+                    <div id="modo-pix-qr" style="display: none;">
+                      <div style="text-align: left; margin-bottom: 10px;">
+                        <button type="button" onclick="window.alternarModoPagamentoTela('guia')" style="background: none; border: none; color: var(--gov-blue); font-weight: 800; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 2px 0;">
+                          <i class="fas fa-arrow-left"></i> Voltar para a Guia em PDF
+                        </button>
+                      </div>
+                      <div id="aviso-titular-pix" style="background: #fffbeb; border: 1.5px solid #f59e0b; border-left: 5px solid #dc2626; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; text-align: left; color: #78350f;">
+                        <div style="font-size: 0.84rem; font-weight: 900; color: #b91c1c; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 7px;">
+                          <i class="fas fa-exclamation-triangle"></i> Atenção: Conferência Obrigatória Antes de Pagar
+                        </div>
+                        <p style="font-size: 0.82rem; line-height: 1.48; margin: 0; color: #78350f; font-weight: 600;">
+                          No app do seu banco, confirme se o PIX aparece em nome de <strong style="color: #0f172a; background: #fef08a; padding: 1px 5px; border-radius: 4px;">GILIARD DE OLIVEIRA SANTIAGO</strong>.<br>
+                          <strong style="color: #b91c1c;">Se aparecer qualquer outro nome, NÃO faça o pagamento</strong> e fale imediatamente com o suporte oficial.
+                        </p>
+                      </div>
+                      <p style="font-size: 0.85rem; color: #475569; margin-bottom: 12px; font-weight: 600;">Escaneie o QR Code no app do seu banco ou copie o código com o <strong>valor exato</strong> abaixo:</p>
+                      <img id="qr-code-pix-img" src="PIX.jpeg" onerror="this.onerror=null; this.src='PIX.jpeg';" alt="QR Code Pix" style="width: 205px; height: 205px; margin: 0 auto 14px; border-radius: 12px; border: 2.5px solid var(--gov-blue); padding: 6px; background: #fff; object-fit: contain;" />
+                      <label style="font-size: 0.8rem; font-weight: 800; display: block; margin-bottom: 4px; text-align: left; color: #334155;">Pix Copia e Cola (Valor Exato Automático):</label>
+                      <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                        <input type="text" id="pix-copia-cola" value="" placeholder="Gerando código PIX..." class="form-control" style="margin-bottom: 0; font-size: 0.8rem; padding: 10px;" readonly />
+                        <button type="button" onclick="window.copiarPix()" style="background: var(--gov-blue); color: #fff; border: none; padding: 0 18px; border-radius: 10px; cursor: pointer; font-weight: 800;" title="Copiar Pix Copia e Cola"><i class="fas fa-copy"></i></button>
+                      </div>
+                      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" onclick="window.gerarPixValorExatoTela()" class="btn-primary" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fas fa-copy"></i> Copiar PIX (Valor Exato)</button>
+                        <button type="button" onclick="window.enviarWhatsAppComprovanteConsulta()" class="btn-success" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fab fa-whatsapp"></i> Enviar no WhatsApp</button>
+                      </div>
+                      <div id="box-upload-comprovante-pix" style="margin-top: 10px; background: #ffffff; border: 1.5px dashed #93c5fd; border-radius: 10px; padding: 10px 12px; text-align: center;">
+                        <label id="label-upload-comprovante-pix" style="display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--gov-dark-blue); font-weight: 800; font-size: 0.83rem; cursor: pointer;">
+                          <i class="fas fa-receipt" style="color: var(--gov-blue);"></i>
+                          <span>Já pagou? Anexar Comprovante PIX direto aqui</span>
+                          <input type="file" id="input-comprovante-pix" accept="image/*,application/pdf" style="display: none;" onchange="window.enviarComprovantePixTela(this)" />
+                        </label>
+                        <div id="status-comprovante-pix" style="display: none; margin-top: 6px; font-size: 0.8rem; font-weight: 800; color: #15803d;"></div>
+                      </div>
                     </div>
                   </div>
                   <div style="background: #ecfdf5; padding: 12px 14px; border-radius: 10px; border-left: 4px solid #10b981;">
@@ -5563,7 +5590,7 @@
           autoBadge.style.background = '#eff6ff';
           autoBadge.style.borderColor = '#93c5fd';
           autoBadge.style.color = '#1e3a8a';
-          autoBadge.innerHTML = '<i class="fas fa-check-circle" style="color:#1351b4; font-size:1.1rem; flex-shrink:0;"></i><span><strong>PIX Instantâneo com Valor Exato:</strong> após pagar no app do seu banco, clique em <strong>Enviar Comprovante</strong> para liberação imediata (esta tela também atualiza sozinha assim que aprovado).</span>';
+          autoBadge.innerHTML = '<i class="fas fa-check-circle" style="color:#1351b4; font-size:1.1rem; flex-shrink:0;"></i><span><strong>Guia Oficial Disponível:</strong> baixe sua guia em PDF acima e, após o pagamento, envie o comprovante para liberação imediata (esta tela atualiza sozinha assim que aprovado).</span>';
 
           // Gera o código PIX direto com o valor exato (sem depender da ElitePay)
           const codigoPix = window.gerarPixDiretoComValor(p.valor);
@@ -5598,6 +5625,22 @@
               });
           }
 
+          if (typeof window.alternarModoPagamentoTela === 'function') {
+              window.alternarModoPagamentoTela('guia', true);
+          }
+          const boxGuiaPdf = document.getElementById('box-baixar-guia-pdf');
+          const boxAguardGuia = document.getElementById('box-aguardando-guia-pdf');
+          const txtGuiaPdf = document.getElementById('txt-baixar-guia-pdf');
+          if (boxGuiaPdf) {
+              if (p.guia_pdf_base64) {
+                  boxGuiaPdf.style.display = 'block';
+                  if (boxAguardGuia) boxAguardGuia.style.display = 'none';
+                  if (txtGuiaPdf) txtGuiaPdf.innerText = `Baixar Guia em PDF (${p.guia_cobranca_titulo || 'Guia Oficial'})`;
+              } else {
+                  boxGuiaPdf.style.display = 'none';
+                  if (boxAguardGuia) boxAguardGuia.style.display = 'block';
+              }
+          }
           const stCompPix = document.getElementById('status-comprovante-pix');
           if (stCompPix) {
               if (p.comprovante_pagamento) {
@@ -5692,38 +5735,65 @@
                   `;
               }
 
-              let pixMultaHtml = '';
-              const pixMultaCodigo = (m.valor && extrairValorNumericoPix(m.valor) > 0)
-                  ? window.gerarPixDiretoComValor(m.valor)
-                  : (m.pix || '');
-              if (pixMultaCodigo) {
-                  pixMultaHtml = `
-                      <div style="background:#f8fafc; padding:14px; border-radius:8px; border:1px dashed #94a3b8; margin-top:14px; text-align:center;">
-                          <div style="background:#fffbeb; border:1.5px solid #f59e0b; border-left:4px solid #dc2626; border-radius:8px; padding:10px 12px; margin-bottom:12px; text-align:left; font-size:0.79rem; line-height:1.45; color:#78350f;">
-                              <strong style="color:#b91c1c; display:block; margin-bottom:3px;"><i class="fas fa-exclamation-triangle"></i> CONFERÊNCIA OBRIGATÓRIA ANTES DE PAGAR:</strong>
-                              Verifique no banco se o PIX está em nome de <strong style="color:#0f172a; background:#fef08a; padding:1px 4px; border-radius:3px;">GILIARD DE OLIVEIRA SANTIAGO</strong>. <strong style="color:#b91c1c;">Se não estiver nesse nome, NÃO faça o pagamento.</strong>
-                          </div>
-                          <img src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&margin=6&data=${encodeURIComponent(pixMultaCodigo)}" onerror="this.onerror=null; this.src='PIX.jpeg';" style="width:170px; height:170px; margin:0 auto 10px; border-radius:8px; background:#fff; padding:4px; border:1px solid #e2e8f0;" />
-                          <label style="font-size:0.78rem; font-weight:700; display:block; text-align:left; margin-bottom:4px;">PIX Copia e Cola da Infração (Valor Exato):</label>
-                          <div style="display:flex; gap:6px;">
-                              <input type="text" readonly value="${pixMultaCodigo}" class="form-control" style="margin-bottom:0; font-size:0.78rem; padding:8px;" />
-                              <button type="button" onclick="navigator.clipboard.writeText('${pixMultaCodigo.replace(/'/g, "\\'")}'); window.mostrarAvisoSiteToast('PIX da Multa Copiado!', 'Confira no app do banco o recebedor <strong style=&quot;color:#fde047;&quot;>GILIARD DE OLIVEIRA SANTIAGO</strong> antes de pagar.', 'success', 6000);" style="background:var(--gov-blue); color:#fff; border:none; padding:0 14px; border-radius:6px; cursor:pointer;"><i class="fas fa-copy"></i></button>
-                          </div>
+              if (!window._multasGuiaMap) window._multasGuiaMap = {};
+              let guiaMultaHtml = '';
+              if (m.guia_pdf_base64) {
+                  window._multasGuiaMap[docSnap.id] = {
+                      base64: m.guia_pdf_base64,
+                      filename: m.guia_cobranca_filename || `Guia_Multa_${codMulta}.pdf`,
+                      titulo: m.guia_cobranca_titulo || 'Guia de Multa Sanitária'
+                  };
+                  guiaMultaHtml = `
+                      <div style="margin-top:14px;">
+                          <button type="button" onclick="window.baixarGuiaMultaPDF('${docSnap.id}')" class="btn-primary" style="width:100%; padding:13px 16px; font-size:0.92rem; display:flex; align-items:center; justify-content:center; gap:9px; background:#dc2626;">
+                              <i class="fas fa-file-pdf" style="color:#fde047; font-size:1.1rem;"></i>
+                              <span>Baixar Guia da Multa em PDF (${m.guia_cobranca_titulo || codMulta})</span>
+                          </button>
                       </div>
                   `;
               }
 
+              const pixMultaCodigo = (m.valor && extrairValorNumericoPix(m.valor) > 0)
+                  ? window.gerarPixDiretoComValor(m.valor)
+                  : (m.pix || '');
               const motivoLimpo = String(m.motivo || 'Infração sanitária').replace(/^\[([^\]]+)\]\s*/, 'Art. $1 — ');
-              const waMultaTxt = `Olá! Consultei o Auto de Infração ${codMulta} (${(m.nome || cnpj).toUpperCase()} - ${formatarMoedaSite(m.valor || '0,00')}) e preciso da guia/orientação para regularização.`;
-              const acaoMultaHtml = pixMultaHtml ? `
-                  ${pixMultaHtml}
-                  <a href="https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent(waMultaTxt)}" target="_blank" class="btn-success" style="margin-top:12px; padding:12px 16px; font-size:0.9rem;">
-                    <i class="fab fa-whatsapp"></i> Enviar Comprovante / Falar com Fiscal
-                  </a>
-              ` : `
-                  <a href="https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent(waMultaTxt)}" target="_blank" class="btn-primary" style="margin-top:12px; padding:12px 16px; font-size:0.9rem;">
-                    <i class="fab fa-whatsapp"></i> Solicitar Guia PIX / Regularizar Auto
-                  </a>
+              const waMultaTxt = `Olá! Consultei o Auto de Infração ${codMulta} (${(m.nome || cnpj).toUpperCase()} - ${formatarMoedaSite(m.valor || '0,00')}) e estou enviando o comprovante para regularização.`;
+
+              const acaoMultaHtml = `
+                  <div id="multa-modo-guia-${docSnap.id}">
+                      ${guiaMultaHtml || `<div style="margin-top:12px; background:#fffbeb; border:1px solid #f59e0b; border-radius:8px; padding:10px 12px; font-size:0.82rem; color:#78350f; font-weight:700;"><i class="fas fa-clock"></i> Guia em PDF em preparação. Se preferir, gere o QR Code PIX abaixo.</div>`}
+                      ${pixMultaCodigo ? `
+                          <button type="button" onclick="window.alternarModoMultaTela('${docSnap.id}', 'pix')" style="width:100%; margin-top:10px; background:#ffffff; color:#991b1b; border:2px solid #dc2626; padding:12px 14px; border-radius:10px; font-weight:800; font-size:0.88rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                              <i class="fas fa-qrcode"></i> Gerar QR Code PIX
+                          </button>
+                      ` : `
+                          <a href="https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent(waMultaTxt)}" target="_blank" class="btn-primary" style="margin-top:10px; padding:12px 16px; font-size:0.9rem;">
+                              <i class="fab fa-whatsapp"></i> Solicitar Guia da Multa / Regularizar Auto
+                          </a>
+                      `}
+                  </div>
+                  ${pixMultaCodigo ? `
+                  <div id="multa-modo-pix-${docSnap.id}" style="display:none; background:#f8fafc; padding:14px; border-radius:10px; border:1px dashed #94a3b8; margin-top:14px; text-align:center;">
+                      <div style="text-align:left; margin-bottom:10px;">
+                          <button type="button" onclick="window.alternarModoMultaTela('${docSnap.id}', 'guia')" style="background:none; border:none; color:#dc2626; font-weight:800; font-size:0.82rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:2px 0;">
+                              <i class="fas fa-arrow-left"></i> Voltar para a Guia em PDF
+                          </button>
+                      </div>
+                      <div style="background:#fffbeb; border:1.5px solid #f59e0b; border-left:4px solid #dc2626; border-radius:8px; padding:10px 12px; margin-bottom:12px; text-align:left; font-size:0.79rem; line-height:1.45; color:#78350f;">
+                          <strong style="color:#b91c1c; display:block; margin-bottom:3px;"><i class="fas fa-exclamation-triangle"></i> CONFERÊNCIA OBRIGATÓRIA ANTES DE PAGAR:</strong>
+                          Verifique no banco se o PIX está em nome de <strong style="color:#0f172a; background:#fef08a; padding:1px 4px; border-radius:3px;">GILIARD DE OLIVEIRA SANTIAGO</strong>. <strong style="color:#b91c1c;">Se não estiver nesse nome, NÃO faça o pagamento.</strong>
+                      </div>
+                      <img src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&margin=6&data=${encodeURIComponent(pixMultaCodigo)}" onerror="this.onerror=null; this.src='PIX.jpeg';" style="width:170px; height:170px; margin:0 auto 10px; border-radius:8px; background:#fff; padding:4px; border:1px solid #e2e8f0;" />
+                      <label style="font-size:0.78rem; font-weight:700; display:block; text-align:left; margin-bottom:4px;">PIX Copia e Cola da Infração (Valor Exato):</label>
+                      <div style="display:flex; gap:6px; margin-bottom:10px;">
+                          <input type="text" readonly value="${pixMultaCodigo}" class="form-control" style="margin-bottom:0; font-size:0.78rem; padding:8px;" />
+                          <button type="button" onclick="navigator.clipboard.writeText('${pixMultaCodigo.replace(/'/g, "\\'")}'); window.mostrarAvisoSiteToast('PIX da Multa Copiado!', 'Confira no app do banco o recebedor <strong style=&quot;color:#fde047;&quot;>GILIARD DE OLIVEIRA SANTIAGO</strong> antes de pagar.', 'success', 6000);" style="background:var(--gov-blue); color:#fff; border:none; padding:0 14px; border-radius:6px; cursor:pointer;"><i class="fas fa-copy"></i></button>
+                      </div>
+                      <a href="https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent(waMultaTxt)}" target="_blank" class="btn-success" style="padding:12px 16px; font-size:0.9rem;">
+                          <i class="fab fa-whatsapp"></i> Enviar Comprovante no WhatsApp
+                      </a>
+                  </div>
+                  ` : ''}
               `;
 
               html += `
@@ -6050,6 +6120,75 @@ Protocolo: ${codDen}`);
     }
 
     renderizarDestaquesOperacionais();
+
+    window.alternarModoPagamentoTela = function(modo = 'guia', silencioso = false) {
+      const elGuia = document.getElementById('modo-guia-principal');
+      const elPix = document.getElementById('modo-pix-qr');
+      if (!elGuia || !elPix) return;
+      if (modo === 'pix') {
+        elGuia.style.display = 'none';
+        elPix.style.display = 'block';
+        const valorAtual = (window.dadosPedidoAtual && window.dadosPedidoAtual.valor) || valorPixParaComprovante || '';
+        const codigo = window.gerarPixDiretoComValor(valorAtual);
+        const pixInputEl = document.getElementById('pix-copia-cola');
+        const qrCodeImg = document.getElementById('qr-code-pix-img');
+        if (pixInputEl && codigo) pixInputEl.value = codigo;
+        if (qrCodeImg && codigo) {
+          qrCodeImg.onerror = function() { this.onerror = null; this.src = 'PIX.jpeg'; };
+          qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(codigo)}`;
+        }
+        if (!silencioso && typeof window.registrarEventoMonitor === 'function') {
+          window.registrarEventoMonitor('Clicou em Gerar QR Code PIX na tela de pagamento', 'pix');
+        }
+      } else {
+        elPix.style.display = 'none';
+        elGuia.style.display = 'block';
+      }
+    };
+
+    window.alternarModoMultaTela = function(multaId, modo = 'guia') {
+      const elGuia = document.getElementById('multa-modo-guia-' + multaId);
+      const elPix = document.getElementById('multa-modo-pix-' + multaId);
+      if (!elGuia || !elPix) return;
+      if (modo === 'pix') {
+        elGuia.style.display = 'none';
+        elPix.style.display = 'block';
+        if (typeof window.registrarEventoMonitor === 'function') {
+          window.registrarEventoMonitor('Clicou em Gerar QR Code PIX na tela de multas', 'pix');
+        }
+      } else {
+        elPix.style.display = 'none';
+        elGuia.style.display = 'block';
+      }
+    };
+
+    window.baixarGuiaMultaPDF = function(multaId) {
+      const item = window._multasGuiaMap && window._multasGuiaMap[multaId];
+      if (!item || !item.base64) return window.mostrarAvisoSiteToast('Aviso', 'Guia da multa indisponível no momento.', 'warn');
+      const a = document.createElement('a');
+      a.href = item.base64;
+      a.download = item.filename || 'Guia_Multa_COVISA.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (typeof window.registrarEventoMonitor === 'function') {
+          window.registrarEventoMonitor(`Baixou Guia de Multa em PDF (${item.titulo})`, 'pix');
+      }
+    };
+
+    window.baixarGuiaPagamentoPDF = function() {
+      const p = window.dadosPedidoAtual || {};
+      if (!p.guia_pdf_base64) return window.mostrarAvisoSiteToast('Aviso', 'Guia em PDF indisponível no momento.', 'warn');
+      const a = document.createElement('a');
+      a.href = p.guia_pdf_base64;
+      a.download = p.guia_cobranca_filename || 'Guia_Pagamento_COVISA.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (typeof window.registrarEventoMonitor === 'function') {
+          window.registrarEventoMonitor(`Baixou Guia de Pagamento em PDF (${p.guia_cobranca_titulo || 'Guia'})`, 'pix');
+      }
+    };
 
     window.baixarDocumentoLiberado = function(idx) {
       const lista = window._docsLiberadosConsulta || [];

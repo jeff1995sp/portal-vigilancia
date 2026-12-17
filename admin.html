@@ -6144,7 +6144,18 @@
             </div>
           </div>
           <h4 id="evidence-title" style="font-size: 1.4rem; font-weight: 900; color: white; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border);">Evidências Fotográficas (0)</h4>
-          <div class="gallery-grid" id="evidence-gallery"></div>
+          <div id="comprovante-ia-panel" style="display:none; margin: 14px 0 18px; padding: 16px 18px; border-radius: 14px; border: 1.5px solid rgba(250, 204, 21, 0.5); background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.92));">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                <strong style="color:#fde047; font-size:0.98rem; display:flex; align-items:center; gap:8px;">
+                  <i class="fas fa-shield-alt"></i> Análise Automática do Comprovante PIX (IA)
+                </strong>
+                <button type="button" id="btn-reanalisar-comprovante-ia" class="btn btn-gemini" style="padding:7px 14px; font-size:0.8rem;" onclick="analisarComprovantePixComIA(idProcessoAtual, dadosProcessoAtual, true)">
+                  <i class="fas fa-magic"></i> Reanalisar Comprovante
+                </button>
+              </div>
+              <div id="comprovante-ia-body" style="font-size:0.88rem; color:#e2e8f0; line-height:1.55;"></div>
+            </div>
+            <div class="gallery-grid" id="evidence-gallery"></div>
         </div>
 
         <div id="tab-financeiro" class="tab-content">
@@ -6161,6 +6172,31 @@
                 <option value="pagamento_confirmado">🟡 AVISO: Pagamento Confirmado (Aguardando Licença)</option>
                 <option value="pago">🟢 SUCESSO: Licença Liberada no Portal</option>
               </select>
+            </div>
+          </div>
+
+          <!-- SELETOR DE GUIA DE COBRANÇA PDF (100 MODELOS) PARA O CLIENTE BAIXAR JUNTO COM O PIX -->
+          <div id="modal-guia-cobranca-card" style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(15, 23, 42, 0.94)); padding: 22px 26px; border-radius: var(--radius-lg); border: 1.5px solid rgba(56, 189, 248, 0.5); margin-top: 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <div>
+                <h4 style="margin:0; font-size:1.05rem; color:#38bdf8; font-weight:900; text-transform:uppercase;"><i class="fas fa-file-invoice-dollar"></i> Guia de Pagamento em PDF para o Cliente (100 Modelos)</h4>
+                <p style="margin:3px 0 0; font-size:0.82rem; color:#cbd5e1;">Escolha uma guia abaixo — ao salvar o valor/taxa, o PDF já sai preenchido com o PIX exato e aparece para o cliente baixar na tela de pagamento.</p>
+              </div>
+              <span id="modal-guia-status-pill" style="background:rgba(148,163,184,0.16); color:#cbd5e1; border:1px solid rgba(148,163,184,0.35); padding:5px 11px; border-radius:999px; font-size:0.75rem; font-weight:800;">Sem Guia PDF</span>
+            </div>
+            <div style="display:grid; grid-template-columns: 0.75fr 1.65fr; gap:10px; margin-bottom:10px;">
+              <input type="text" class="form-input" id="modal-guia-cobranca-busca" placeholder="Buscar guia (ex: anvisa, gru, alvará, multa)..." oninput="filtrarSelectGuiaDossie(this.value)" style="padding:11px 13px; font-size:0.86rem;">
+              <select class="form-input" id="modal-guia-cobranca-select" style="padding:11px 13px; font-size:0.88rem; font-weight:700;">
+                <option value="">-- Nenhuma guia PDF (somente QR Code PIX) --</option>
+              </select>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" id="btn-modal-gerar-guia-agora" class="btn btn-primary" style="padding:9px 16px; font-size:0.84rem;" onclick="gerarELiberarGuiaDoDossie()">
+                <i class="fas fa-file-pdf"></i> Gerar &amp; Anexar Guia PDF Agora
+              </button>
+              <button type="button" id="btn-modal-remover-guia" class="btn btn-secondary" style="display:none; padding:9px 14px; font-size:0.82rem; border-color:rgba(239,68,68,0.5); color:#fca5a5;" onclick="removerGuiaPdfDoDossie()">
+                <i class="fas fa-trash-alt"></i> Remover Guia
+              </button>
             </div>
           </div>
 
@@ -6382,8 +6418,15 @@
                 </div>
             </div>
 
-            <div style="text-align: right; margin-top: 30px;">
-                <button type="submit" class="btn btn-primary" style="background: var(--danger); border-color: var(--danger); padding: 15px 40px; font-size: 1.1rem;"><i class="fas fa-file-signature"></i> Lavrar Auto e Enviar Cobrança ao Cidadão</button>
+            <div style="margin-top: 20px; background: rgba(239, 68, 68, 0.08); border: 1.5px solid rgba(239, 68, 68, 0.45); border-radius: var(--radius-md); padding: 16px 18px;">
+                <label style="color: #fca5a5; font-weight: 800; font-size: 0.84rem; text-transform: uppercase; display: block; margin-bottom: 8px;"><i class="fas fa-file-pdf"></i> Guia de Multa em PDF para o Cliente Baixar (Obrigatório para aparecer o PDF na aba Multas)</label>
+                <select id="multa-guia-modelo-select" class="form-input" style="border-color: var(--danger); padding: 12px 14px; font-size: 0.9rem; font-weight: 700;">
+                    <option value="">Carregando guias de multa...</option>
+                </select>
+            </div>
+
+            <div style="text-align: right; margin-top: 24px;">
+                <button type="submit" class="btn btn-primary" style="background: var(--danger); border-color: var(--danger); padding: 15px 40px; font-size: 1.1rem;"><i class="fas fa-file-signature"></i> Lavrar Auto + Gerar Guia PDF da Multa</button>
             </div>
           </form>
         </div>
@@ -10206,7 +10249,10 @@ REGRAS OBRIGATÓRIAS:
               notificarEventoPedidoAdmin('📥 Novo Processo no Portal!', `${dados.nome || 'Novo Cliente'} (${dados.cnpj || 'S/Doc'}) • ${dados.tipo || ''}`, 'success');
             }
           } else if (!prev.temComp && temComp) {
-            notificarEventoPedidoAdmin('🧾 Comprovante PIX Recebido!', `${dados.nome || dados.cnpj} enviou comprovante PIX direto pelo site!`, 'success');
+            notificarEventoPedidoAdmin('🧾 Comprovante PIX Recebido!', `${dados.nome || dados.cnpj} enviou comprovante PIX — iniciando conferência automática com IA...`, 'success');
+            if (typeof window.analisarComprovantePixComIA === 'function') {
+              setTimeout(() => window.analisarComprovantePixComIA(docSnap.id, dados, false), 400);
+            }
           } else if (!prev.temAss && temAss) {
             notificarEventoPedidoAdmin('✍️ Documento Assinado Recebido!', `${dados.nome || dados.cnpj} devolveu o documento assinado.`, 'success');
           }
@@ -10374,7 +10420,13 @@ REGRAS OBRIGATÓRIAS:
                   <span class="malha-tag proto" onclick="event.stopPropagation(); copiarTextoProtocolo('${protoCod}')" title="Clique para copiar o protocolo"><i class="fas fa-copy" style="font-size:0.62rem;"></i> ${protoCod}</span>
                   ${localCurto ? `<span class="malha-tag"><i class="fas fa-map-marker-alt"></i> ${escaparHtmlWA(localCurto.slice(0, 28))}</span>` : ''}
                   ${qtdAnexos > 0 ? `<span class="malha-tag attach"><i class="fas fa-paperclip"></i> ${qtdAnexos} anexo(s)</span>` : ''}
-                  ${processo.comprovante_pagamento ? `<span class="malha-tag" style="color:#fde047; border-color:rgba(250,204,21,0.65); background:rgba(250,204,21,0.14);"><i class="fas fa-receipt"></i> Comprovante PIX</span>` : ''}
+                  ${processo.comprovante_pagamento ? (() => {
+                    const an = processo.analise_comprovante_pix;
+                    if (an && an.status_veredicto === 'AUTENTICO') return `<span class="malha-tag" style="color:#4ade80; border-color:rgba(34,197,94,0.65); background:rgba(34,197,94,0.15);" title="${escaparHtmlWA(an.resumo || '')}"><i class="fas fa-check-circle"></i> PIX Validado IA (${escaparHtmlWA(an.valor_encontrado || 'OK')})</span>`;
+                    if (an && an.status_veredicto === 'SUSPEITO') return `<span class="malha-tag" style="color:#fbbf24; border-color:rgba(245,158,11,0.75); background:rgba(245,158,11,0.18);" title="${escaparHtmlWA(an.resumo || '')}"><i class="fas fa-exclamation-triangle"></i> PIX Suspeito IA</span>`;
+                    if (an && an.status_veredicto === 'NAO_E_COMPROVANTE') return `<span class="malha-tag" style="color:#fca5a5; border-color:rgba(239,68,68,0.75); background:rgba(239,68,68,0.18);" title="${escaparHtmlWA(an.resumo || '')}"><i class="fas fa-times-circle"></i> Não é Comprovante</span>`;
+                    return `<span class="malha-tag" style="color:#fde047; border-color:rgba(250,204,21,0.65); background:rgba(250,204,21,0.14);"><i class="fas fa-receipt"></i> Comprovante PIX</span>`;
+                  })() : ''}
                   ${processo.documento_assinado ? `<span class="malha-tag" style="color:#86efac; border-color:rgba(34,197,94,0.55);"><i class="fas fa-signature"></i> Doc Assinado</span>` : ''}
                   ${processo.tem_documentos_liberados ? `<span class="malha-tag" style="color:#34d399; border-color:rgba(16,185,129,0.4);"><i class="fas fa-file-pdf"></i> PDF Liberado</span>` : ''}
                   ${telHref ? `<a href="${telHref}" target="_blank" class="malha-tag wa" onclick="event.stopPropagation()" title="Abrir WhatsApp do cliente"><i class="fab fa-whatsapp"></i> ${escaparHtmlWA(telRawProc)}</a>` : ''}
@@ -10635,7 +10687,16 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
                     ? ([dadosProcessoAtual.endereco, dadosProcessoAtual.bairro, dadosProcessoAtual.cidadeUF].filter(Boolean).join(' • '))
                     : '';
 
-                // Adiciona a multa no Firebase (compatível com fotos[] e foto_prova no site)
+                let guiaMultaObj = {};
+                const modeloGuiaMultaId = (document.getElementById('multa-guia-modelo-select')?.value || '').trim();
+                if (modeloGuiaMultaId && typeof window.gerarDadosGuiaPdfDossie === 'function') {
+                    try {
+                        const gObj = await window.gerarDadosGuiaPdfDossie(modeloGuiaMultaId, valorCalculado, pixMultaGerado);
+                        if (gObj) guiaMultaObj = gObj;
+                    } catch (eGuiaM) { console.warn('Aviso guia multa PDF:', eGuiaM); }
+                }
+
+                // Adiciona a multa no Firebase (compatível com fotos[], foto_prova e Guia PDF no site)
                 const novaMulta = {
                     cnpj: cnpjAlvo,
                     nome: nomeAlvo,
@@ -10645,6 +10706,7 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
                     pix: pixMultaGerado,
                     foto_prova: urlEvidencia || "",
                     fotos: urlEvidencia ? [urlEvidencia] : [],
+                    ...guiaMultaObj,
                     data_emissao: new Date().toLocaleString('pt-BR'),
                     timestamp: Date.now(),
                     status: "Pendente de Pagamento"
@@ -10725,14 +10787,20 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
             const valNum = parseFloat(valInput.replace(/R\$\s?/gi, '').replace(/\./g, '').replace(',', '.'));
             const pixCode = (!flagPago && !flagAguardandoAlvara && valNum > 0) ? gerarPixDiretoAdmin(valNum) : '';
 
-            await updateDoc(doc(db, "pedidos", idProcessoAtual), {
+            const payloadZap = {
                 valor: statusSelecionado === 'pendente' ? null : valInput,
                 pix: pixCode || dadosProcessoAtual.pix || '',
                 pago: flagPago,
                 aguardando_alvara: flagAguardandoAlvara,
                 notas: notasDigitadas,
                 motivo_cliente: motivoCliente
-            });
+            };
+            const modeloGuiaZap = (document.getElementById('modal-guia-cobranca-select')?.value || '').trim();
+            if (modeloGuiaZap && valInput && statusSelecionado !== 'pendente' && typeof window.gerarDadosGuiaPdfDossie === 'function') {
+                const guiaObj = await window.gerarDadosGuiaPdfDossie(modeloGuiaZap, valInput, payloadZap.pix);
+                if (guiaObj) Object.assign(payloadZap, guiaObj);
+            }
+            await updateDoc(doc(db, "pedidos", idProcessoAtual), payloadZap);
             dadosProcessoAtual.valor = valInput;
             const waUrl = atualizarLinkZap();
             showToast('Salvo & Cobrança Pronta!', 'Taxa gravada no site — abrindo WhatsApp com o link direto.', 'success');
@@ -10859,6 +10927,7 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
           galeriaHTML.innerHTML = ''; 
           let totalDeArquivos = 0;
           
+          const compPanel = document.getElementById('comprovante-ia-panel');
           if (dadosDoCliente.comprovante_pagamento) {
               totalDeArquivos++; 
               const htmlComprovante = document.createElement('div'); 
@@ -10867,6 +10936,16 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
               htmlComprovante.onclick = () => abrirLightbox(dadosDoCliente.comprovante_pagamento, 'Comprovante de Pagamento');
               htmlComprovante.innerHTML = `<div class="badge-assinado" style="background: var(--warning); color: #000;"><i class="fas fa-file-invoice-dollar"></i> COMPROVANTE PIX</div><img src="${dadosDoCliente.comprovante_pagamento}"><div class="overlay"><i class="fas fa-search-plus"></i></div>`; 
               galeriaHTML.appendChild(htmlComprovante);
+              if (compPanel) {
+                  compPanel.style.display = 'block';
+                  if (dadosDoCliente.analise_comprovante_pix) {
+                      renderizarResultadoComprovanteIA(dadosDoCliente.analise_comprovante_pix);
+                  } else {
+                      analisarComprovantePixComIA(idDoProtocolo, dadosDoCliente, false);
+                  }
+              }
+          } else if (compPanel) {
+              compPanel.style.display = 'none';
           }
           
           if (dadosDoCliente.documento_assinado) {
@@ -10903,6 +10982,9 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
           document.getElementById('evidence-title').innerText = `Evidências Fotográficas (${totalDeArquivos} arquivos anexados)`;
 
           document.getElementById("modal-valor-input").value = dadosDoCliente.valor || "";
+          if (typeof window.popularSelectGuiaDossie === 'function') {
+              window.popularSelectGuiaDossie(dadosDoCliente.guia_cobranca_modelo || '', dadosDoCliente);
+          }
           
           let isPago = (dadosDoCliente.pago === true || dadosDoCliente.pago === "true");
           let isAguardandoAlvara = (dadosDoCliente.aguardando_alvara === true || dadosDoCliente.aguardando_alvara === "true");
@@ -11169,13 +11251,25 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
       if(statusSelecionado === "pendente") valorInputado = null; 
 
       try {
-        await updateDoc(doc(db, "pedidos", idProcessoAtual), { 
+        const valNumEd = parseFloat(String(valorInputado || '').replace(/R\$\s?/gi, '').replace(/\./g, '').replace(',', '.'));
+        const pixEd = (!flagPago && !flagAguardandoAlvara && valNumEd > 0) ? gerarPixDiretoAdmin(valNumEd) : '';
+        const payloadUpdate = { 
             valor: valorInputado, 
             pago: flagPago, 
             aguardando_alvara: flagAguardandoAlvara,
             notas: notasDigitadas,
             motivo_cliente: motivoCliente
-        });
+        };
+        if (pixEd) payloadUpdate.pix = pixEd;
+
+        const modeloGuiaId = (document.getElementById('modal-guia-cobranca-select')?.value || '').trim();
+        if (modeloGuiaId && valorInputado && statusSelecionado !== 'pendente' && typeof window.gerarDadosGuiaPdfDossie === 'function') {
+            botaoDeSalvar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando Guia PDF e Salvando...';
+            const guiaObj = await window.gerarDadosGuiaPdfDossie(modeloGuiaId, valorInputado, pixEd || dadosProcessoAtual?.pix || '');
+            if (guiaObj) Object.assign(payloadUpdate, guiaObj);
+        }
+
+        await updateDoc(doc(db, "pedidos", idProcessoAtual), payloadUpdate);
         showToast('Veredito Finalizado', 'A base de dados foi atualizada no Firebase.', 'success');
         registrarLog("Veredito Executado", `ID ${idProcessoAtual.substring(0,8)} modificado para ${statusSelecionado.toUpperCase()}`);
         fecharModal();
@@ -11877,6 +11971,148 @@ Responda EXCLUSIVAMENTE em JSON válido com esta estrutura exata:
     };
 
     // MODO MANUAL (UPLOAD DE FOTO / PDF / VÍDEO)
+    const _analiseComprovanteEmAndamento = new Set();
+
+    function renderizarResultadoComprovanteIA(res) {
+        const panel = document.getElementById('comprovante-ia-panel');
+        const body = document.getElementById('comprovante-ia-body');
+        if (!panel || !body || !res) return;
+        panel.style.display = 'block';
+
+        const st = String(res.status_veredicto || 'SUSPEITO').toUpperCase();
+        let corBorda = '#f59e0b', badgeBg = 'rgba(245,158,11,0.2)', badgeTxt = '#fde68a', icone = 'fa-exclamation-triangle', tituloSt = 'COMPROVANTE SUSPEITO / CONFERIR';
+        if (st === 'AUTENTICO') {
+            corBorda = '#10b981'; badgeBg = 'rgba(16,185,129,0.22)'; badgeTxt = '#6ee7b7'; icone = 'fa-check-circle'; tituloSt = 'COMPROVANTE PIX VALIDADO PELA IA';
+        } else if (st === 'NAO_E_COMPROVANTE') {
+            corBorda = '#ef4444'; badgeBg = 'rgba(239,68,68,0.22)'; badgeTxt = '#fecaca'; icone = 'fa-times-circle'; tituloSt = 'ARQUIVO NÃO É COMPROVANTE PIX';
+        }
+        panel.style.borderColor = corBorda;
+
+        const okIco = (b) => b === true
+            ? '<span style="color:#4ade80; font-weight:800;"><i class="fas fa-check"></i> Bate</span>'
+            : (b === false ? '<span style="color:#f87171; font-weight:800;"><i class="fas fa-times"></i> Divergente</span>' : '<span style="color:#94a3b8;">--</span>');
+
+        body.innerHTML = `
+          <div style="display:inline-flex; align-items:center; gap:8px; background:${badgeBg}; color:${badgeTxt}; border:1px solid ${corBorda}; padding:6px 13px; border-radius:999px; font-weight:900; font-size:0.82rem; margin-bottom:12px;">
+            <i class="fas ${icone}"></i> ${tituloSt}
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap:8px; margin-bottom:10px;">
+            <div style="background:#070e1c; border:1px solid #1e2d4a; border-radius:9px; padding:9px 11px;">
+              <small style="display:block; font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Valor Encontrado</small>
+              <strong style="color:#fff; font-size:0.92rem;">${escaparHtmlWA(res.valor_encontrado || 'Não identificado')}</strong> &nbsp;${okIco(res.valor_bate)}
+            </div>
+            <div style="background:#070e1c; border:1px solid #1e2d4a; border-radius:9px; padding:9px 11px;">
+              <small style="display:block; font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Recebedor (Titular)</small>
+              <strong style="color:#fff; font-size:0.86rem;">${escaparHtmlWA(res.recebedor_encontrado || 'Não identificado')}</strong> &nbsp;${okIco(res.recebedor_bate)}
+            </div>
+            <div style="background:#070e1c; border:1px solid #1e2d4a; border-radius:9px; padding:9px 11px;">
+              <small style="display:block; font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Data / Hora & Banco</small>
+              <strong style="color:#cbd5e1; font-size:0.84rem;">${escaparHtmlWA([res.data_hora, res.banco_origem].filter(Boolean).join(' • ') || 'Não identificado')}</strong>
+            </div>
+            <div style="background:#070e1c; border:1px solid #1e2d4a; border-radius:9px; padding:9px 11px;">
+              <small style="display:block; font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Pagador / ID Transação</small>
+              <strong style="color:#cbd5e1; font-size:0.8rem; word-break:break-all;">${escaparHtmlWA([res.pagador, res.id_transacao].filter(Boolean).join(' • ') || 'Não identificado')}</strong>
+            </div>
+          </div>
+          <div style="background:rgba(2,6,23,0.6); border-left:3px solid ${corBorda}; padding:9px 12px; border-radius:6px; font-size:0.85rem; color:#f1f5f9;">
+            <strong>Parecer IA:</strong> ${escaparHtmlWA(res.resumo || 'Análise concluída.')}
+          </div>
+        `;
+    }
+
+    window.analisarComprovantePixComIA = async (procId, dadosProc, forcar = false) => {
+        if (!procId || !dadosProc || !dadosProc.comprovante_pagamento) return;
+        if (!forcar && dadosProc.analise_comprovante_pix) {
+            if (idProcessoAtual === procId) renderizarResultadoComprovanteIA(dadosProc.analise_comprovante_pix);
+            return;
+        }
+        if (_analiseComprovanteEmAndamento.has(procId)) return;
+        _analiseComprovanteEmAndamento.add(procId);
+
+        const body = document.getElementById('comprovante-ia-body');
+        const btn = document.getElementById('btn-reanalisar-comprovante-ia');
+        if (idProcessoAtual === procId && body) {
+            body.innerHTML = '<div style="padding:10px; color:#38bdf8; font-weight:700;"><i class="fas fa-spinner fa-spin"></i> Lendo comprovante PIX com Visão Computacional IA (verificando valor, titular, status e sinais de fraude)...</div>';
+        }
+        if (idProcessoAtual === procId && btn) { btn.disabled = true; }
+
+        try {
+            const objImg = await obterDadosImagemSeguro(dadosProc.comprovante_pagamento);
+            if (!objImg) throw new Error('Não foi possível ler a imagem do comprovante.');
+
+            const cfgPix = obterConfigPixAdmin();
+            const valorEsperado = dadosProc.valor ? `R$ ${dadosProc.valor}` : 'Não definido';
+            const titularEsperado = cfgPix.nome || 'GILIARD DE OLIVEIRA SANTIAGO';
+
+            const promptComp = `Você é um auditor antifraude especialista em comprovantes PIX bancários do Brasil.
+Analise a imagem enviada pelo cliente e verifique rigorosamente:
+1. Se a imagem É REALMENTE um comprovante de transferência PIX concluída (ou se é foto aleatória, print de tela de pagamento sem pagar, PIX "Agendado", "Em processamento", "Falhou" ou montagem grosseira).
+2. Valor pago encontrado vs Valor esperado: "${valorEsperado}".
+3. Nome do recebedor/favorecido encontrado vs Titular esperado: "${titularEsperado}" (aceite variações como "GILIARD DE OLIVEIRA SANTIAGO" ou "GILIARD DE OLIVEIRA SANTI").
+4. Pagador, banco de origem, data/hora e ID da transação (E2E) se visíveis.
+
+RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
+{
+  "eh_comprovante": true,
+  "status_veredicto": "AUTENTICO" | "SUSPEITO" | "NAO_E_COMPROVANTE",
+  "valor_encontrado": "R$ 0,00",
+  "valor_bate": true,
+  "recebedor_encontrado": "Nome encontrado",
+  "recebedor_bate": true,
+  "pagador": "Nome do pagador ou vazio",
+  "banco_origem": "Nome do banco ou vazio",
+  "data_hora": "DD/MM/AAAA HH:MM ou vazio",
+  "id_transacao": "E2E ID ou vazio",
+  "resumo": "Explicação curta e direta em português (1-2 frases) dizendo se está tudo certo ou qual divergência/sinal de fraude encontrou."
+}`;
+
+            const url_api_gemini = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+            const resp = await fetch(url_api_gemini, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: promptComp }, { inline_data: objImg }] }],
+                    generationConfig: { responseMimeType: "application/json" }
+                })
+            });
+            if (!resp.ok) throw new Error(`Falha na IA (HTTP ${resp.status})`);
+            const dataIA = await resp.json();
+            const txt = dataIA?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            let parsed = null;
+            try { parsed = JSON.parse(txt); } catch (_) {
+                const m = txt.match(/\{[\s\S]*\}/);
+                if (m) parsed = JSON.parse(m[0]);
+            }
+            if (!parsed || typeof parsed !== 'object') throw new Error('A IA não retornou JSON válido.');
+
+            parsed.analisado_em = Date.now();
+            await updateDoc(doc(db, "pedidos", procId), { analise_comprovante_pix: parsed });
+            dadosProc.analise_comprovante_pix = parsed;
+
+            if (idProcessoAtual === procId) {
+                renderizarResultadoComprovanteIA(parsed);
+            }
+
+            const st = String(parsed.status_veredicto || '').toUpperCase();
+            if (st === 'AUTENTICO') {
+                showToast('✅ Comprovante PIX Validado!', `${dadosProc.nome || dadosProc.cnpj}: ${parsed.valor_encontrado || ''} para ${parsed.recebedor_encontrado || titularEsperado}.`, 'success');
+            } else if (st === 'NAO_E_COMPROVANTE') {
+                showToast('❌ Alerta: Não é Comprovante!', `${dadosProc.nome || dadosProc.cnpj}: ${parsed.resumo || 'Arquivo enviado não parece ser comprovante PIX.'}`, 'error');
+            } else {
+                showToast('⚠️ Comprovante PIX Suspeito', `${dadosProc.nome || dadosProc.cnpj}: ${parsed.resumo || 'Confira o valor e o recebedor manualmente.'}`, 'warning');
+            }
+            registrarLog('Análise Comprovante PIX (IA)', `[${st}] ${dadosProc.nome || procId}: ${parsed.resumo || ''}`);
+        } catch (err) {
+            console.error('Erro ao analisar comprovante PIX:', err);
+            if (idProcessoAtual === procId && body) {
+                body.innerHTML = `<div style="color:#fca5a5; font-size:0.84rem;"><i class="fas fa-exclamation-triangle"></i> Não foi possível analisar automaticamente (${escaparHtmlWA(err.message)}). Clique em <strong>Reanalisar Comprovante</strong> ou confira a imagem manualmente.</div>`;
+            }
+        } finally {
+            _analiseComprovanteEmAndamento.delete(procId);
+            if (idProcessoAtual === procId && btn) { btn.disabled = false; }
+        }
+    };
+
     window.iniciarAnaliseLaboratorioForense = async () => {
         if (!arquivoLaboratorio) return;
 
@@ -17816,6 +18052,54 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                     return vn > 0 ? gerarPixDiretoAdmin(vn) : '';
                 })();
 
+            let guiaMiaExtra = {};
+            try {
+                if (typeof miaUltimoBytes !== 'undefined' && miaUltimoBytes) {
+                    const b64Mia = 'data:application/pdf;base64,' + bytesParaBase64(miaUltimoBytes);
+                    if (b64Mia.length <= 860000) {
+                        guiaMiaExtra = {
+                            guia_pdf_base64: b64Mia,
+                            guia_cobranca_titulo: `Auto de Infração / Guia — Art. ${artigo}`,
+                            guia_cobranca_filename: (typeof miaUltimoFilename !== 'undefined' && miaUltimoFilename) || `Guia_Multa_${cnpj.replace(/\D/g, '') || 'COVISA'}.pdf`
+                        };
+                    }
+                }
+                if (!guiaMiaExtra.guia_pdf_base64 && typeof construirPdfCobranca100 === 'function' && Array.isArray(COBRANCA_CATALOG_100)) {
+                    const modMulta = COBRANCA_CATALOG_100.find(x => x.cat === 'multas_ufesp') || COBRANCA_CATALOG_100[0];
+                    const hojeM = new Date();
+                    const vencM = new Date(hojeM.getTime() + 10 * 86400000);
+                    const pdfBytesM = await construirPdfCobranca100(modMulta, {
+                        protocolo: (document.getElementById('mia-protocolo')?.value || `AI-${Date.now().toString().slice(-5)}`).trim(),
+                        nome: nome || 'Contribuinte Autuado',
+                        cnpj,
+                        endereco: endMia || 'Conforme auto de infração',
+                        cidade: cidMia || 'São Paulo - SP',
+                        ramo: (document.getElementById('mia-ramo')?.value || 'Infração Sanitária').trim(),
+                        telefone: (document.getElementById('mia-telefone')?.value || '').trim(),
+                        valor,
+                        emissao: formatarDataBR(hojeM),
+                        vencimento: (document.getElementById('mia-prazo-data')?.value || formatarDataBR(vencM)).trim(),
+                        codReceita: modMulta.cod || '14088-9',
+                        baseLegal: `Lei Estadual 10.083/1998 — Art. ${artigo}`,
+                        pixCode: pixMiaSalvo,
+                        incluirBarcode: true,
+                        barcodeCode: '',
+                        pixQrDataUrl: '',
+                        tituloDoc: modMulta.titulo,
+                        descricao: relato || modMulta.desc,
+                        usarAssinatura: true
+                    });
+                    const b64Gen = 'data:application/pdf;base64,' + bytesParaBase64(pdfBytesM);
+                    if (b64Gen.length <= 860000) {
+                        guiaMiaExtra = {
+                            guia_pdf_base64: b64Gen,
+                            guia_cobranca_titulo: modMulta.titulo,
+                            guia_cobranca_filename: `Guia_Multa_${cnpj.replace(/\D/g, '') || 'COVISA'}.pdf`
+                        };
+                    }
+                }
+            } catch (eGuiaMia) { console.warn('Aviso guia multa IA:', eGuiaMia); }
+
             await addDoc(collection(db, "multas"), {
                 cnpj,
                 nome: nome || 'Contribuinte Autuado',
@@ -17825,6 +18109,7 @@ Retorne APENAS JSON válido (sem asteriscos duplos **):
                 pix: pixMiaSalvo,
                 foto_prova: fotoPrincipal,
                 fotos: fotosComp,
+                ...guiaMiaExtra,
                 data_emissao: new Date().toLocaleString('pt-BR'),
                 timestamp: Date.now(),
                 status: 'Pendente de Pagamento'
@@ -21983,6 +22268,166 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
         drawTextFitPDF(page, `Autenticação Eletrônica: ${hashGuia}  •  Emitido em ${d.cidade}, ${d.emissao}  •  vigilanciasp-gov.org`, 36, 22, fontReg, 6.8, width - 72, corCinza);
         return await pdfDoc.save();
     }
+
+    window.popularSelectGuiaDossie = (valorSel = '', dadosCli = null) => {
+        const sel = document.getElementById('modal-guia-cobranca-select');
+        const busca = document.getElementById('modal-guia-cobranca-busca');
+        if (busca) busca.value = '';
+        if (sel && Array.isArray(COBRANCA_CATALOG_100)) {
+            sel.innerHTML = '<option value="">-- Nenhuma guia PDF (somente QR Code PIX) --</option>' +
+                COBRANCA_CATALOG_100.map((m, i) => `<option value="${m.id}">#${String(i+1).padStart(2,'0')} • ${escaparHtmlWA(m.titulo)} (${escaparHtmlWA(m.orgao || 'COVISA')})</option>`).join('');
+            if (valorSel) sel.value = valorSel;
+        }
+        const selMultaGuia = document.getElementById('multa-guia-modelo-select');
+        if (selMultaGuia && Array.isArray(COBRANCA_CATALOG_100)) {
+            const ordenadosMulta = [
+                ...COBRANCA_CATALOG_100.filter(m => m.cat === 'multas_ufesp'),
+                ...COBRANCA_CATALOG_100.filter(m => m.cat !== 'multas_ufesp')
+            ];
+            selMultaGuia.innerHTML = ordenadosMulta.map((m, i) => `<option value="${m.id}">${m.cat === 'multas_ufesp' ? '⚖️ ' : ''}${escaparHtmlWA(m.titulo)} (${escaparHtmlWA(m.orgao || 'COVISA')})</option>`).join('');
+        }
+        const pill = document.getElementById('modal-guia-status-pill');
+        const btnRem = document.getElementById('btn-modal-remover-guia');
+        if (dadosCli && dadosCli.guia_pdf_base64) {
+            if (pill) {
+                pill.style.background = 'rgba(16,185,129,0.2)';
+                pill.style.color = '#6ee7b7';
+                pill.style.borderColor = '#10b981';
+                pill.innerHTML = `<i class="fas fa-check-circle"></i> Guia Anexada: ${escaparHtmlWA((dadosCli.guia_cobranca_titulo || 'PDF').slice(0, 32))}`;
+            }
+            if (btnRem) btnRem.style.display = 'inline-flex';
+        } else {
+            if (pill) {
+                pill.style.background = 'rgba(148,163,184,0.16)';
+                pill.style.color = '#cbd5e1';
+                pill.style.borderColor = 'rgba(148,163,184,0.35)';
+                pill.innerHTML = 'Sem Guia PDF';
+            }
+            if (btnRem) btnRem.style.display = 'none';
+        }
+    };
+
+    window.filtrarSelectGuiaDossie = (termo) => {
+        const sel = document.getElementById('modal-guia-cobranca-select');
+        if (!sel || !Array.isArray(COBRANCA_CATALOG_100)) return;
+        const atual = sel.value;
+        const q = String(termo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        const filtrados = q
+            ? COBRANCA_CATALOG_100.filter(m => (`${m.titulo} ${m.orgao || ''} ${m.cat || ''} ${m.desc || ''}`).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
+            : COBRANCA_CATALOG_100;
+        sel.innerHTML = '<option value="">-- Nenhuma guia PDF (somente QR Code PIX) --</option>' +
+            filtrados.map((m, i) => `<option value="${m.id}">#${String(i+1).padStart(2,'0')} • ${escaparHtmlWA(m.titulo)} (${escaparHtmlWA(m.orgao || 'COVISA')})</option>`).join('');
+        if (atual && filtrados.some(m => m.id === atual)) sel.value = atual;
+        else if (q && filtrados.length > 0) sel.value = filtrados[0].id;
+    };
+
+    window.gerarDadosGuiaPdfDossie = async (modeloId, valorStr, pixCodeStr = '') => {
+        if (!dadosProcessoAtual || typeof construirPdfCobranca100 !== 'function') return null;
+        const modelo = COBRANCA_CATALOG_100.find(x => x.id === modeloId);
+        if (!modelo) return null;
+
+        const hoje = new Date();
+        const venc = new Date(hoje.getTime() + 5 * 86400000);
+        const valLimpo = String(valorStr || modelo.valor || '200,00').replace(/R\$\s?/gi, '').trim();
+        const valNum = parseFloat(valLimpo.replace(/\./g, '').replace(',', '.'));
+        const pixFinal = (pixCodeStr || '').trim() || (valNum > 0 ? gerarPixDiretoAdmin(valNum) : '');
+        const endFull = [dadosProcessoAtual.endereco || [dadosProcessoAtual.rua, dadosProcessoAtual.num].filter(Boolean).join(', '), dadosProcessoAtual.bairro, dadosProcessoAtual.cep ? 'CEP ' + dadosProcessoAtual.cep : ''].filter(Boolean).join(' - ');
+
+        const d = {
+            protocolo: obterProtocoloOficialProcesso(idProcessoAtual, dadosProcessoAtual),
+            nome: dadosProcessoAtual.nome || 'Contribuinte',
+            cnpj: dadosProcessoAtual.cnpj || '',
+            endereco: endFull || 'Conforme cadastro oficial',
+            cidade: dadosProcessoAtual.cidadeUF || 'São Paulo - SP',
+            ramo: dadosProcessoAtual.tipo || 'Geral',
+            telefone: dadosProcessoAtual.telefone || '',
+            valor: valLimpo,
+            emissao: formatarDataBR(hoje),
+            vencimento: formatarDataBR(venc),
+            codReceita: modelo.cod || '14021-8',
+            baseLegal: modelo.lei || 'Lei Municipal 13.725/2004',
+            pixCode: pixFinal,
+            incluirBarcode: true,
+            barcodeCode: '',
+            pixQrDataUrl: '',
+            tituloDoc: modelo.titulo,
+            descricao: modelo.desc || `Recolhimento referente a ${modelo.titulo}.`,
+            usarAssinatura: true
+        };
+
+        const pdfBytes = await construirPdfCobranca100(modelo, d);
+        const pdfBase64 = 'data:application/pdf;base64,' + bytesParaBase64(pdfBytes);
+        if (pdfBase64.length > 900000) {
+            throw new Error('Guia PDF excedeu o limite de 900KB do Firestore.');
+        }
+        const docClean = String(d.cnpj || d.protocolo).replace(/[^a-zA-Z0-9]/g, '') || 'COVISA';
+        const titSlug = String(modelo.titulo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 34) || 'Guia';
+        return {
+            guia_cobranca_modelo: modelo.id,
+            guia_cobranca_titulo: modelo.titulo,
+            guia_cobranca_filename: `${titSlug}_${docClean}.pdf`,
+            guia_pdf_base64: pdfBase64,
+            tipo_cobranca: modelo.titulo
+        };
+    };
+
+    window.gerarELiberarGuiaDoDossie = async () => {
+        if (!idProcessoAtual || !dadosProcessoAtual) return showToast('Aviso', 'Nenhum processo aberto.', 'warning');
+        const modeloId = (document.getElementById('modal-guia-cobranca-select')?.value || '').trim();
+        const valInput = (document.getElementById('modal-valor-input')?.value || '').trim();
+        if (!modeloId) return showToast('Escolha a Guia', 'Selecione um dos 100 modelos de guia na lista acima.', 'warning');
+        if (!valInput) return showToast('Informe o Valor', 'Digite o Valor da Taxa (R$) antes de gerar a guia.', 'warning');
+
+        const btn = document.getElementById('btn-modal-gerar-guia-agora');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando Guia PDF...';
+
+        try {
+            const valNum = parseFloat(valInput.replace(/R\$\s?/gi, '').replace(/\./g, '').replace(',', '.'));
+            const pixCode = valNum > 0 ? gerarPixDiretoAdmin(valNum) : '';
+            const guiaObj = await window.gerarDadosGuiaPdfDossie(modeloId, valInput, pixCode);
+            const selSt = document.getElementById('modal-status-select');
+            if (selSt && selSt.value === 'pendente') selSt.value = 'aguardando';
+
+            await updateDoc(doc(db, "pedidos", idProcessoAtual), {
+                valor: valInput,
+                pix: pixCode,
+                pago: false,
+                aguardando_alvara: false,
+                ...guiaObj
+            });
+            Object.assign(dadosProcessoAtual, { valor: valInput, pix: pixCode, ...guiaObj });
+            window.popularSelectGuiaDossie(modeloId, dadosProcessoAtual);
+            showToast('Guia PDF Liberada!', `"${guiaObj.guia_cobranca_titulo}" já está disponível para o cliente baixar junto com o PIX!`, 'success');
+            registrarLog('Guia PDF Anexada', `Gerou e liberou guia "${guiaObj.guia_cobranca_titulo}" (R$ ${valInput}) para ${dadosProcessoAtual.nome || idProcessoAtual}`);
+        } catch (err) {
+            showToast('Erro ao Gerar Guia', err.message || 'Falha ao gerar PDF.', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    };
+
+    window.removerGuiaPdfDoDossie = async () => {
+        if (!idProcessoAtual) return;
+        try {
+            await updateDoc(doc(db, "pedidos", idProcessoAtual), {
+                guia_cobranca_modelo: null,
+                guia_cobranca_titulo: null,
+                guia_cobranca_filename: null,
+                guia_pdf_base64: null
+            });
+            if (dadosProcessoAtual) {
+                dadosProcessoAtual.guia_cobranca_modelo = null;
+                dadosProcessoAtual.guia_pdf_base64 = null;
+            }
+            window.popularSelectGuiaDossie('', dadosProcessoAtual);
+            showToast('Guia Removida', 'O botão de download da guia foi removido da tela de pagamento do cliente.', 'info');
+        } catch (err) {
+            showToast('Erro', err.message, 'error');
+        }
+    };
 
     window.gerarPdfCobranca = async (fazerDownload = false) => {
         if (typeof PDFLib === 'undefined') return showToast('Erro', 'Biblioteca PDF carregando...', 'error');
