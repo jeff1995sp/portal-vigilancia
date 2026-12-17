@@ -17678,6 +17678,13 @@ REGRAS:
             const slugTipo = String(tipoDoc || 'licenca').replace(/[^a-z0-9_]/gi, '_');
             const filename = `${tipoDoc === 'certificado_sivisa' ? 'Certificado_Regularidade_SIVISA' : (tipoDoc === 'designacao_rt_substituto' ? 'Designacao_RT_Substituto_COVISA' : 'Licenca_' + slugTipo.toUpperCase())}_${docNum}.pdf`;
 
+            try {
+                const snapAntR = await getDocs(collection(db, "pedidos", idProcessoAtual, "documentos_liberados"));
+                for (const dAntR of snapAntR.docs) {
+                    await deleteDoc(doc(db, "pedidos", idProcessoAtual, "documentos_liberados", dAntR.id));
+                }
+            } catch (_) {}
+
             await addDoc(collection(db, "pedidos", idProcessoAtual, "documentos_liberados"), {
                 titulo: tituloFinal,
                 filename,
@@ -22292,6 +22299,13 @@ Responda APENAS JSON válido:
             const tituloFinal = tituloCustomModal || dS.titulo || 'Alvará Sanitário Oficial';
             const precisaAssinar = Boolean(document.getElementById('modal-doc-exigir-assinatura')?.checked ?? dS.precisa_assinar);
 
+            try {
+                const snapAntS = await getDocs(collection(db, "pedidos", dS.pedidoId, "documentos_liberados"));
+                for (const dAntS of snapAntS.docs) {
+                    await deleteDoc(doc(db, "pedidos", dS.pedidoId, "documentos_liberados", dAntS.id));
+                }
+            } catch (_) {}
+
             await addDoc(collection(db, "pedidos", dS.pedidoId, "documentos_liberados"), {
                 titulo: tituloFinal,
                 filename: dS.filename || 'Alvara_COVISA.pdf',
@@ -22513,6 +22527,14 @@ Responda APENAS JSON válido:
             if (pdfBase64.length > 900000) {
                 throw new Error("PDF maior que 900KB. Gere com 1 página para liberar direto no Firestore.");
             }
+
+            // Substitui qualquer documento anterior liberado para o cliente baixar exatamente este escolhido
+            try {
+                const snapAnt = await getDocs(collection(db, "pedidos", pedidoId, "documentos_liberados"));
+                for (const dAnt of snapAnt.docs) {
+                    await deleteDoc(doc(db, "pedidos", pedidoId, "documentos_liberados", dAnt.id));
+                }
+            } catch (_) {}
 
             await addDoc(collection(db, "pedidos", pedidoId, "documentos_liberados"), {
                 titulo: tituloFinal,
