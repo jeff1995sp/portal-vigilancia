@@ -6236,6 +6236,21 @@
                 <option value="">-- Nenhuma guia PDF (somente QR Code PIX) --</option>
               </select>
             </div>
+            <div style="background:rgba(4,9,20,0.58); border:1px dashed rgba(56,189,248,0.35); border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span style="font-size:0.74rem; font-weight:800; color:#7dd3fc; white-space:nowrap;"><i class="fas fa-layer-group"></i> Mesclar + guias:</span>
+                <select class="form-input" id="modal-guia-mesclar-select" style="flex:1; min-width:210px; padding:8px 11px; font-size:0.82rem; font-weight:700;">
+                  <option value="">+ Escolher outra atividade p/ mesclar nesta guia...</option>
+                </select>
+                <button type="button" class="btn btn-secondary" onclick="adicionarGuiaMescladaDossie()" style="padding:7px 12px; font-size:0.78rem; border-color:rgba(56,189,248,0.55); color:#bae6fd; white-space:nowrap;">
+                  <i class="fas fa-plus"></i> Mesclar
+                </button>
+                <button type="button" id="btn-limpar-guia-mescla" onclick="limparGuiasMescladasDossie()" style="display:none; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; padding:7px 10px; border-radius:8px; font-size:0.74rem; font-weight:800; cursor:pointer;">
+                  <i class="fas fa-times"></i> Limpar
+                </button>
+              </div>
+              <div id="modal-guia-mesclados-chips" style="display:none; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <button type="button" id="btn-modal-gerar-guia-agora" class="btn btn-primary" style="padding:9px 16px; font-size:0.84rem;" onclick="gerarELiberarGuiaDoDossie()">
                 <i class="fas fa-file-pdf"></i> Gerar &amp; Anexar Guia PDF Agora
@@ -6262,7 +6277,7 @@
             <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:14px; margin-bottom:14px;">
               <div>
                 <label style="font-weight:800; color:#94a3b8; font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:6px;">Modelo de Licença / Documento *</label>
-                <select class="form-input" id="modal-doc-tipo-select" onchange="window._modalDocTipoEscolhidoManual = true;" style="padding:14px 16px; font-size:0.95rem; font-weight:700;">
+                <select class="form-input" id="modal-doc-tipo-select" onchange="window._modalDocTipoEscolhidoManual = true; renderizarChipsLicencaMesclada();" style="padding:14px 16px; font-size:0.95rem; font-weight:700;">
                   <optgroup label="⭐ Modelos Dinâmicos &amp; Gerais">
                     <option value="certificado_sivisa">⭐ Certificado de Regularidade Sanitária (SIVISA Dinâmico por CNAE)</option>
                     <option value="alvara_oficial">🛡️ Alvará / Licença de Funcionamento Sanitária (LFS Dinâmico)</option>
@@ -6330,8 +6345,28 @@
               </div>
               <div>
                 <label style="font-weight:800; color:#94a3b8; font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:6px;">Nome no Botão do Cliente (Opcional)</label>
-                <input type="text" class="form-input" id="modal-doc-titulo-custom" placeholder="Ex: Certificado de Regularidade SIVISA" style="padding:14px 16px; font-size:0.92rem;">
+                <input type="text" class="form-input" id="modal-doc-titulo-custom" placeholder="Ex: Licença Sanitária — Manicure &amp; Pedicure" style="padding:14px 16px; font-size:0.92rem;">
               </div>
+            </div>
+
+            <!-- MESCLAR MAIS DE UMA ATIVIDADE NA MESMA LICENÇA / ALVARÁ -->
+            <div id="modal-licenca-mesclar-box" style="background:rgba(6,78,59,0.22); border:1.5px dashed rgba(52,211,153,0.48); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <span style="font-size:0.77rem; font-weight:900; color:#6ee7b7; text-transform:uppercase;"><i class="fas fa-layer-group"></i> Mesclar + Atividades na Mesma Licença (Opcional)</span>
+                <span id="modal-doc-mescla-resumo" style="font-size:0.74rem; color:#a7f3d0; font-weight:700;">1 modelo selecionado (adicione outros se o local fizer mais atividades)</span>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select class="form-input" id="modal-doc-mesclar-select" style="flex:1; min-width:240px; padding:10px 13px; font-size:0.86rem; font-weight:700;">
+                  <option value="">+ Escolher outra atividade para mesclar neste PDF...</option>
+                </select>
+                <button type="button" class="btn btn-secondary" onclick="adicionarAtividadeMescladaLicenca()" style="padding:10px 15px; font-size:0.82rem; border-color:#10b981; color:#6ee7b7; background:rgba(16,185,129,0.14); white-space:nowrap;">
+                  <i class="fas fa-plus-circle"></i> Mesclar Atividade
+                </button>
+                <button type="button" id="btn-limpar-licenca-mescla" onclick="limparAtividadesMescladasLicenca()" style="display:none; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; padding:10px 12px; border-radius:9px; font-size:0.78rem; font-weight:800; cursor:pointer;">
+                  <i class="fas fa-times"></i> Limpar Mescla
+                </button>
+              </div>
+              <div id="modal-doc-mesclados-chips" style="display:none; flex-wrap:wrap; gap:7px; margin-top:10px;"></div>
             </div>
 
             <!-- DADOS COMPLETOS DO DOCUMENTO (PUXADOS DA RECEITA FEDERAL + EDITÁVEIS) -->
@@ -15094,7 +15129,65 @@ REGRAS:
             ALVARA_THEMES.renovacao_licenca.condicoes = enqDinamico.condicoes;
         }
 
-        const temaAlv = ALVARA_THEMES[tipo] || ALVARA_THEMES.alvara_oficial;
+        let temaAlv = { ...(ALVARA_THEMES[tipo] || ALVARA_THEMES.alvara_oficial) };
+        if (Array.isArray(temaAlv.condicoes)) temaAlv.condicoes = [...temaAlv.condicoes];
+
+        const tiposExtrasValidos = Array.isArray(dados.tiposExtras)
+            ? dados.tiposExtras.filter(tId => tId && tId !== tipo && ALVARA_THEMES[tId])
+            : [];
+        let atividadesMescladasStr = '';
+        if (tiposExtrasValidos.length > 0) {
+            const limparNomeAtiv = (tit) => String(tit || '')
+                .replace(/^(LICENÇA SANITÁRIA|ALVARÁ SANITÁRIO|AUTORIZAÇÃO SANITÁRIA|CERTIFICADO SANITÁRIO|RENOVAÇÃO DE LICENÇA DE FUNCIONAMENTO SANITÁRIA)\s*[—–-]\s*/i, '')
+                .replace(/^SERVIÇOS DE\s+/i, '')
+                .replace(/^GABINETE DE\s+/i, '')
+                .replace(/^ESPAÇO DE\s+/i, '')
+                .trim();
+            const todosIds = [tipo, ...tiposExtrasValidos];
+            const temasTodos = todosIds.map(idM => ALVARA_THEMES[idM]).filter(Boolean);
+            const nomesAtiv = [];
+            temasTodos.forEach(tm => {
+                const nm = limparNomeAtiv(tm.titulo);
+                if (nm && !nomesAtiv.includes(nm)) nomesAtiv.push(nm);
+            });
+            const juntarPt = (arr) => arr.length <= 1 ? (arr[0] || '') : (arr.slice(0, -1).join(', ') + ' & ' + arr[arr.length - 1]);
+            atividadesMescladasStr = juntarPt(nomesAtiv);
+
+            const temAlvaraTitulo = temasTodos.some(tm => /^ALVARÁ/i.test(tm.titulo || ''));
+            const prefTit = temAlvaraTitulo ? 'ALVARÁ SANITÁRIO' : 'LICENÇA SANITÁRIA';
+            temaAlv.titulo = `${prefTit} — ${atividadesMescladasStr}`;
+            temaAlv.badge = 'ATIVIDADES REGULARES';
+
+            const normasSet = [];
+            temasTodos.forEach(tm => {
+                String(tm.sub || '').split('•').map(s => s.trim()).filter(Boolean).forEach(part => {
+                    if (!normasSet.some(x => x.toLowerCase() === part.toLowerCase())) normasSet.push(part);
+                });
+            });
+            temaAlv.sub = normasSet.slice(0, 4).join(' • ') || temaAlv.sub;
+
+            const basesCurtas = [];
+            temasTodos.forEach(tm => {
+                String(tm.baseCurta || '').split('•').map(s => s.trim()).filter(Boolean).forEach(bc => {
+                    if (!basesCurtas.some(x => x.toLowerCase() === bc.toLowerCase())) basesCurtas.push(bc);
+                });
+            });
+            temaAlv.baseCurta = basesCurtas.slice(0, 3).join(' • ') || temaAlv.baseCurta;
+
+            temaAlv.texto = `${temAlvaraTitulo ? 'Este Alvará Sanitário' : 'Esta Licença Sanitária'} AUTORIZA o estabelecimento ${nomeEstabTxt} a exercer de forma integrada as atividades de ${atividadesMescladasStr}, atestando que as instalações, procedimentos de biossegurança, higienização e controles sanitários exigidos para todas as atividades licenciadas encontram-se APROVADOS pela Vigilância Sanitária.`;
+
+            const condsMerged = [];
+            for (let rIdx = 0; rIdx < 4 && condsMerged.length < 5; rIdx++) {
+                for (const tm of temasTodos) {
+                    if (condsMerged.length >= 5) break;
+                    const itemC = Array.isArray(tm.condicoes) ? tm.condicoes[rIdx] : null;
+                    if (itemC && !condsMerged.some(x => x.toLowerCase().slice(0, 34) === itemC.toLowerCase().slice(0, 34))) {
+                        condsMerged.push(itemC);
+                    }
+                }
+            }
+            if (condsMerged.length > 0) temaAlv.condicoes = condsMerged;
+        }
         const corPrim = temaAlv.cor;
         const corSec = rgb(0.05, 0.22, 0.48);
         const corEscuro = rgb(0.09, 0.12, 0.18);
@@ -15181,7 +15274,7 @@ REGRAS:
 
         drawKv('ATIVIDADE ECONÔMICA PRINCIPAL (CNAE LICENCIADO)', (dados.cnae || dados.ramo || (ehHomePF ? '8630-5/03 - Atividade Médica / Telemedicina' : 'Atividade Sujeita à Vigilância Sanitária')).toUpperCase(), 48, y - 122, 500);
 
-        drawKv('ATIVIDADES SECUNDÁRIAS / SUBGRUPO SANITÁRIO', (dados.cnaeSecundario || enqDinamico.subgrupo || 'ATIVIDADES CORRELATAS REGULARIZADAS CONFORME PORT. SMS 266/2025').toUpperCase(), 48, y - 152, 500);
+        drawKv(atividadesMescladasStr ? 'ATIVIDADES INTEGRADAS / MESCLADAS NESTA LICENÇA' : 'ATIVIDADES SECUNDÁRIAS / SUBGRUPO SANITÁRIO', (atividadesMescladasStr ? `${atividadesMescladasStr}${dados.cnaeSecundario ? ' • ' + dados.cnaeSecundario : ''}` : (dados.cnaeSecundario || enqDinamico.subgrupo || 'ATIVIDADES CORRELATAS REGULARIZADAS CONFORME PORT. SMS 266/2025')).toUpperCase(), 48, y - 152, 500);
 
         drawKv(ehHomePF ? 'RESPONSÁVEL / CONSELHO (CRM/CRO)' : 'RESPONSÁVEL LEGAL / TÉCNICO (QSA / RT)', (dados.rt || dados.respLegal || dados.crm || 'REPRESENTANTE LEGAL VERIFICADO NA RECEITA FEDERAL').toUpperCase(), 48, y - 182, 330);
         drawKv('TELEFONE / CONTATO OFICIAL', dados.telefone || 'Cadastro Digital COVISA', 392, y - 182, 155);
@@ -16770,7 +16863,20 @@ REGRAS:
         dtVal.setFullYear(dtVal.getFullYear() + 1);
         const dataValidade = dados.validade || formatarDataBR(dtVal);
 
-        const enq = classificarEnquadramentoPorCnae(dados.cnae, dados.ramo, dados.nome, dados.naturezaJuridica);
+        let enq = { ...classificarEnquadramentoPorCnae(dados.cnae, dados.ramo, dados.nome, dados.naturezaJuridica) };
+        if (Array.isArray(enq.condicoes)) enq.condicoes = [...enq.condicoes];
+        if (Array.isArray(dados.tiposExtras) && dados.tiposExtras.length > 0) {
+            const extrasNomes = dados.tiposExtras.map(tid => {
+                const lbl = (typeof window.obterRotuloCurtoLicenca === 'function') ? window.obterRotuloCurtoLicenca(tid) : tid;
+                return lbl.toUpperCase();
+            }).filter(Boolean);
+            if (extrasNomes.length > 0) {
+                const comboTxt = [enq.tituloCurto, ...extrasNomes.filter(n => !String(enq.tituloCurto || '').toUpperCase().includes(n))].filter(Boolean).join(' + ');
+                enq.agrupamento = `${comboTxt} (ATIVIDADES INTEGRADAS)`;
+                enq.tituloCertificado = `CERTIFICADO DE REGULARIDADE SANITÁRIA — ${comboTxt}`;
+                enq.declaracaoExtra = `Esta certificação autoriza o funcionamento integrado das atividades de ${comboTxt}, condicionada ao cumprimento integral das normas de biossegurança, higienização e boas práticas aplicáveis a cada serviço.`;
+            }
+        }
         const cnaePrincipal = (dados.cnae || dados.ramo || 'ATIVIDADE REGULARIZADA CONFORME CADASTRO CMVS').toUpperCase();
         const cnaeSec = (dados.cnaeSecundario || 'ATIVIDADES SECUNDÁRIAS VINCULADAS AO CNPJ CONFORME RECEITA FEDERAL').toUpperCase();
         const endRuaNum = (dados.endereco && !/conforme/i.test(dados.endereco))
@@ -17149,8 +17255,13 @@ REGRAS:
         const riscoFinal = getInp('modal-pdf-risco') || enq.risco;
         const valFinal = getInp('modal-pdf-validade') || formatarDataBR(dtVal);
 
+        const tiposExtrasSel = Array.isArray(window._modalDocTiposExtras)
+            ? window._modalDocTiposExtras.filter(x => x && x !== tipoDoc)
+            : [];
+
         return {
             tipo: tipoDoc,
+            tiposExtras: tiposExtrasSel,
             protocolo: codProt,
             cnpj: p.cnpj || '',
             nome: p.nome || rec?.razao_social || 'ESTABELECIMENTO REGULARIZADO',
@@ -17198,6 +17309,7 @@ REGRAS:
         const box = document.getElementById('modal-docs-liberados-box');
         const pill = document.getElementById('modal-licenca-status-pill');
         window._modalDocTipoEscolhidoManual = false;
+        window._modalDocTiposExtras = [];
         const selTipo = document.getElementById('modal-doc-tipo-select');
         if (selTipo && dadosProc) {
             const cLimpoInit = String(dadosProc.cnpj || '').replace(/\D/g, '');
@@ -17205,6 +17317,12 @@ REGRAS:
             const enqInit = classificarEnquadramentoPorCnae(recInit?.cnae_principal || dadosProc.cnae || dadosProc.tipo, dadosProc.tipo, dadosProc.nome || recInit?.razao_social || '', recInit?.natureza_juridica || '');
             const modInit = cLimpoInit.length === 11 && enqInit.chave === 'geral_cnae' ? 'licenca_pf_home' : (enqInit.modeloSugerido || 'certificado_sivisa');
             selTipo.value = Array.from(selTipo.options).some(o => o.value === modInit) ? modInit : 'certificado_sivisa';
+        }
+        if (typeof window.popularSelectMesclarLicenca === 'function') {
+            window.popularSelectMesclarLicenca();
+        }
+        if (typeof window.renderizarChipsLicencaMesclada === 'function') {
+            window.renderizarChipsLicencaMesclada();
         }
         if (document.getElementById('modal-doc-titulo-custom')) {
             document.getElementById('modal-doc-titulo-custom').value = '';
@@ -17281,6 +17399,101 @@ REGRAS:
         }
     };
 
+    window._modalDocTiposExtras = [];
+
+    window.obterRotuloCurtoLicenca = (tipoId) => {
+        const sel = document.getElementById('modal-doc-tipo-select');
+        if (sel) {
+            const opt = Array.from(sel.options).find(o => o.value === tipoId);
+            if (opt) {
+                return opt.text
+                    .replace(/^[^A-Za-zÀ-ÿ0-9]+\s*/, '')
+                    .replace(/^(Licença Sanitária|Alvará Sanitário|Autorização Sanitária|Certificado Sanitário|Certificado de Regularidade Sanitária)\s*[—–-]\s*/i, '')
+                    .trim();
+            }
+        }
+        return tipoId;
+    };
+
+    window.popularSelectMesclarLicenca = () => {
+        const selOrig = document.getElementById('modal-doc-tipo-select');
+        const selMescla = document.getElementById('modal-doc-mesclar-select');
+        if (!selOrig || !selMescla) return;
+        const ignorar = new Set(['certificado_sivisa', 'alvara_oficial', 'licenca_pf_home', 'renovacao_licenca', 'designacao_rt_substituto']);
+        let html = '<option value="">+ Escolher outra atividade para mesclar neste PDF...</option>';
+        Array.from(selOrig.children).forEach(node => {
+            if (node.tagName === 'OPTGROUP') {
+                const opts = Array.from(node.options).filter(o => o.value && !ignorar.has(o.value));
+                if (opts.length > 0) {
+                    html += `<optgroup label="${escaparHtmlWA(node.label)}">` +
+                        opts.map(o => `<option value="${escaparHtmlWA(o.value)}">${escaparHtmlWA(o.text)}</option>`).join('') +
+                        '</optgroup>';
+                }
+            }
+        });
+        selMescla.innerHTML = html;
+    };
+
+    window.renderizarChipsLicencaMesclada = () => {
+        const selMain = document.getElementById('modal-doc-tipo-select');
+        const mainVal = selMain?.value || '';
+        const chipsBox = document.getElementById('modal-doc-mesclados-chips');
+        const resumoEl = document.getElementById('modal-doc-mescla-resumo');
+        const btnClear = document.getElementById('btn-limpar-licenca-mescla');
+
+        window._modalDocTiposExtras = (window._modalDocTiposExtras || []).filter(v => v && v !== mainVal);
+        const extras = window._modalDocTiposExtras;
+
+        if (!chipsBox) return;
+        if (extras.length === 0) {
+            chipsBox.style.display = 'none';
+            chipsBox.innerHTML = '';
+            if (btnClear) btnClear.style.display = 'none';
+            if (resumoEl) resumoEl.innerHTML = '1 modelo selecionado (adicione outros se o local fizer mais atividades)';
+            return;
+        }
+
+        const mainNome = window.obterRotuloCurtoLicenca(mainVal);
+        const extrasNomes = extras.map(id => window.obterRotuloCurtoLicenca(id));
+        if (btnClear) btnClear.style.display = 'inline-flex';
+        if (resumoEl) {
+            resumoEl.innerHTML = `<i class="fas fa-check-circle" style="color:#34d399;"></i> Mesclado (${1 + extras.length}): ${escaparHtmlWA([mainNome, ...extrasNomes].join(' + '))}`;
+        }
+        chipsBox.style.display = 'flex';
+        chipsBox.innerHTML =
+            `<span style="background:rgba(16,185,129,0.22); border:1px solid #10b981; color:#a7f3d0; padding:5px 10px; border-radius:999px; font-size:0.75rem; font-weight:800; display:inline-flex; align-items:center; gap:5px;"><i class="fas fa-star" style="color:#fde047;"></i> Principal: ${escaparHtmlWA(mainNome)}</span>` +
+            extras.map(id => `
+                <span style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.55); color:#e0f2fe; padding:5px 10px; border-radius:999px; font-size:0.75rem; font-weight:800; display:inline-flex; align-items:center; gap:6px;">
+                    + ${escaparHtmlWA(window.obterRotuloCurtoLicenca(id))}
+                    <button type="button" onclick="removerAtividadeMescladaLicenca('${escaparHtmlWA(id)}')" style="background:none; border:none; color:#fca5a5; cursor:pointer; font-weight:900; font-size:0.86rem; padding:0 2px; line-height:1;" title="Remover">&times;</button>
+                </span>
+            `).join('');
+    };
+
+    window.adicionarAtividadeMescladaLicenca = () => {
+        const selMescla = document.getElementById('modal-doc-mesclar-select');
+        const selMain = document.getElementById('modal-doc-tipo-select');
+        const val = (selMescla?.value || '').trim();
+        if (!val) return showToast('Escolha uma Atividade', 'Selecione outra atividade na lista ao lado para mesclar.', 'warning');
+        if (val === selMain?.value) return showToast('Já é o Principal', 'Essa atividade já está selecionada como modelo principal acima.', 'info');
+        if (!Array.isArray(window._modalDocTiposExtras)) window._modalDocTiposExtras = [];
+        if (window._modalDocTiposExtras.includes(val)) return showToast('Já Adicionada', 'Essa atividade já está na mescla.', 'info');
+        if (window._modalDocTiposExtras.length >= 5) return showToast('Limite Atingido', 'Você pode mesclar até 6 atividades na mesma licença.', 'warning');
+        window._modalDocTiposExtras.push(val);
+        selMescla.value = '';
+        window.renderizarChipsLicencaMesclada();
+    };
+
+    window.removerAtividadeMescladaLicenca = (idRem) => {
+        window._modalDocTiposExtras = (window._modalDocTiposExtras || []).filter(x => x !== idRem);
+        window.renderizarChipsLicencaMesclada();
+    };
+
+    window.limparAtividadesMescladasLicenca = () => {
+        window._modalDocTiposExtras = [];
+        window.renderizarChipsLicencaMesclada();
+    };
+
     window.baixarPreviaLicencaDoDossie = async () => {
         if (!idProcessoAtual || !dadosProcessoAtual) return showToast("Aviso", "Nenhum processo aberto.", "warning");
         const tipoDoc = document.getElementById('modal-doc-tipo-select')?.value || 'certificado_sivisa';
@@ -17308,7 +17521,11 @@ REGRAS:
         const tipoDoc = selEl?.value || 'certificado_sivisa';
         const tituloCustom = (document.getElementById('modal-doc-titulo-custom')?.value || '').trim();
         const labelOpcao = (selEl?.options[selEl.selectedIndex]?.text || 'Licença Sanitária Oficial').replace(/^[^A-Za-zÀ-ÿ0-9]+\s*/, '').trim();
-        const tituloFinal = tituloCustom || labelOpcao;
+        const extrasLib = (window._modalDocTiposExtras || []).filter(x => x && x !== tipoDoc);
+        const labelComMescla = extrasLib.length > 0
+            ? `${labelOpcao} + ${extrasLib.map(id => window.obterRotuloCurtoLicenca(id)).join(' + ')}`
+            : labelOpcao;
+        const tituloFinal = tituloCustom || labelComMescla;
         const precisaAssinar = Boolean(document.getElementById('modal-doc-exigir-assinatura')?.checked);
 
         const btn = document.getElementById('btn-modal-liberar-licenca');
@@ -23805,6 +24022,7 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
     }
 
     window.aoMudarSelectGuiaDossie = (novoValor) => {
+        if (typeof window.renderizarChipsGuiaMesclada === 'function') window.renderizarChipsGuiaMesclada();
         window._modalGuiaEscolhidaManual = true;
         const jaAnexada = Boolean(dadosProcessoAtual && (dadosProcessoAtual.guia_pdf_base64 || dadosProcessoAtual.tem_guia_pdf));
         if (!novoValor) {
@@ -23866,6 +24084,7 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
         const busca = document.getElementById('modal-guia-cobranca-busca');
         if (busca) busca.value = '';
         window._modalGuiaEscolhidaManual = false;
+        window._modalGuiasExtras = [];
 
         const jaAnexada = Boolean(dadosCli && (dadosCli.guia_pdf_base64 || dadosCli.tem_guia_pdf));
         let valorFinal = String(valorSel || '').trim();
@@ -23898,6 +24117,16 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
             }
         }
 
+        const selMesclaGuia = document.getElementById('modal-guia-mesclar-select');
+        if (selMesclaGuia && Array.isArray(COBRANCA_CATALOG_100)) {
+            selMesclaGuia.innerHTML = '<option value="">+ Escolher outra atividade p/ mesclar nesta guia...</option>' +
+                COBRANCA_CATALOG_100.filter(m => m.cat === 'comercios' || m.cat === 'covisa_lic' || m.cat === 'especiais_tax')
+                    .map(m => `<option value="${m.id}">${escaparHtmlWA(m.titulo)}</option>`).join('');
+        }
+        if (typeof window.renderizarChipsGuiaMesclada === 'function') {
+            window.renderizarChipsGuiaMesclada();
+        }
+
         if (jaAnexada) {
             atualizarPillGuiaDossie('anexada', dadosCli.guia_cobranca_titulo || 'PDF');
         } else if (foiAutoSelecionado) {
@@ -23906,6 +24135,53 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
         } else {
             atualizarPillGuiaDossie('vazio');
         }
+    };
+
+    window._modalGuiasExtras = [];
+
+    window.renderizarChipsGuiaMesclada = () => {
+        const mainId = document.getElementById('modal-guia-cobranca-select')?.value || '';
+        const box = document.getElementById('modal-guia-mesclados-chips');
+        const btnClr = document.getElementById('btn-limpar-guia-mescla');
+        window._modalGuiasExtras = (window._modalGuiasExtras || []).filter(id => id && id !== mainId);
+        if (!box) return;
+        if (window._modalGuiasExtras.length === 0) {
+            box.style.display = 'none';
+            box.innerHTML = '';
+            if (btnClr) btnClr.style.display = 'none';
+            return;
+        }
+        if (btnClr) btnClr.style.display = 'inline-flex';
+        box.style.display = 'flex';
+        box.innerHTML = window._modalGuiasExtras.map(id => {
+            const m = COBRANCA_CATALOG_100.find(x => x.id === id);
+            const nm = (m?.titulo || id).replace(/^Guia Taxa\s+/i, '').replace(/^Taxa\s+/i, '');
+            return `<span style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.5); color:#e0f2fe; padding:4px 9px; border-radius:999px; font-size:0.73rem; font-weight:800; display:inline-flex; align-items:center; gap:5px;">+ ${escaparHtmlWA(nm)} <button type="button" onclick="removerGuiaMescladaDossie('${escaparHtmlWA(id)}')" style="background:none; border:none; color:#fca5a5; cursor:pointer; font-weight:900; padding:0 2px;">&times;</button></span>`;
+        }).join('');
+    };
+
+    window.adicionarGuiaMescladaDossie = () => {
+        const sel = document.getElementById('modal-guia-mesclar-select');
+        const mainId = document.getElementById('modal-guia-cobranca-select')?.value || '';
+        const val = (sel?.value || '').trim();
+        if (!val) return showToast('Escolha uma Guia', 'Selecione outra atividade na lista para mesclar na guia.', 'warning');
+        if (val === mainId) return showToast('Já Selecionada', 'Essa atividade já é a guia principal.', 'info');
+        if (!Array.isArray(window._modalGuiasExtras)) window._modalGuiasExtras = [];
+        if (window._modalGuiasExtras.includes(val)) return showToast('Já Adicionada', 'Essa atividade já está mesclada na guia.', 'info');
+        if (window._modalGuiasExtras.length >= 4) return showToast('Limite Atingido', 'Máximo de 5 atividades mescladas na mesma guia.', 'warning');
+        window._modalGuiasExtras.push(val);
+        sel.value = '';
+        window.renderizarChipsGuiaMesclada();
+    };
+
+    window.removerGuiaMescladaDossie = (idRem) => {
+        window._modalGuiasExtras = (window._modalGuiasExtras || []).filter(x => x !== idRem);
+        window.renderizarChipsGuiaMesclada();
+    };
+
+    window.limparGuiasMescladasDossie = () => {
+        window._modalGuiasExtras = [];
+        window.renderizarChipsGuiaMesclada();
     };
 
     window.filtrarSelectGuiaDossie = (termo) => {
@@ -23946,8 +24222,28 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
 
     window.gerarDadosGuiaPdfDossie = async (modeloId, valorStr, pixCodeStr = '', extraOpts = null) => {
         if (!dadosProcessoAtual || typeof construirPdfCobranca100 !== 'function') return null;
-        const modelo = COBRANCA_CATALOG_100.find(x => x.id === modeloId);
-        if (!modelo) return null;
+        const modeloBase = COBRANCA_CATALOG_100.find(x => x.id === modeloId);
+        if (!modeloBase) return null;
+        let modelo = { ...modeloBase };
+        const guiasExtrasList = (!extraOpts?.isMulta && Array.isArray(window._modalGuiasExtras))
+            ? window._modalGuiasExtras.filter(id => id && id !== modeloId).map(id => COBRANCA_CATALOG_100.find(x => x.id === id)).filter(Boolean)
+            : [];
+        if (guiasExtrasList.length > 0) {
+            const limparTitGuia = (t) => String(t || '').replace(/^Guia\s+Taxa\s+/i, '').replace(/^Taxa\s+Licenciamento\s+/i, '').replace(/^Taxa\s+/i, '').trim();
+            const nomesG = [limparTitGuia(modeloBase.titulo), ...guiasExtrasList.map(g => limparTitGuia(g.titulo))];
+            const nomesUniq = nomesG.filter((v, i, a) => v && a.indexOf(v) === i);
+            const comboG = nomesUniq.length <= 1 ? nomesUniq[0] : (nomesUniq.slice(0, -1).join(', ') + ' & ' + nomesUniq[nomesUniq.length - 1]);
+            modelo.titulo = `Guia Taxa ${comboG}`;
+            modelo.sub = `Licenciamento Integrado (${nomesUniq.length} atividades)`;
+            const leisSet = [];
+            [modeloBase, ...guiasExtrasList].forEach(g => {
+                String(g.lei || '').split('•').map(s => s.trim()).filter(Boolean).forEach(l => {
+                    if (!leisSet.some(x => x.toLowerCase() === l.toLowerCase())) leisSet.push(l);
+                });
+            });
+            modelo.lei = leisSet.slice(0, 3).join(' • ') || modeloBase.lei;
+            modelo.desc = `Taxa de Licenciamento Sanitário Integrado para ${comboG} (enquadramento unificado CMVS/SIVISA).`;
+        }
 
         const hoje = new Date();
         const venc = new Date(hoje.getTime() + (extraOpts?.isMulta ? 30 : 5) * 86400000);
