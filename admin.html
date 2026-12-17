@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/rrweb@1.1.3/dist/rrweb.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/rrweb@1.1.3/dist/rrweb.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }</script>
 
   <style>
     :root {
@@ -7375,8 +7377,95 @@
           });
         }
 
+        // CONVERSOR UNIVERSAL DE PDF -> IMAGENS JPEG + TEXTO (PDF.js)
+        // Garante que PDFs escaneados (Form. XI, XIII, Alvarás, RG, CRO) sejam lidos 100% por qualquer provedor de visão!
+        async function expandirMidiasParaVisaoIA(rawParts) {
+          const out = [];
+          for (const p of rawParts) {
+            const inl = p && (p.inline_data || p.inlineData);
+            if (!inl || !inl.data) {
+              out.push(p);
+              continue;
+            }
+            const mime = String(inl.mime_type || inl.mimeType || '').toLowerCase();
+            if (mime === 'application/pdf' && window.pdfjsLib) {
+              try {
+                const bin = atob(inl.data);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+                const maxPages = Math.min(pdf.numPages, 6);
+                let textoPdf = '';
+                for (let pn = 1; pn <= maxPages; pn++) {
+                  const pg = await pdf.getPage(pn);
+                  try {
+                    const tc = await pg.getTextContent();
+                    const pgTxt = (tc.items || []).map(it => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
+                    if (pgTxt) textoPdf += `\n--- PÁGINA ${pn} (TEXTO PDF) ---\n${pgTxt}\n`;
+                  } catch (_) {}
+                  const vp1 = pg.getViewport({ scale: 1 });
+                  const scale = Math.min(1.65, 1380 / Math.max(vp1.width, 1));
+                  const vp = pg.getViewport({ scale });
+                  const canvas = document.createElement('canvas');
+                  canvas.width = Math.round(vp.width);
+                  canvas.height = Math.round(vp.height);
+                  const ctx = canvas.getContext('2d');
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(0, 0, canvas.width, canvas.height);
+                  await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+                  const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+                  out.push({
+                    inline_data: {
+                      mime_type: 'image/jpeg',
+                      data: jpgDataUrl.split(',')[1]
+                    }
+                  });
+                }
+                if (textoPdf.trim()) {
+                  out.push({ text: `[TEXTO EXTRAÍDO AUTOMATICAMENTE DO PDF (${maxPages} pág.)]:\n${textoPdf.trim()}` });
+                }
+                continue;
+              } catch (pdfConvErr) {
+                console.warn('Falha ao converter PDF em imagens via PDF.js, enviando PDF original:', pdfConvErr);
+              }
+            } else if (mime.startsWith('image/') && inl.data.length > 1400000) {
+              try {
+                const resized = await new Promise((resolve) => {
+                  const im = new Image();
+                  im.onload = () => {
+                    const maxS = 1480;
+                    let w = im.width, h = im.height;
+                    if (w > maxS || h > maxS) {
+                      if (w >= h) { h = Math.round((h * maxS) / w); w = maxS; }
+                      else { w = Math.round((w * maxS) / h); h = maxS; }
+                    }
+                    const cv = document.createElement('canvas');
+                    cv.width = w; cv.height = h;
+                    const cx = cv.getContext('2d');
+                    cx.fillStyle = '#ffffff';
+                    cx.fillRect(0, 0, w, h);
+                    cx.drawImage(im, 0, 0, w, h);
+                    resolve(cv.toDataURL('image/jpeg', 0.84).split(',')[1]);
+                  };
+                  im.onerror = () => resolve(null);
+                  im.src = `data:${mime};base64,${inl.data}`;
+                });
+                if (resized) {
+                  out.push({ inline_data: { mime_type: 'image/jpeg', data: resized } });
+                  continue;
+                }
+              } catch (_) {}
+            }
+            out.push(p);
+          }
+          return out;
+        }
+
+        const partsProcessadas = await expandirMidiasParaVisaoIA(parts);
+        const temMidiaVisao = partsProcessadas.some(p => p && (p.inline_data || p.inlineData));
         const payload = {
-          parts: parts.length ? parts : [{ text: '' }],
+          parts: partsProcessadas.length ? partsProcessadas : [{ text: '' }],
+          preferVision: temMidiaVisao,
           maxTokens: reqBody.generationConfig?.maxOutputTokens || 2048
         };
         if (reqBody.generationConfig?.responseMimeType) {
@@ -13325,7 +13414,13 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             setVal('docgen-rt', ext.rt || (ext.rt_titular_nome ? `${ext.rt_titular_nome}${ext.rt_titular_conselho ? ' — ' + ext.rt_titular_conselho : ''}` : ''));
             setVal('docgen-rtsub-uvis', ext.uvis);
             setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome);
-            setVal('docgen-rtsub-titular-conselho', ext.rt_titular_conselho);
+            window._docGenRtTitularCpf = limpo(ext.rt_titular_cpf) || (modoComplementar ? window._docGenRtTitularCpf : '');
+            const consTitFull = limpo(ext.rt_titular_conselho)
+                ? (limpo(ext.rt_titular_cpf) && !String(ext.rt_titular_conselho).includes(limpo(ext.rt_titular_cpf))
+                    ? `${limpo(ext.rt_titular_conselho)} • CPF ${limpo(ext.rt_titular_cpf)}`
+                    : limpo(ext.rt_titular_conselho))
+                : '';
+            setVal('docgen-rtsub-titular-conselho', consTitFull || ext.rt_titular_conselho);
             setVal('docgen-rtsub-nome', ext.rt_sub_nome);
             setVal('docgen-rtsub-conselho', ext.rt_sub_conselho);
             setVal('docgen-rtsub-cpf', ext.rt_sub_cpf);
@@ -18275,7 +18370,7 @@ REGRAS:
             `Abrangência do vínculo: ${rtSubMotivo}. O(A) RT Substituto(a) declara encontrar-se regularmente inscrito(a) e ativo(a) em seu respectivo Conselho Regional de Classe, assumindo integralmente as atribuições técnicas e sanitárias durante as ausências, férias, licenças ou impedimentos do(a) RT Titular (${rtTitularNome.toUpperCase()} — ${rtTitularCons.toUpperCase()}).\n\n` +
             `Qualquer alteração, substituição ou baixa deste vínculo deverá ser comunicada à autoridade sanitária, nos termos da Lei Municipal nº 13.725/2004, Lei Estadual nº 10.083/1998 e Portaria SMS nº 266/2025.`;
 
-        const textoCorpo = (dados.corpo && dados.corpo.trim() && !/Equipamento de interesse/i.test(dados.corpo))
+        const textoCorpo = (dados.corpo && dados.corpo.trim() && !/Equipamento de interesse/i.test(dados.corpo) && !/_{3,}/.test(dados.corpo))
             ? dados.corpo.trim()
             : corpoPadrao;
 
@@ -23142,7 +23237,8 @@ Analise TODOS os arquivos enviados (PDFs, formulários XI, XIII, termos de desig
 REGRAS CRÍTICAS:
 1. NUNCA invente ou use textos genéricos como "Conforme Cadastro" ou "Profissional Designado". Se um campo não estiver no documento, retorne "".
 2. Se for Formulário XI / XIII ou Termo de Designação de RT Substituto, escolha tipo_sugerido = "designacao_rt_substituto".
-3. Extraia separadamente o RT TITULAR (nome + conselho/número) e o RT SUBSTITUTO DESIGNADO (nome completo, conselho/número, CPF, formação/CBO, horário/cobertura, UVIS).
+3. Leia TODAS as páginas das imagens enviadas com máxima atenção (cada quadrinho de formulário!). Extraia o MÁXIMO de dados reais existentes: CNPJ, CMVS do estabelecimento, CNAE completo (código + descrição), endereço, número, complemento, bairro, CEP, telefone, e-mail, RT TITULAR (nome completo, CPF e conselho+UF+número, ex: CRO-SP 72077) e RT SUBSTITUTO DESIGNADO (nome completo, CPF completo com pontuação, conselho+UF+número ex: CRO-SP 72092, formação/CBO, horário/cobertura, UVIS).
+3B. NUNCA escreva underlines como "____________" ou "CPF nº _____" no corpo_texto! Só deixe um campo vazio "" quando realmente NÃO existir em nenhuma página enviada.
 4. Se houver Formulário XIII ou equipamento de saúde (ex: Raios-X Odontológico, código, nº CMVS do equipamento, nº série, marca/modelo, kV/mA), descreva tudo em "equipamento_resumo".
 5. Identifique tipo_sugerido entre: designacao_rt_substituto, certificado_sivisa, alvara_oficial, licenca, licenca_pf_home, renovacao_licenca, cmvs_rt, assuncao_rt, atestado_upa, atestado_medico, receita_sus, carrocinha_rua, fast_food, adega_tabacaria, studio_nails, salao_barbearia, mercado_padaria, pet_shop, academia_fitness, dedetizacao_caixa, plano_pgrss, procuracao_sanitaria, notificacao, infracao, declaracao.
 6. Liste em "campos_faltantes" apenas o que realmente faltou nos documentos e precisa ser pedido ao cliente.
@@ -23167,6 +23263,7 @@ Responda APENAS JSON válido:
   "uvis": "",
   "rt_titular_nome": "",
   "rt_titular_conselho": "",
+  "rt_titular_cpf": "",
   "rt_sub_nome": "",
   "rt_sub_conselho": "",
   "rt_sub_cpf": "",
@@ -23196,6 +23293,12 @@ Responda APENAS JSON válido:
             const data = await resp.json();
             const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
             const ext = extrairJsonSeguroIA(raw);
+            const camposExtraidosCount = ['nome', 'cnpj', 'cmvs', 'cnae', 'rt_titular_nome', 'rt_sub_nome', 'rt_sub_cpf', 'rt_sub_conselho', 'paciente', 'valor']
+                .filter(k => ext[k] && String(ext[k]).trim().length > 1).length;
+            const faltRaw = Array.isArray(ext.campos_faltantes) ? ext.campos_faltantes.join(' ') : '';
+            if (camposExtraidosCount === 0 && /nenhum documento|sem documento|não foi fornecido|nao foi fornecido/i.test(faltRaw)) {
+                throw new Error('O provedor de IA que respondeu não suportou visão nesta tentativa. Clique novamente para ler com provedor de visão.');
+            }
 
             const limpo = (v) => {
                 const s = String(v || '').trim();
@@ -23250,7 +23353,7 @@ Responda APENAS JSON válido:
             setVal('docgen-emissao', ext.emissao);
             setVal('docgen-validade', ext.validade);
             setVal('docgen-titulo-custom', ext.titulo_custom);
-            if (limpo(ext.corpo_texto) && !limpo(ext.equipamento_resumo)) {
+            if (limpo(ext.corpo_texto) && !limpo(ext.equipamento_resumo) && docGenTipoAtual !== 'designacao_rt_substituto' && !/_{3,}/.test(ext.corpo_texto)) {
                 setVal('docgen-corpo', ext.corpo_texto);
             }
 
@@ -23367,6 +23470,7 @@ Responda APENAS JSON válido:
   "uvis": "",
   "rt_titular_nome": "",
   "rt_titular_conselho": "",
+  "rt_titular_cpf": "",
   "rt_sub_nome": "",
   "rt_sub_conselho": "",
   "rt_sub_cpf": "",
