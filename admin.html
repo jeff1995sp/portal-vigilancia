@@ -13758,18 +13758,30 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         });
 
         // Reforço universal de Seção III (Endereço Completo: Logradouro, Número, Complemento, Bairro, Município/UF, CEP, Telefone)
+        const limparTextoEndereco = (s) => {
+            const t = String(s || '')
+                .replace(/^[\s"'`*:;|\-–—•]+/, '')
+                .replace(/[\s"'`*:;|\-–—•]+$/, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!t || !/[A-Za-zÀ-ÿ0-9]{2,}/.test(t)) return '';
+            if (/^(\d{1,2}\.|logradouro|n[úu]mero|complemento|bairro|munic[íi]pio|cep|telefone|e-?mail|esfera|natureza|orienta[çc][ãa]o)/i.test(t)) return '';
+            return t;
+        };
+        ['rua', 'complemento', 'bairro', 'cidade'].forEach(k => {
+            if (ext[k]) ext[k] = limparTextoEndereco(ext[k]);
+        });
+
+        const idxSec3 = textoBruto.search(/III\.\s*LOCALIZA[ÇC][ÃA]O|\b11\.\s*Logradouro/i);
+        const blocoSec3 = idxSec3 !== -1 ? textoBruto.slice(idxSec3, Math.min(textoBruto.length, idxSec3 + 900)) : textoBruto;
+
         const extrairCampoSecaoIII = (reLabel, reStop) => {
-            const m = textoBruto.match(reLabel);
+            const m = blocoSec3.match(reLabel);
             if (!m) return '';
-            const after = textoBruto.slice(m.index + m[0].length, m.index + m[0].length + 220);
+            const after = blocoSec3.slice(m.index + m[0].length, m.index + m[0].length + 220);
             const cut = reStop ? after.split(reStop)[0] : after;
-            const linhas = cut.split(/\r?\n|\|/).map(x => x.trim()).filter(Boolean);
-            for (const ln of linhas) {
-                if (/^(\d{1,2}\.|logradouro|n[úu]mero|complemento|bairro|munic[íi]pio|cep|telefone|e-?mail|esfera|natureza|orienta[çc][ãa]o)/i.test(ln)) continue;
-                const val = ln.replace(/^[:\-–\s]+/, '').trim();
-                if (val && val.length >= 2) return val;
-            }
-            return '';
+            const linhas = cut.split(/\r?\n|\|/).map(limparTextoEndereco).filter(Boolean);
+            return linhas.find(v => /[A-Za-zÀ-ÿ0-9]{2,}/.test(v)) || '';
         };
         if (!limpo(ext.rua)) {
             const r11 = extrairCampoSecaoIII(/\b11\.\s*Logradouro\*?\s*:?/i, /\b12\.\s*N[úu]mero|\b13\.\s*Complemento/i);
@@ -13780,19 +13792,23 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (n12 && /^\d{1,6}[A-Za-z]?$/.test(n12.replace(/\s+/g, ''))) ext.num = n12.replace(/\s+/g, '');
         }
         if (!limpo(ext.complemento)) {
-            const c13 = extrairCampoSecaoIII(/\b13\.\s*Complemento\*?\s*:?/i, /\b14\.\s*Bairro|\b15\.\s*Munic/i);
-            if (c13 && !/^14\./.test(c13)) ext.complemento = c13;
+            let c13 = extrairCampoSecaoIII(/\b13\.\s*Complemento\*?\s*:?/i, /\b14\.\s*Bairro|\b15\.\s*Munic/i);
+            if (!c13) {
+                const mComp = blocoSec3.match(/\b((?:Conj\.?|Cj\.?|Sala|Sl\.?|Apto\.?|Bloco|Bl\.?|Loja|Lj\.?|Andar|Ed\.?|Edif\.?|Torre)[^\n|]{1,55})/i);
+                if (mComp) c13 = limparTextoEndereco(mComp[1]);
+            }
+            if (c13) ext.complemento = c13;
         }
         if (!limpo(ext.bairro)) {
             const b14 = extrairCampoSecaoIII(/\b14\.\s*Bairro\*?\s*:?/i, /\b15\.\s*Munic|\b16\.\s*CEP/i);
-            if (b14 && !/^15\./.test(b14)) ext.bairro = b14;
+            if (b14 && /[A-Za-zÀ-ÿ]{3,}/.test(b14)) ext.bairro = b14;
         }
         if (!limpo(ext.cidade)) {
-            const m15 = textoBruto.match(/\b15\.\s*Munic[íi]pio\*?\s*:?\s*([^\n|]{3,45})/i);
-            if (m15) ext.cidade = m15[1].trim();
+            const m15 = blocoSec3.match(/\b15\.\s*Munic[íi]pio\*?\s*:?\s*([^\n|]{3,45})/i);
+            if (m15) ext.cidade = limparTextoEndereco(m15[1]);
         }
         if (limpo(ext.cidade)) {
-            ext.cidade = String(ext.cidade).replace(/\s*\/\s*([A-Z]{2})\b/i, ' - $1').trim();
+            ext.cidade = limparTextoEndereco(String(ext.cidade).replace(/\s*\/\s*([A-Z]{2})\b/i, ' - $1'));
             if (/^s[ãa]o\s+paulo$/i.test(ext.cidade)) ext.cidade = 'São Paulo - SP';
         }
         if (!limpo(ext.cep)) {
@@ -18829,7 +18845,7 @@ REGRAS:
         const dtVal = new Date();
         dtVal.setFullYear(dtVal.getFullYear() + 1);
         const validadeAuto = dados.validade || formatarDataBR(dtVal);
-        const cidadeAuto = (dados.cidade || 'São Paulo - SP').trim();
+        const cidadeAuto = String(dados.cidade || 'São Paulo - SP').replace(/[\s"'`*:;|\-–—•]+$/g, '').trim() || 'São Paulo - SP';
         const proto = dados.protocolo || `COVISA-2026-${Date.now().toString().slice(-6)}`;
 
         const uvisTxt = (dados.rtSubUvis || 'UVIS Santa Cecília - CRS Centro').trim();
@@ -18928,9 +18944,19 @@ REGRAS:
 
         const digits = (dados.cnpj || '').replace(/\D/g, '');
         const docRotulo = digits.length === 11 ? 'CPF' : 'CNPJ';
-        const endFull = (dados.endereco && !/conforme/i.test(dados.endereco))
-            ? [dados.endereco, dados.bairro && !dados.endereco.toLowerCase().includes(dados.bairro.toLowerCase()) ? dados.bairro : ''].filter(Boolean).join(' — ')
-            : ([dados.rua, dados.num ? `nº ${dados.num}` : '', dados.bairro].filter(Boolean).join(', ') || 'Não informado');
+        const limparParteEnd = (v) => {
+            const t = String(v || '').replace(/^[\s"'`*:;|\-–—•]+/, '').replace(/[\s"'`*:;|\-–—•]+$/, '').trim();
+            return /[A-Za-zÀ-ÿ0-9]{2,}/.test(t) ? t : '';
+        };
+        const bairroPdf = limparParteEnd(dados.bairro);
+        const compPdf = limparParteEnd(dados.complemento);
+        let endBasePdf = limparParteEnd(dados.endereco && !/conforme/i.test(dados.endereco) ? dados.endereco : '');
+        if (!endBasePdf) {
+            endBasePdf = [limparParteEnd(dados.rua), dados.num ? `nº ${String(dados.num).trim()}` : '', compPdf].filter(Boolean).join(', ');
+        } else if (compPdf && !endBasePdf.toLowerCase().includes(compPdf.toLowerCase())) {
+            endBasePdf = `${endBasePdf}, ${compPdf}`;
+        }
+        const endFull = [endBasePdf, (bairroPdf && !endBasePdf.toLowerCase().includes(bairroPdf.toLowerCase())) ? bairroPdf : ''].filter(Boolean).join(' — ') || 'Não informado';
         const cnaeFull = (dados.cnae || dados.ramo || 'Serviços de Saúde').trim();
 
         drawKvSmart('RAZÃO SOCIAL / NOME', nomeLimpo, 46, y - 28, 355, 2);
@@ -18988,9 +19014,10 @@ REGRAS:
         page.drawText(sanitizarTextoPDF(`${secNum} DESCRIÇÃO / DISPOSIÇÕES OFICIAIS`), { x: 40, y, size: 8.4, font: fontBold, color: corGovAzul });
         y -= 13;
 
+        const trechoEquipCorpo = equipResumo ? `, abrangendo também o equipamento de interesse à saúde vinculado (${equipResumo})` : '';
         const corpoPadrao =
             `Formalizamos, para os devidos fins de regularização sanitária junto à ${uvisTxt} e à Coordenação de Vigilância em Saúde (COVISA / SIVISA), o registro de DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO(A) do(a) profissional ${rtSubNome.toUpperCase()} (${rtSubCons.toUpperCase()}, CPF ${rtSubCpf}, ${rtSubEspec}), atuando no estabelecimento ${nomeLimpo}, inscrito sob ${docRotulo} ${dados.cnpj || 'constante em cadastro'}, CMVS nº ${cmvsFinal}, CNAE ${cnaeFull}, em conformidade com a ${rdcTxt}.\n\n` +
-            `Abrangência do vínculo: ${rtSubMotivo}. O(A) RT Substituto(a) declara encontrar-se regularmente inscrito(a) e ativo(a) em seu respectivo Conselho Regional de Classe, assumindo integralmente as atribuições técnicas e sanitárias durante as ausências, férias, licenças ou impedimentos do(a) RT Titular (${rtTitularNome.toUpperCase()} — ${rtTitularCons.toUpperCase()}).\n\n` +
+            `Abrangência do vínculo: ${rtSubMotivo}. O(A) RT Substituto(a) declara encontrar-se regularmente inscrito(a) e ativo(a) em seu respectivo Conselho Regional de Classe, assumindo integralmente as atribuições técnicas e sanitárias durante as ausências, férias, licenças ou impedimentos do(a) RT Titular (${rtTitularNome.toUpperCase()} — ${rtTitularCons.toUpperCase()})${trechoEquipCorpo}.\n\n` +
             `Qualquer alteração, substituição ou baixa deste vínculo deverá ser comunicada à autoridade sanitária, nos termos da Lei Municipal nº 13.725/2004, Lei Estadual nº 10.083/1998 e Portaria SMS nº 266/2025.`;
 
         const textoCorpo = (dados.corpo && dados.corpo.trim() && !/Equipamento de interesse/i.test(dados.corpo) && !/_{3,}/.test(dados.corpo))
