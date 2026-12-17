@@ -13385,6 +13385,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         window._ultimoTextoOcrLocal = '';
         window._docGenArquivosLidosNomes = [];
         window._docGenRtTitularCpf = '';
+        window._docGenComplemento = '';
         ['docgen-arquivos-lidos', 'docgen-renovador-status', 'docgen-ia-sugestoes-box'].forEach(id => {
             const box = document.getElementById(id);
             if (box) box.style.display = 'none';
@@ -13756,6 +13757,58 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (ext[k]) ext[k] = expandirNomeCompleto(ext[k]);
         });
 
+        // Reforço universal de Seção III (Endereço Completo: Logradouro, Número, Complemento, Bairro, Município/UF, CEP, Telefone)
+        const extrairCampoSecaoIII = (reLabel, reStop) => {
+            const m = textoBruto.match(reLabel);
+            if (!m) return '';
+            const after = textoBruto.slice(m.index + m[0].length, m.index + m[0].length + 220);
+            const cut = reStop ? after.split(reStop)[0] : after;
+            const linhas = cut.split(/\r?\n|\|/).map(x => x.trim()).filter(Boolean);
+            for (const ln of linhas) {
+                if (/^(\d{1,2}\.|logradouro|n[úu]mero|complemento|bairro|munic[íi]pio|cep|telefone|e-?mail|esfera|natureza|orienta[çc][ãa]o)/i.test(ln)) continue;
+                const val = ln.replace(/^[:\-–\s]+/, '').trim();
+                if (val && val.length >= 2) return val;
+            }
+            return '';
+        };
+        if (!limpo(ext.rua)) {
+            const r11 = extrairCampoSecaoIII(/\b11\.\s*Logradouro\*?\s*:?/i, /\b12\.\s*N[úu]mero|\b13\.\s*Complemento/i);
+            if (r11) ext.rua = r11;
+        }
+        if (!limpo(ext.num)) {
+            const n12 = extrairCampoSecaoIII(/\b12\.\s*N[úu]mero\*?\s*:?/i, /\b13\.\s*Complemento|\b14\.\s*Bairro/i);
+            if (n12 && /^\d{1,6}[A-Za-z]?$/.test(n12.replace(/\s+/g, ''))) ext.num = n12.replace(/\s+/g, '');
+        }
+        if (!limpo(ext.complemento)) {
+            const c13 = extrairCampoSecaoIII(/\b13\.\s*Complemento\*?\s*:?/i, /\b14\.\s*Bairro|\b15\.\s*Munic/i);
+            if (c13 && !/^14\./.test(c13)) ext.complemento = c13;
+        }
+        if (!limpo(ext.bairro)) {
+            const b14 = extrairCampoSecaoIII(/\b14\.\s*Bairro\*?\s*:?/i, /\b15\.\s*Munic|\b16\.\s*CEP/i);
+            if (b14 && !/^15\./.test(b14)) ext.bairro = b14;
+        }
+        if (!limpo(ext.cidade)) {
+            const m15 = textoBruto.match(/\b15\.\s*Munic[íi]pio\*?\s*:?\s*([^\n|]{3,45})/i);
+            if (m15) ext.cidade = m15[1].trim();
+        }
+        if (limpo(ext.cidade)) {
+            ext.cidade = String(ext.cidade).replace(/\s*\/\s*([A-Z]{2})\b/i, ' - $1').trim();
+            if (/^s[ãa]o\s+paulo$/i.test(ext.cidade)) ext.cidade = 'São Paulo - SP';
+        }
+        if (!limpo(ext.cep)) {
+            const mCep16 = textoBruto.match(/\b16\.\s*CEP\*?\s*:?[\s\S]{0,60}?(\d{5})[\s.\-]?(\d{3})\b/i);
+            const mCepAny = textoBruto.match(/\b(\d{5})-(\d{3})\b/);
+            if (mCep16) ext.cep = `${mCep16[1]}-${mCep16[2]}`;
+            else if (mCepAny) ext.cep = `${mCepAny[1]}-${mCepAny[2]}`;
+        } else {
+            const dCep = String(ext.cep).replace(/\D/g, '');
+            if (dCep.length === 8) ext.cep = `${dCep.slice(0, 5)}-${dCep.slice(5)}`;
+        }
+        if (!limpo(ext.telefone)) {
+            const mTel = textoBruto.match(/\(\d{2}\)\s*\d{4,5}[\-\s]?\d{4}/);
+            if (mTel) ext.telefone = mTel[0].trim();
+        }
+
         // Reforço universal de números exatos (CNPJ, CMVS, CEP, CNAE, CPFs, Conselhos)
         if (!limpo(ext.cnpj) && !limpo(ext.cnpj_cpf)) {
             const mCnpj = textoBruto.match(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/);
@@ -13766,10 +13819,6 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (mCmvs) ext.cmvs = window.normalizarCmvsSP(mCmvs[0], textoBruto);
         } else {
             ext.cmvs = window.normalizarCmvsSP(ext.cmvs, textoBruto);
-        }
-        if (!limpo(ext.cep)) {
-            const mCep = textoBruto.match(/\b\d{5}-\d{3}\b/);
-            if (mCep) ext.cep = mCep[0];
         }
         if (!limpo(ext.cnae)) {
             const mCnae = textoBruto.match(/\b\d{4}-\d\/\d{2}(?:\s*[-–]\s*[^\n|]{4,70})?/);
@@ -13886,6 +13935,7 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
   "telefone": "Telefone de contato ou o próprio número ${formatarTelefoneWA(phone)}",
   "rua": "Logradouro sem o número",
   "num": "Número do imóvel",
+  "complemento": "Complemento do endereço (ex: Conj. 12 - Ed. Pedras Altas, Sala 4, Bloco B)",
   "bairro": "Bairro",
   "cep": "00000-000",
   "cidade": "Cidade - UF",
@@ -13974,6 +14024,7 @@ ${window._ultimoTextoOcrLocal || ''}`;
             setVal('docgen-telefone', ext.telefone || formatarTelefoneWA(phone));
             setVal('docgen-rua', ext.rua);
             setVal('docgen-num', ext.num);
+            if (limpo(ext.complemento)) window._docGenComplemento = limpo(ext.complemento);
             setVal('docgen-bairro', ext.bairro);
             setVal('docgen-cep', ext.cep);
             setVal('docgen-cidade', ext.cidade);
@@ -19802,7 +19853,11 @@ REGRAS:
         const recCacheFallback = (!rxMeta && cnpjDigits.length === 14 && window._receitaCacheDossie) ? (window._receitaCacheDossie[cnpjDigits] || null) : null;
         const ruaVal = (document.getElementById('docgen-rua')?.value || '').trim();
         const numVal = (document.getElementById('docgen-num')?.value || '').trim();
-        const endCompletoDoc = numVal ? `${ruaVal}${ruaVal ? ', Nº ' : ''}${numVal}` : (ruaVal || rxMeta?.endereco || '');
+        const compVal = (window._docGenComplemento || rxMeta?.complemento || recCacheFallback?.complemento || '').trim();
+        const endBaseDoc = numVal ? `${ruaVal}${ruaVal ? ', Nº ' : ''}${numVal}` : (ruaVal || rxMeta?.endereco || '');
+        const endCompletoDoc = (compVal && endBaseDoc && !endBaseDoc.toLowerCase().includes(compVal.toLowerCase()))
+            ? `${endBaseDoc}, ${compVal}`
+            : endBaseDoc;
         const rtVal = (document.getElementById('docgen-rt')?.value || '').trim();
         const tiposExtrasAtuais = rxMeta && Array.isArray(window._docGenTiposExtras)
             ? window._docGenTiposExtras.filter(x => x && x !== docGenTipoAtual)
@@ -19821,6 +19876,7 @@ REGRAS:
             cnaeSecundario: rxMeta?.cnaeSecundario || recCacheFallback?.cnae_secundarios || '',
             respLegal: rtVal || rxMeta?.respLegal || recCacheFallback?.resp_legal || '',
             endereco: endCompletoDoc,
+            complemento: compVal,
             nome: (document.getElementById('docgen-nome')?.value || '').trim(),
             homeOffice: document.getElementById('docgen-home-office')?.checked === true,
             rxOrigem: (document.getElementById('docgen-rx-origem')?.value || 'sus').trim(),
@@ -23833,6 +23889,7 @@ Responda APENAS JSON válido:
   "cnpj": "",
   "rua": "",
   "num": "",
+  "complemento": "",
   "bairro": "",
   "cep": "",
   "cidade": "",
@@ -23898,6 +23955,7 @@ Responda APENAS JSON válido:
             setVal('docgen-cnpj', ext.cnpj);
             setVal('docgen-rua', ext.rua);
             setVal('docgen-num', ext.num);
+            if (limpo(ext.complemento)) window._docGenComplemento = limpo(ext.complemento);
             setVal('docgen-bairro', ext.bairro);
             setVal('docgen-cep', ext.cep);
             setVal('docgen-cidade', ext.cidade);
