@@ -11418,9 +11418,10 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
         registrarLog("Veredito Executado", `ID ${idProcessoAtual.substring(0,8)} modificado para ${statusSelecionado.toUpperCase()}`);
         fecharModal();
       } catch (erroDeRede) { 
-        showToast('Falha Crítica', 'Acesso negado no banco de dados da nuvem.', 'error'); 
-        botaoDeSalvar.innerHTML = textOriginalBotao; 
-      } 
+        showToast('Falha Crítica', erroDeRede?.message || 'Acesso negado no banco de dados da nuvem.', 'error'); 
+      } finally {
+        botaoDeSalvar.innerHTML = textOriginalBotao;
+      }
     };
 
     async function limparSubcolecaoAnexos(idPedido) {
@@ -17421,14 +17422,16 @@ REGRAS:
         if (!selOrig || !selMescla) return;
         const ignorar = new Set(['certificado_sivisa', 'alvara_oficial', 'licenca_pf_home', 'renovacao_licenca', 'designacao_rt_substituto']);
         let html = '<option value="">+ Escolher outra atividade para mesclar neste PDF...</option>';
-        Array.from(selOrig.children).forEach(node => {
+        Array.from(selOrig.children || []).forEach(node => {
             if (node.tagName === 'OPTGROUP') {
-                const opts = Array.from(node.options).filter(o => o.value && !ignorar.has(o.value));
+                const opts = Array.from(node.querySelectorAll('option')).filter(o => o.value && !ignorar.has(o.value));
                 if (opts.length > 0) {
-                    html += `<optgroup label="${escaparHtmlWA(node.label)}">` +
+                    html += `<optgroup label="${escaparHtmlWA(node.label || '')}">` +
                         opts.map(o => `<option value="${escaparHtmlWA(o.value)}">${escaparHtmlWA(o.text)}</option>`).join('') +
                         '</optgroup>';
                 }
+            } else if (node.tagName === 'OPTION' && node.value && !ignorar.has(node.value)) {
+                html += `<option value="${escaparHtmlWA(node.value)}">${escaparHtmlWA(node.text)}</option>`;
             }
         });
         selMescla.innerHTML = html;
