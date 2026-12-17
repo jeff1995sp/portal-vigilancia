@@ -707,7 +707,8 @@
       position: relative;
       overflow: hidden;
       text-align: center;
-      background:
+      background-color: #042f2e !important;
+      background-image:
         radial-gradient(circle at 50% 0%, rgba(253, 224, 71, 0.14), transparent 55%),
         linear-gradient(160deg, #042f2e 0%, #064e3b 38%, #065f46 70%, #022c22 100%);
       padding: 26px 22px 22px;
@@ -717,6 +718,7 @@
       box-shadow: 0 20px 45px rgba(2, 44, 34, 0.42), inset 0 0 0 4px rgba(253, 224, 71, 0.25);
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
+      color-adjust: exact !important;
     }
     .selo-holo-card::after {
       content: '';
@@ -1044,14 +1046,20 @@
       line-height: 1.5;
     }
 
-    /* IMPRESSÃO PERFEITA EM 1 ÚNICA PÁGINA A4 (ZERO PÁGINAS EM BRANCO!) */
+    /* IMPRESSÃO PERFEITA EM 1 ÚNICA PÁGINA A4 (FUNDO VERDE TOTAL — ZERO FUNDO BRANCO!) */
     #selo-print-stage { display: none; }
-    @page { size: A4 portrait; margin: 10mm; }
+    @page { size: A4 portrait; margin: 0; }
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
       html, body {
         margin: 0 !important;
         padding: 0 !important;
-        background: #ffffff !important;
+        background: #042f2e !important;
+        background-color: #042f2e !important;
         height: auto !important;
         overflow: visible !important;
       }
@@ -1060,17 +1068,32 @@
       }
       #selo-print-stage {
         display: block !important;
-        width: 100% !important;
-        max-width: 185mm !important;
+        width: 210mm !important;
+        max-width: 100% !important;
         margin: 0 auto !important;
         padding: 0 !important;
+        background: #042f2e !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
+      #selo-print-stage img.selo-print-canvas-img {
+        width: 100% !important;
+        height: auto !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
       #selo-print-stage .selo-holo-card {
         margin: 0 !important;
+        border-radius: 0 !important;
+        background-color: #042f2e !important;
+        background-image: linear-gradient(160deg, #042f2e 0%, #064e3b 45%, #022c22 100%) !important;
         box-shadow: none !important;
         page-break-inside: avoid !important;
+      }
+      #selo-print-stage .selo-holo-card::before {
+        display: none !important;
+        animation: none !important;
       }
       #selo-print-stage .selo-actions-bar,
       #selo-print-stage button {
@@ -1565,6 +1588,7 @@
               <input type="text" class="form-control" id="cnpj_empresa" data-clarity-unmask="true" placeholder="Digite seu CPF ou CNPJ" required oninput="window.maskCPFinCNPJ(this)" maxlength="18" />
 
               <div id="loading-cnpj" style="display:none; font-size: 0.82rem; color: var(--gov-blue); font-weight: 700; margin-bottom: 10px;"><i class="fas fa-spinner fa-spin"></i> Buscando dados na Receita Federal...</div>
+              <div id="aviso-ja-cadastrado" style="display:none; background:#eff6ff; border:1.5px solid #3b82f6; border-left:5px solid #1351b4; color:#1e3a8a; padding:13px 15px; border-radius:10px; font-size:0.86rem; margin-bottom:12px; text-align:left; line-height:1.45;"></div>
 
               <div id="msg-cpf-encontrado" class="cpf-success-msg">
                 <i class="fas fa-check-circle"></i> CPF LOCALIZADO NA BASE DA RECEITA!<br>
@@ -1659,6 +1683,7 @@
 
 
           <div id="area-pagamento" style="display: none;">
+            <div id="aviso-redirecionado-cadastro" style="display:none; background:#eff6ff; border:1.5px solid #60a5fa; border-left:5px solid #1351b4; color:#1e3a8a; padding:12px 15px; border-radius:10px; font-size:0.86rem; font-weight:700; margin-bottom:14px; text-align:left;"></div>
             <div style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid var(--border-soft); margin-bottom: 20px;">
               <h4 style="color: var(--gov-dark-blue); margin-bottom: 8px; font-size: 1rem;">Consultar Status do Processo</h4>
               <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px;">Digite seu CPF ou CNPJ para ver o andamento, gerar o PIX ou baixar a licença.</p>
@@ -2511,6 +2536,76 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+
+    async function buscarProcessoExistentePorDocumento(docFormatado, docLimpoRaw) {
+        const formatado = String(docFormatado || '').trim();
+        const limpo = String(docLimpoRaw || formatado).replace(/\D/g, '');
+        if (!formatado && !limpo) return null;
+
+        const candidatos = [];
+        const vistos = new Set();
+        const adicionarSnap = (snap) => {
+            snap.forEach(d => {
+                if (vistos.has(d.id)) return;
+                vistos.add(d.id);
+                const data = d.data() || {};
+                if (data.tipo === '🚨 DENÚNCIA') return;
+                candidatos.push({ id: d.id, data });
+            });
+        };
+
+        try {
+            if (formatado) {
+                const s1 = await getDocs(query(collection(db, "pedidos"), where("cnpj", "==", formatado)));
+                adicionarSnap(s1);
+            }
+            if (limpo && limpo !== formatado) {
+                const s2 = await getDocs(query(collection(db, "pedidos"), where("cnpj", "==", limpo)));
+                adicionarSnap(s2);
+            }
+        } catch (err) {
+            console.error("Erro ao verificar cadastro existente:", err);
+        }
+
+        if (candidatos.length === 0) return null;
+
+        const pesoStatus = (d) => {
+            if (d.pago === true || d.pago === "true") return 4;
+            if (d.aguardando_alvara === true || d.aguardando_alvara === "true") return 3;
+            if (String(d.valor || '').trim()) return 2;
+            return 1;
+        };
+        candidatos.sort((a, b) => {
+            const pa = pesoStatus(a.data), pb = pesoStatus(b.data);
+            if (pb !== pa) return pb - pa;
+            return (Number(b.data.timestamp) || 0) - (Number(a.data.timestamp) || 0);
+        });
+        return candidatos[0];
+    }
+
+    window.redirecionarParaProcessoExistente = function(docParaConsulta, infoExistente) {
+        const docFinal = (infoExistente && infoExistente.data && infoExistente.data.cnpj) || docParaConsulta;
+        const nomeEmp = (infoExistente && infoExistente.data && infoExistente.data.nome) || '';
+        const codProt = infoExistente && infoExistente.id
+            ? `COVISA-2026-${infoExistente.id.substring(0, 6).toUpperCase()}`
+            : '';
+
+        const bannerRedir = document.getElementById('aviso-redirecionado-cadastro');
+        if (bannerRedir) {
+            bannerRedir.style.display = 'block';
+            bannerRedir.innerHTML = `<i class="fas fa-check-circle" style="color:#1351b4;"></i> <strong>Cadastro já localizado!</strong> O documento <strong>${docFinal}</strong>${nomeEmp ? ' (' + nomeEmp.toUpperCase() + ')' : ''}${codProt ? ' — Protocolo <strong>' + codProt + '</strong>' : ''} já está cadastrado. Carregamos seu andamento automaticamente abaixo.`;
+        }
+
+        window.alternarAba('pagamento');
+        window.updateVisualSteps(2);
+        const inpCons = document.getElementById('consulta_cnpj');
+        if (inpCons) {
+            inpCons.value = docFinal;
+            window.maskCPFinCNPJ(inpCons);
+        }
+        const fCons = document.getElementById('form-consulta');
+        if (fCons) fCons.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    };
 
     window._consultarFirebaseRaioX = async function(docFormatado) {
         let temProcesso = false, statusTexto = 'Sem protocolo ativo — Regularização recomendada', temMulta = false, valorMulta = '';
@@ -4460,6 +4555,7 @@
         const verificarDocumentoAuto = async function(e) {
             let valLimpo = this.value.replace(/\D/g, '');
 
+            const avisoJaCad = document.getElementById('aviso-ja-cadastrado');
             if (valLimpo.length !== 11 && valLimpo.length !== 14) {
                 ultimoDocConsultado = "";
                 document.getElementById('dados-pj').style.display = 'none';
@@ -4468,6 +4564,7 @@
                 document.getElementById('endereco-automatico').style.display = 'none';
                 document.getElementById('map-container').style.display = 'none';
                 if (document.getElementById('raiox-inline-card')) document.getElementById('raiox-inline-card').style.display = 'none';
+                if (avisoJaCad) avisoJaCad.style.display = 'none';
 
                 let erroAntigo = document.getElementById('erro-cpf-msg');
                 if(erroAntigo) erroAntigo.remove();
@@ -4478,6 +4575,43 @@
 
             if (valLimpo === ultimoDocConsultado) return;
             ultimoDocConsultado = valLimpo;
+
+            // Verifica primeiro se este CPF/CNPJ já está cadastrado no portal
+            if (valLimpo.length === 14 || (valLimpo.length === 11 && window.validarCPF(valLimpo))) {
+                const loadEl = document.getElementById('loading-cnpj');
+                if (loadEl) {
+                    loadEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando cadastro e consultando base oficial...';
+                    loadEl.style.display = 'block';
+                }
+                const existente = await buscarProcessoExistentePorDocumento(this.value.trim(), valLimpo);
+                if (existente) {
+                    if (loadEl) loadEl.style.display = 'none';
+                    const dEx = existente.data || {};
+                    const codEx = `COVISA-2026-${existente.id.substring(0, 6).toUpperCase()}`;
+                    let stTxt = 'Em Análise Técnica';
+                    if (dEx.pago === true || dEx.pago === 'true') stTxt = 'Licença Aprovada (Pronta para Baixar + Selo)';
+                    else if (dEx.aguardando_alvara === true || dEx.aguardando_alvara === 'true') stTxt = 'Pagamento Confirmado (Emitindo Licença)';
+                    else if (dEx.valor) stTxt = `Guia PIX Liberada (${formatarMoedaSite(dEx.valor)})`;
+
+                    if (avisoJaCad) {
+                        avisoJaCad.style.display = 'block';
+                        avisoJaCad.innerHTML = `
+                            <div style="font-weight:900; color:#1351b4; margin-bottom:4px;"><i class="fas fa-info-circle"></i> Este CPF/CNPJ já possui processo cadastrado!</div>
+                            <div style="margin-bottom:8px;">
+                              <strong>${(dEx.nome || 'Cadastro Ativo').toUpperCase()}</strong><br>
+                              Protocolo: <strong style="font-family:monospace;">${codEx}</strong> • Status: <strong>${stTxt}</strong>
+                            </div>
+                            <button type="button" onclick="window.redirecionarParaProcessoExistente('${(dEx.cnpj || this.value.trim()).replace(/'/g, '')}')" class="btn-primary" style="padding:10px 14px; font-size:0.86rem;">
+                              <i class="fas fa-arrow-right"></i> Abrir Meu Processo / Guia / Selo Agora
+                            </button>`;
+                    }
+                    // Já redireciona automaticamente para a aba Consultar Andamento com tudo aberto!
+                    window.redirecionarParaProcessoExistente(this.value.trim(), existente);
+                    return;
+                } else if (avisoJaCad) {
+                    avisoJaCad.style.display = 'none';
+                }
+            }
 
             if (valLimpo.length === 11) {
                 let erroAntigo = document.getElementById('erro-cpf-msg');
@@ -4695,6 +4829,14 @@
           const cnpj = document.getElementById('cnpj_empresa').value;
           const valLimpo = cnpj.replace(/\D/g, '');
           const isPF = (valLimpo.length === 11);
+
+          // Impede cadastro duplicado se o CPF/CNPJ já tiver processo ativo
+          const jaExisteSubmit = await buscarProcessoExistentePorDocumento(cnpj, valLimpo);
+          if (jaExisteSubmit) {
+              if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+              window.redirecionarParaProcessoExistente(cnpj, jaExisteSubmit);
+              return;
+          }
 
           let nome = "";
           if(isPF) {
@@ -4929,10 +5071,9 @@
       document.getElementById('barra-progresso').style.display = 'none';
 
       try {
-        const q = query(collection(db, "pedidos"), where("cnpj", "==", cnpj));
-        const snapshot = await getDocs(q);
+        const encontradoCons = await buscarProcessoExistentePorDocumento(cnpj, cnpj.replace(/\D/g, ''));
 
-        if(snapshot.empty) {
+        if(!encontradoCons) {
           divMsg.style.background = '#f8d7da';
           divMsg.style.color = '#721c24';
           divMsg.style.borderColor = '#f5c6cb';
@@ -4940,9 +5081,8 @@
           return;
         }
 
-        const docData = snapshot.docs[0];
-        const p = docData.data();
-        const idDoc = docData.id;
+        const p = encontradoCons.data;
+        const idDoc = encontradoCons.id;
 
         window.idPedidoConsultaAtual = idDoc; 
         window.dadosPedidoAtual = p; 
@@ -5630,17 +5770,254 @@ Protocolo: ${codDen}`);
 
     // =========================================================================
     // IMPRESSÃO 1 PÁGINA + GERADOR DE PDF A4 OFICIAL DO SELO DE QUALIDADE
+    // FUNDO VERDE ESMERALDA 100% FULL-BLEED (ZERO FUNDO BRANCO NO PDF E NA IMPRESSÃO!)
     // =========================================================================
-    window.imprimirSeloOficial1Pagina = function() {
+    async function carregarImgParaCanvasSelo(url) {
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return null;
+        const blob = await resp.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        return await new Promise((resolve) => {
+          const im = new Image();
+          im.onload = () => { URL.revokeObjectURL(blobUrl); resolve(im); };
+          im.onerror = () => { URL.revokeObjectURL(blobUrl); resolve(null); };
+          im.src = blobUrl;
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function renderizarSeloOficialCanvasDataUrl(s) {
+      const W = 1240, H = 1754;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const roundRectPath = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      };
+
+      const fitTextCenter = (txt, y, maxW, fontSpec, maxPx, col) => {
+        let t = String(txt || '').replace(/\s+/g, ' ').trim();
+        let sz = maxPx;
+        ctx.fillStyle = col;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        while (sz > 14) {
+          ctx.font = fontSpec.replace('{sz}', sz);
+          if (ctx.measureText(t).width <= maxW) break;
+          sz -= 1;
+        }
+        ctx.fillText(t, W / 2, y);
+      };
+
+      const fitTextLeft = (txt, x, y, maxW, fontSpec, maxPx, col) => {
+        let t = String(txt || '').replace(/\s+/g, ' ').trim();
+        let sz = maxPx;
+        ctx.fillStyle = col;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        while (sz > 14) {
+          ctx.font = fontSpec.replace('{sz}', sz);
+          if (ctx.measureText(t).width <= maxW) break;
+          sz -= 1;
+        }
+        ctx.fillText(t, x, y);
+      };
+
+      // 1. Fundo Esmeralda 100% Full-Bleed (ZERO branco na página inteira)
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#042f2e');
+      grad.addColorStop(0.4, '#064e3b');
+      grad.addColorStop(0.75, '#065f46');
+      grad.addColorStop(1, '#022c22');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const radGlow = ctx.createRadialGradient(W / 2, 180, 40, W / 2, 180, 680);
+      radGlow.addColorStop(0, 'rgba(253, 224, 71, 0.16)');
+      radGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = radGlow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Molduras douradas duplas
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 8;
+      roundRectPath(34, 34, W - 68, H - 68, 28);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([12, 8]);
+      roundRectPath(54, 54, W - 108, H - 108, 20);
+      ctx.stroke();
+      ctx.restore();
+
+      // Marca d'água circular suave
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.08)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(W / 2, H * 0.52, 320, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(W / 2, H * 0.52, 285, 0, Math.PI * 2); ctx.stroke();
+
+      // Brasão Oficial SP
+      let curY = 150;
+      const brImg = await carregarImgParaCanvasSelo('imagens/5.png');
+      if (brImg) {
+        roundRectPath(W / 2 - 74, 84, 148, 148, 22);
+        ctx.fillStyle = '#fffdf5';
+        ctx.fill();
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        const sc = Math.min(124 / brImg.width, 124 / brImg.height);
+        const bw = brImg.width * sc, bh = brImg.height * sc;
+        ctx.drawImage(brImg, W / 2 - bw / 2, 158 - bh / 2, bw, bh);
+        curY = 268;
+      }
+
+      fitTextCenter('PREFEITURA DO MUNICÍPIO DE SÃO PAULO', curY, W - 180, '800 {sz}px Inter, Arial, sans-serif', 26, '#fef08a');
+      fitTextCenter('SECRETARIA MUNICIPAL DA SAÚDE  •  COORDENAÇÃO DE VIGILÂNCIA EM SAÚDE (COVISA / SIVISA)', curY + 34, W - 160, '700 {sz}px Inter, Arial, sans-serif', 18, '#d1fae5');
+
+      // Faixa dourada
+      const ribY = curY + 72;
+      const ribGrad = ctx.createLinearGradient(120, ribY, W - 120, ribY);
+      ribGrad.addColorStop(0, '#ca8a04');
+      ribGrad.addColorStop(0.5, '#facc15');
+      ribGrad.addColorStop(1, '#eab308');
+      roundRectPath(130, ribY, W - 260, 52, 26);
+      ctx.fillStyle = ribGrad;
+      ctx.fill();
+      fitTextCenter('SELO OFICIAL DE REGULARIDADE SANITÁRIA  •  2026 / 2027', ribY + 26, W - 300, '900 {sz}px Inter, Arial, sans-serif', 21, '#3b1d02');
+
+      // Título principal
+      fitTextCenter('ESTABELECIMENTO REGULARIZADO', ribY + 106, W - 160, '900 {sz}px Inter, Arial, sans-serif', 46, '#ffffff');
+      roundRectPath(W / 2 - 310, ribY + 138, 620, 42, 21);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+      ctx.fill();
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      fitTextCenter('✓  LICENÇA SANITÁRIA APROVADA  •  100% AUTÊNTICO', ribY + 159, 590, '800 {sz}px Inter, Arial, sans-serif', 19, '#a7f3d0');
+
+      // Placa de Dados do Estabelecimento (creme claro elegante com borda dourada)
+      const plateY = ribY + 206;
+      const plateH = 385;
+      roundRectPath(106, plateY, W - 212, plateH, 20);
+      ctx.fillStyle = '#f8fffc';
+      ctx.fill();
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      roundRectPath(108, plateY + 2, W - 216, 80, 18);
+      ctx.fillStyle = '#e6faf1';
+      ctx.fill();
+      fitTextCenter(s.nome, plateY + 42, W - 250, '900 {sz}px Inter, Arial, sans-serif', 27, '#064e3b');
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(126, plateY + 84); ctx.lineTo(W - 126, plateY + 84); ctx.stroke();
+
+      const drawKvCanvas = (lbl, val, xP, yP, maxW) => {
+        fitTextLeft(lbl, xP, yP, maxW, '800 {sz}px Inter, Arial, sans-serif', 15, '#64748b');
+        fitTextLeft(val, xP, yP + 26, maxW, '800 {sz}px Inter, Arial, sans-serif', 21, '#0f172a');
+      };
+      drawKvCanvas('CNPJ / CPF', s.doc, 140, plateY + 112, 460);
+      drawKvCanvas('PROTOCOLO OFICIAL COVISA', s.codProt, 640, plateY + 112, 460);
+      drawKvCanvas('ATIVIDADE / RAMO LICENCIADO', s.ramo, 140, plateY + 188, W - 280);
+      drawKvCanvas('ENDEREÇO LICENCIADO', s.endereco, 140, plateY + 262, W - 280);
+      drawKvCanvas('DATA DE EMISSÃO', s.emissao, 140, plateY + 332, 280);
+      drawKvCanvas('VÁLIDO ATÉ', s.validade, 470, plateY + 332, 280);
+      drawKvCanvas('SITUAÇÃO SANITÁRIA', 'REGULAR / ATIVO', 800, plateY + 332, 300);
+
+      // Bloco QR Code
+      const qrBoxY = plateY + plateH + 34;
+      const qrBoxH = 320;
+      roundRectPath(106, qrBoxY, W - 212, qrBoxH, 20);
+      ctx.fillStyle = 'rgba(2, 44, 34, 0.85)';
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      const qrFetchUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&format=png&data=${encodeURIComponent(s.qrUrl)}`;
+      const qrIm = await carregarImgParaCanvasSelo(qrFetchUrl);
+      roundRectPath(142, qrBoxY + 32, 256, 256, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      if (qrIm) ctx.drawImage(qrIm, 156, qrBoxY + 46, 228, 228);
+
+      fitTextLeft('VALIDAÇÃO OFICIAL POR QR CODE', 432, qrBoxY + 76, 660, '900 {sz}px Inter, Arial, sans-serif', 25, '#fde047');
+      fitTextLeft('Aponte a câmera do celular para confirmar em', 432, qrBoxY + 122, 660, '600 {sz}px Inter, Arial, sans-serif', 21, '#ecfdf5');
+      fitTextLeft('tempo real a autenticidade deste selo na base', 432, qrBoxY + 152, 660, '600 {sz}px Inter, Arial, sans-serif', 21, '#ecfdf5');
+      fitTextLeft('oficial da Vigilância Sanitária (COVISA SP).', 432, qrBoxY + 182, 660, '600 {sz}px Inter, Arial, sans-serif', 21, '#ecfdf5');
+      roundRectPath(432, qrBoxY + 216, 620, 56, 14);
+      ctx.fillStyle = '#065f46';
+      ctx.fill();
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      fitTextLeft('✓  STATUS: DOCUMENTO 100% AUTÊNTICO', 456, qrBoxY + 244, 580, '900 {sz}px Inter, Arial, sans-serif', 21, '#ffffff');
+
+      // Assinatura + Hash + Rodapé
+      const sigIm = await carregarImgParaCanvasSelo('imagens/DIRETORIA23.png');
+      if (sigIm) {
+        const sc = Math.min(400 / sigIm.width, 118 / sigIm.height);
+        const sw = sigIm.width * sc, sh = sigIm.height * sc;
+        roundRectPath(W / 2 - (sw + 44) / 2, H - 275, sw + 44, sh + 22, 14);
+        ctx.fillStyle = '#fffdf5';
+        ctx.fill();
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.drawImage(sigIm, W / 2 - sw / 2, H - 264, sw, sh);
+      }
+
+      fitTextCenter(`CHAVE DE AUTENTICIDADE: ${s.hash}   |   PROTOCOLO: ${s.codProt}`, H - 115, W - 160, '700 {sz}px monospace', 18, '#fde047');
+      fitTextCenter('Fixar em local visível ao público e à fiscalização sanitária • Lei Municipal nº 13.725/2004', H - 82, W - 160, '600 {sz}px Inter, Arial, sans-serif', 17, '#a7f3d0');
+
+      return canvas.toDataURL('image/png');
+    }
+
+    window.imprimirSeloOficial1Pagina = async function() {
+      const s = window._dadosSeloOficial;
       const card = document.getElementById('selo-oficial-card-print');
       const stage = document.getElementById('selo-print-stage');
-      if (!card || !stage) return window.print();
+      if (!stage) return window.print();
+
       stage.innerHTML = '';
-      stage.appendChild(card.cloneNode(true));
+      if (s) {
+        try {
+          const dataUrl = await renderizarSeloOficialCanvasDataUrl(s);
+          const imgPrint = document.createElement('img');
+          imgPrint.className = 'selo-print-canvas-img';
+          imgPrint.src = dataUrl;
+          imgPrint.alt = 'Selo Oficial COVISA';
+          await new Promise((res) => { imgPrint.onload = res; imgPrint.onerror = res; });
+          stage.appendChild(imgPrint);
+        } catch (_) {
+          if (card) stage.appendChild(card.cloneNode(true));
+        }
+      } else if (card) {
+        stage.appendChild(card.cloneNode(true));
+      }
+
       setTimeout(() => {
         window.print();
-        setTimeout(() => { stage.innerHTML = ''; }, 800);
-      }, 120);
+        setTimeout(() => { stage.innerHTML = ''; }, 1000);
+      }, 150);
     };
 
     window.baixarSeloOficialPDF = async function() {
@@ -5678,105 +6055,115 @@ Protocolo: ${codDen}`);
           page.drawText(t, { x: xPos, y: yPos, size: sz, font, color: col });
         };
 
+        const corVerdeBase = rgb(0.014, 0.184, 0.145);
         const corVerdeEscuro = rgb(0.02, 0.25, 0.19);
         const corVerdeMed = rgb(0.03, 0.37, 0.27);
         const corOuro = rgb(0.84, 0.65, 0.08);
         const corOuroClaro = rgb(0.99, 0.90, 0.48);
         const corBranco = rgb(1, 1, 1);
+        const corIvory = rgb(0.995, 0.99, 0.96);
         const corTextoEsc = rgb(0.08, 0.12, 0.18);
         const corCinza = rgb(0.36, 0.42, 0.50);
 
-        // Fundo institucional esmeralda com molduras duplas douradas
-        page.drawRectangle({ x: 22, y: 22, width: width - 44, height: height - 44, color: corVerdeEscuro, borderColor: corOuro, borderWidth: 3.2 });
-        page.drawRectangle({ x: 32, y: 32, width: width - 64, height: height - 64, borderColor: corOuroClaro, borderWidth: 1.0 });
-        page.drawRectangle({ x: 38, y: 38, width: width - 76, height: height - 76, color: corVerdeMed, opacity: 0.35 });
+        // 1. Pinta 100% da folha A4 de verde esmeralda (ZERO fundo branco / margem branca!)
+        page.drawRectangle({ x: 0, y: 0, width, height, color: corVerdeBase });
+        page.drawRectangle({ x: 16, y: 16, width: width - 32, height: height - 32, color: corVerdeEscuro, borderColor: corOuro, borderWidth: 3.4 });
+        page.drawRectangle({ x: 26, y: 26, width: width - 52, height: height - 52, borderColor: corOuroClaro, borderWidth: 1.0 });
+        page.drawRectangle({ x: 32, y: 32, width: width - 64, height: height - 64, color: corVerdeMed, opacity: 0.38 });
 
         // Marca d'água circular suave central
         page.drawCircle({ x: width / 2, y: height * 0.48, size: 155, borderColor: corOuroClaro, borderWidth: 1.6, borderOpacity: 0.08 });
         page.drawCircle({ x: width / 2, y: height * 0.48, size: 140, borderColor: corBranco, borderWidth: 0.8, borderOpacity: 0.06 });
 
+        const embedSafeImg = async (url) => {
+          try {
+            const resp = await fetch(url);
+            if (!resp.ok) return null;
+            const buf = await resp.arrayBuffer();
+            try { return await pdfDoc.embedPng(buf); } catch (_) { return await pdfDoc.embedJpg(buf); }
+          } catch (_) { return null; }
+        };
+
         // Brasão Oficial + Cabeçalho Prefeitura SP / COVISA
         let topY = height - 62;
-        try {
-          const brBytes = await fetch('imagens/5.png').then(r => r.ok ? r.arrayBuffer() : null);
-          if (brBytes) {
-            const brImg = await pdfDoc.embedPng(brBytes);
-            const bd = brImg.scaleToFit(62, 62);
-            page.drawRectangle({ x: (width - 74) / 2, y: topY - 56, width: 74, height: 74, color: corBranco, borderColor: corOuro, borderWidth: 1.6 });
-            page.drawImage(brImg, { x: (width - bd.width) / 2, y: topY - 56 + (74 - bd.height) / 2, width: bd.width, height: bd.height });
-            topY -= 76;
-          }
-        } catch (_) {}
+        const brImg = await embedSafeImg('imagens/5.png');
+        if (brImg) {
+          const bd = brImg.scaleToFit(62, 62);
+          page.drawRectangle({ x: (width - 74) / 2, y: topY - 56, width: 74, height: 74, color: corIvory, borderColor: corOuro, borderWidth: 1.8 });
+          page.drawImage(brImg, { x: (width - bd.width) / 2, y: topY - 56 + (74 - bd.height) / 2, width: bd.width, height: bd.height });
+          topY -= 76;
+        }
 
         drawCenterFit('PREFEITURA DO MUNICÍPIO DE SÃO PAULO', topY, fontBold, 11.5, width - 100, corOuroClaro);
         drawCenterFit('SECRETARIA MUNICIPAL DA SAÚDE  •  COORDENAÇÃO DE VIGILÂNCIA EM SAÚDE (COVISA / SIVISA)', topY - 16, fontBold, 8.2, width - 100, rgb(0.84, 0.98, 0.92));
 
         // Faixa Dourada de Destaque
         const ribY = topY - 52;
-        page.drawRectangle({ x: 64, y: ribY, width: width - 128, height: 24, color: corOuro });
-        drawCenterFit('SELO OFICIAL DE REGULARIDADE SANITÁRIA  •  2026 / 2027', ribY + 8, fontBold, 9.6, width - 144, rgb(0.18, 0.09, 0.01));
+        page.drawRectangle({ x: 58, y: ribY, width: width - 116, height: 24, color: corOuro });
+        drawCenterFit('SELO OFICIAL DE REGULARIDADE SANITÁRIA  •  2026 / 2027', ribY + 8, fontBold, 9.6, width - 136, rgb(0.18, 0.09, 0.01));
 
         // Título Principal
-        drawCenterFit('ESTABELECIMENTO REGULARIZADO', ribY - 30, fontBold, 20.0, width - 96, corBranco);
-        drawCenterFit('LICENÇA SANITÁRIA APROVADA  •  DOCUMENTO 100% AUTÊNTICO', ribY - 49, fontBold, 9.5, width - 100, rgb(0.65, 0.96, 0.82));
+        drawCenterFit('ESTABELECIMENTO REGULARIZADO', ribY - 30, fontBold, 20.0, width - 92, corBranco);
+        drawCenterFit('LICENÇA SANITÁRIA APROVADA  •  DOCUMENTO 100% AUTÊNTICO', ribY - 49, fontBold, 9.5, width - 96, rgb(0.65, 0.96, 0.82));
 
-        // Placa Branca Central com Dados Completos do Estabelecimento
+        // Placa Central com Dados Completos do Estabelecimento
         const plateTop = ribY - 68;
         const plateH = 178;
-        page.drawRectangle({ x: 52, y: plateTop - plateH, width: width - 104, height: plateH, color: corBranco, borderColor: corOuro, borderWidth: 2.0 });
-        page.drawRectangle({ x: 52, y: plateTop - 38, width: width - 104, height: 38, color: rgb(0.93, 0.99, 0.96) });
-        drawCenterFit(s.nome, plateTop - 24, fontBold, 12.2, width - 124, corVerdeEscuro);
-        page.drawLine({ start: { x: 64, y: plateTop - 39 }, end: { x: width - 64, y: plateTop - 39 }, thickness: 1, color: corOuro });
+        page.drawRectangle({ x: 48, y: plateTop - plateH, width: width - 96, height: plateH, color: corIvory, borderColor: corOuro, borderWidth: 2.0 });
+        page.drawRectangle({ x: 48, y: plateTop - 38, width: width - 96, height: 38, color: rgb(0.91, 0.985, 0.95) });
+        drawCenterFit(s.nome, plateTop - 24, fontBold, 12.2, width - 118, corVerdeEscuro);
+        page.drawLine({ start: { x: 60, y: plateTop - 39 }, end: { x: width - 60, y: plateTop - 39 }, thickness: 1, color: corOuro });
 
         const drawKv = (lbl, val, xP, yP, maxW) => {
           page.drawText(safe(lbl), { x: xP, y: yP, size: 7.2, font: fontBold, color: corCinza });
           drawLeftFit(val, xP, yP - 13, fontBold, 9.6, maxW, corTextoEsc);
         };
-        drawKv('CNPJ / CPF', s.doc, 68, plateTop - 58, 220);
-        drawKv('PROTOCOLO OFICIAL COVISA', s.codProt, 310, plateTop - 58, 220);
-        drawKv('ATIVIDADE / RAMO LICENCIADO', s.ramo, 68, plateTop - 94, width - 136);
-        drawKv('ENDEREÇO LICENCIADO', s.endereco, 68, plateTop - 130, width - 136);
-        drawKv('DATA DE EMISSÃO', s.emissao, 68, plateTop - 160, 140);
-        drawKv('VÁLIDO ATÉ', s.validade, 228, plateTop - 160, 140);
-        drawKv('SITUAÇÃO SANITÁRIA', 'REGULAR / ATIVO', 388, plateTop - 160, 140);
+        drawKv('CNPJ / CPF', s.doc, 64, plateTop - 58, 224);
+        drawKv('PROTOCOLO OFICIAL COVISA', s.codProt, 308, plateTop - 58, 224);
+        drawKv('ATIVIDADE / RAMO LICENCIADO', s.ramo, 64, plateTop - 94, width - 128);
+        drawKv('ENDEREÇO LICENCIADO', s.endereco, 64, plateTop - 130, width - 128);
+        drawKv('DATA DE EMISSÃO', s.emissao, 64, plateTop - 160, 145);
+        drawKv('VÁLIDO ATÉ', s.validade, 226, plateTop - 160, 145);
+        drawKv('SITUAÇÃO SANITÁRIA', 'REGULAR / ATIVO', 388, plateTop - 160, 145);
 
         // Bloco Central do QR Code Oficial (Grande, Nítido, Emoldurado em Ouro)
         const qrBoxY = plateTop - plateH - 168;
-        page.drawRectangle({ x: 52, y: qrBoxY, width: width - 104, height: 152, color: rgb(0.015, 0.19, 0.145), borderColor: corOuroClaro, borderWidth: 1.2 });
-        try {
-          const qrFetchUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&format=png&data=${encodeURIComponent(s.qrUrl)}`;
-          const qrBytes = await fetch(qrFetchUrl).then(r => r.ok ? r.arrayBuffer() : null);
-          if (qrBytes) {
-            const qrImg = await pdfDoc.embedPng(qrBytes);
-            page.drawRectangle({ x: 70, y: qrBoxY + 14, width: 124, height: 124, color: corBranco, borderColor: corOuro, borderWidth: 2 });
-            page.drawImage(qrImg, { x: 77, y: qrBoxY + 21, width: 110, height: 110 });
-          }
-        } catch (_) {}
+        page.drawRectangle({ x: 48, y: qrBoxY, width: width - 96, height: 152, color: rgb(0.015, 0.19, 0.145), borderColor: corOuroClaro, borderWidth: 1.2 });
+        const qrImg = await embedSafeImg(`https://api.qrserver.com/v1/create-qr-code/?size=260x260&format=png&data=${encodeURIComponent(s.qrUrl)}`);
+        if (qrImg) {
+          page.drawRectangle({ x: 66, y: qrBoxY + 14, width: 124, height: 124, color: corBranco, borderColor: corOuro, borderWidth: 2 });
+          page.drawImage(qrImg, { x: 73, y: qrBoxY + 21, width: 110, height: 110 });
+        }
 
-        drawLeftFit('VALIDAÇÃO OFICIAL POR QR CODE', 214, qrBoxY + 118, fontBold, 11.0, 315, corOuroClaro);
-        drawLeftFit('Aponte a câmera do celular para confirmar em', 214, qrBoxY + 97, fontReg, 9.4, 315, corBranco);
-        drawLeftFit('tempo real a autenticidade deste selo na base', 214, qrBoxY + 83, fontReg, 9.4, 315, corBranco);
-        drawLeftFit('oficial da Vigilância Sanitária (COVISA SP).', 214, qrBoxY + 69, fontReg, 9.4, 315, corBranco);
-        page.drawRectangle({ x: 214, y: qrBoxY + 30, width: 295, height: 26, color: rgb(0.05, 0.45, 0.31), borderColor: rgb(0.35, 0.90, 0.68), borderWidth: 0.9 });
-        drawLeftFit('STATUS: DOCUMENTO 100% AUTÊNTICO', 226, qrBoxY + 39, fontBold, 9.2, 275, corBranco);
+        drawLeftFit('VALIDAÇÃO OFICIAL POR QR CODE', 210, qrBoxY + 118, fontBold, 11.0, 320, corOuroClaro);
+        drawLeftFit('Aponte a câmera do celular para confirmar em', 210, qrBoxY + 97, fontReg, 9.4, 320, corBranco);
+        drawLeftFit('tempo real a autenticidade deste selo na base', 210, qrBoxY + 83, fontReg, 9.4, 320, corBranco);
+        drawLeftFit('oficial da Vigilância Sanitária (COVISA SP).', 210, qrBoxY + 69, fontReg, 9.4, 320, corBranco);
+        page.drawRectangle({ x: 210, y: qrBoxY + 30, width: 300, height: 26, color: rgb(0.05, 0.45, 0.31), borderColor: rgb(0.35, 0.90, 0.68), borderWidth: 0.9 });
+        drawLeftFit('STATUS: DOCUMENTO 100% AUTÊNTICO', 222, qrBoxY + 39, fontBold, 9.2, 278, corBranco);
 
         // Assinatura Oficial Centralizada + Chave Criptográfica
-        try {
-          const sigBytes = await fetch('imagens/DIRETORIA23.png').then(r => r.ok ? r.arrayBuffer() : null);
-          if (sigBytes) {
-            const sigImg = await pdfDoc.embedPng(sigBytes);
-            const sd = sigImg.scaleToFit(210, 62);
-            page.drawRectangle({ x: (width - (sd.width + 24)) / 2, y: 76, width: sd.width + 24, height: sd.height + 10, color: corBranco, borderColor: corOuro, borderWidth: 1.0 });
-            page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 81, width: sd.width, height: sd.height });
-          }
-        } catch (_) {}
+        const sigImg = await embedSafeImg('imagens/DIRETORIA23.png');
+        if (sigImg) {
+          const sd = sigImg.scaleToFit(210, 62);
+          page.drawRectangle({ x: (width - (sd.width + 24)) / 2, y: 76, width: sd.width + 24, height: sd.height + 10, color: corIvory, borderColor: corOuro, borderWidth: 1.0 });
+          page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 81, width: sd.width, height: sd.height });
+        }
 
-        drawCenterFit(`CHAVE DE AUTENTICIDADE: ${s.hash}   |   PROTOCOLO: ${s.codProt}`, 56, fontMono, 8.0, width - 90, corOuroClaro);
-        drawCenterFit('Fixar em local visível ao público e à fiscalização sanitária • Lei Municipal nº 13.725/2004', 42, fontReg, 7.6, width - 90, rgb(0.82, 0.95, 0.90));
+        drawCenterFit(`CHAVE DE AUTENTICIDADE: ${s.hash}   |   PROTOCOLO: ${s.codProt}`, 54, fontMono, 8.0, width - 84, corOuroClaro);
+        drawCenterFit('Fixar em local visível ao público e à fiscalização sanitária • Lei Municipal nº 13.725/2004', 40, fontReg, 7.6, width - 84, rgb(0.82, 0.95, 0.90));
 
         const pdfBytes = await pdfDoc.save();
         const docNum = String(s.doc || s.codProt).replace(/\D/g, '') || 'COVISA';
-        download(pdfBytes, `Selo_Oficial_COVISA_${docNum}.pdf`, "application/pdf");
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const dlUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = `Selo_Oficial_COVISA_${docNum}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(dlUrl), 4000);
       } catch (err) {
         console.error(err);
         alert("Erro ao gerar o PDF do Selo Oficial. Tente novamente.");
