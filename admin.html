@@ -12803,6 +12803,8 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
     };
 
     window.limparFormularioDocGen = () => {
+        window._docGenReceitaExtra = null;
+        window._docGenTiposExtras = [];
         ['docgen-process-selector', 'docgen-wa-selector', 'docgen-cnpj', 'docgen-protocolo', 'docgen-nome',
          'docgen-rua', 'docgen-num', 'docgen-bairro', 'docgen-cep', 'docgen-cidade', 'docgen-ramo',
          'docgen-valor', 'docgen-artigo', 'docgen-pix-code', 'docgen-corpo', 'docgen-titulo-custom',
@@ -13001,38 +13003,136 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
         }
     };
 
-    window.importarProcessoNoDocGen = (procId) => {
+    window._docGenReceitaExtra = null;
+    window._docGenTiposExtras = [];
+
+    function definirValorSelectRiscoDocGen(riscoTexto) {
+        const selR = document.getElementById('docgen-risco');
+        if (!selR || !riscoTexto) return;
+        const valLimpo = String(riscoTexto).trim();
+        let optEx = Array.from(selR.options).find(o => o.value.toUpperCase() === valLimpo.toUpperCase());
+        if (!optEx) {
+            optEx = document.createElement('option');
+            optEx.value = valLimpo;
+            optEx.text = valLimpo;
+            selR.insertBefore(optEx, selR.firstChild);
+        }
+        selR.value = optEx.value;
+    }
+
+    window.importarProcessoNoDocGen = async (procId, opts = null) => {
         if (!procId) return;
         const p = todosProcessos.find(x => x.id === procId);
         if (!p) return;
 
-        document.getElementById('docgen-cnpj').value = p.cnpj || '';
-        document.getElementById('docgen-protocolo').value = `COVISA-2026-${p.id.substring(0, 6).toUpperCase()}`;
-        document.getElementById('docgen-nome').value = p.nome || '';
-        document.getElementById('docgen-rua').value = p.rua || '';
-        document.getElementById('docgen-num').value = p.num || '';
-        document.getElementById('docgen-bairro').value = p.bairro || '';
-        document.getElementById('docgen-cep').value = p.cep || '';
-        document.getElementById('docgen-cidade').value = p.cidadeUF || '';
-        document.getElementById('docgen-ramo').value = p.tipo || '';
-        document.getElementById('docgen-valor').value = p.valor || '';
-        if (p.telefone) document.getElementById('docgen-telefone').value = p.telefone;
-        if (p.motivo_cliente) document.getElementById('docgen-corpo').value = p.motivo_cliente;
-        else document.getElementById('docgen-corpo').value = '';
+        const cnpjLimpo = String(p.cnpj || '').replace(/\D/g, '');
+        let rec = (cnpjLimpo.length === 14 && window._receitaCacheDossie) ? (window._receitaCacheDossie[cnpjLimpo] || null) : null;
+        if (!rec && cnpjLimpo.length === 14 && typeof obterReceitaCompletaCnpj === 'function') {
+            try { rec = await obterReceitaCompletaCnpj(p.cnpj); } catch (_) {}
+        }
+
+        const cm = opts?.camposModal || null;
+        const protoOficial = (typeof obterProtocoloOficialProcesso === 'function')
+            ? obterProtocoloOficialProcesso(p.id, p)
+            : `COVISA-2026-${p.id.substring(0, 6).toUpperCase()}`;
+
+        const endRec = rec ? [rec.logradouro, rec.numero ? `Nº ${rec.numero}` : '', rec.complemento].filter(Boolean).join(', ') : '';
+        const endFinal = (cm?.endereco) || endRec || [p.rua, p.num ? `Nº ${p.num}` : ''].filter(Boolean).join(', ') || p.endereco || '';
+        const bairroFinal = (cm?.bairro) || rec?.bairro || p.bairro || '';
+        const cepFinal = (cm?.cep) || rec?.cep || p.cep || '';
+        const cidRec = rec && rec.municipio ? `${rec.municipio}${rec.uf ? ' - ' + rec.uf : ''}` : '';
+        const cidFinal = (cm?.cidade) || cidRec || p.cidadeUF || 'São Paulo - SP';
+        const cnaeFinal = (cm?.cnae) || rec?.cnae_principal || p.cnae || '';
+        const respFinal = (cm?.resp) || p.responsavel || rec?.resp_legal || '';
+        const telFinal = (cm?.telefone) || p.telefone || rec?.telefone || '';
+        const fantFinal = (cm?.fantasia) || rec?.nome_fantasia || '';
+        const enq = (typeof classificarEnquadramentoPorCnae === 'function')
+            ? classificarEnquadramentoPorCnae(cnaeFinal || p.tipo, p.tipo, p.nome || rec?.razao_social || '', rec?.natureza_juridica || '')
+            : { chave: 'geral_cnae', modeloSugerido: 'certificado_sivisa', risco: 'MÉDIO RISCO SANITÁRIO' };
+        const riscoFinal = (cm?.risco) || enq.risco || '';
+
+        const setD = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setD('docgen-cnpj', p.cnpj || '');
+        setD('docgen-protocolo', protoOficial);
+        setD('docgen-nome', p.nome || rec?.razao_social || '');
+        setD('docgen-rua', endFinal);
+        setD('docgen-num', '');
+        setD('docgen-bairro', bairroFinal);
+        setD('docgen-cep', cepFinal);
+        setD('docgen-cidade', cidFinal);
+        setD('docgen-ramo', p.tipo || enq.tituloCurto || '');
+        setD('docgen-cnae', cnaeFinal);
+        setD('docgen-rt', respFinal);
+        setD('docgen-valor', p.valor || '');
+        setD('docgen-telefone', telFinal);
+        setD('docgen-corpo', p.motivo_cliente || '');
+        definirValorSelectRiscoDocGen(riscoFinal);
 
         inicializarDatasPadraoDocGen(false);
-        showToast("Dados Importados", `Dados de "${p.nome}" preenchidos automaticamente.`, "success");
+        if (cm?.validade) setD('docgen-validade', cm.validade);
+
+        // Salva metadados completos da Receita Federal + atividades mescladas para sair IGUAL ao Dossiê/Cliente!
+        window._docGenReceitaExtra = {
+            cnpjLimpo,
+            protocolo: protoOficial,
+            nomeFantasia: fantFinal,
+            naturezaJuridica: rec?.natureza_juridica || '',
+            porte: rec?.porte || '',
+            dataAbertura: rec?.data_abertura || '',
+            situacaoReceita: rec?.situacao || 'ATIVA',
+            cnaeSecundario: rec?.cnae_secundarios || '',
+            respLegal: respFinal,
+            endereco: endFinal,
+            risco: riscoFinal
+        };
+        window._docGenTiposExtras = Array.isArray(opts?.tiposExtras) ? [...opts.tiposExtras] : [];
+
+        // Seleciona exatamente o mesmo modelo do Dossiê (ou o modelo ideal do CNAE)
+        const modeloAlvo = (opts?.tipoModelo)
+            || (cnpjLimpo.length === 11 && enq.chave === 'geral_cnae' ? 'licenca_pf_home' : (enq.modeloSugerido || 'certificado_sivisa'));
+        if (typeof window.selecionarTipoDocumento === 'function' && modeloAlvo) {
+            const btnCard = document.querySelector(`.docgen-type-card[data-doctype="${modeloAlvo}"]`);
+            window.selecionarTipoDocumento(modeloAlvo, btnCard || null);
+            if (btnCard) btnCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        showToast("Dados Completos Sincronizados", `Modelo e dados da Receita de "${p.nome}" carregados idênticos ao Dossiê.`, "success");
+
+        if (opts?.autoPreview && typeof window.gerarDocumentoOficialPDF === 'function') {
+            setTimeout(() => window.gerarDocumentoOficialPDF(false), 180);
+        }
     };
 
     window.abrirProcessoAtualNoDocGen = () => {
         if (!idProcessoAtual) return;
         const id = idProcessoAtual;
+        const getM = (elId) => (document.getElementById(elId)?.value || '').trim();
+        const tipoSelDossie = getM('modal-doc-tipo-select') || '';
+        const tiposExtrasDossie = Array.isArray(window._modalDocTiposExtras) ? [...window._modalDocTiposExtras] : [];
+        const camposModal = {
+            cnae: getM('modal-pdf-cnae'),
+            resp: getM('modal-pdf-resp'),
+            endereco: getM('modal-pdf-endereco'),
+            bairro: getM('modal-pdf-bairro'),
+            cep: getM('modal-pdf-cep'),
+            cidade: getM('modal-pdf-cidade'),
+            telefone: getM('modal-pdf-telefone'),
+            fantasia: getM('modal-pdf-fantasia'),
+            risco: getM('modal-pdf-risco'),
+            validade: getM('modal-pdf-validade')
+        };
+
         fecharModal();
         const navBtn = document.getElementById('nav-item-docgen');
         switchView('view-docgen', navBtn);
         const sel = document.getElementById('docgen-process-selector');
         if (sel) sel.value = id;
-        importarProcessoNoDocGen(id);
+        importarProcessoNoDocGen(id, {
+            tipoModelo: tipoSelDossie,
+            tiposExtras: tiposExtrasDossie,
+            camposModal,
+            autoPreview: true
+        });
     };
 
     window.buscarCnpjNoDocGen = async () => {
@@ -15266,7 +15366,11 @@ REGRAS:
         drawKv(ehHomePF ? 'PROFISSIONAL HABILITADO (PESSOA FÍSICA)' : 'RAZÃO SOCIAL / ESTABELECIMENTO', (dados.nome || 'NÃO INFORMADO').toUpperCase(), 48, y - 32, 330);
         drawKv(docLabel, cnpjComSit, 392, y - 32, 155);
 
-        const fantasiaOuNat = [dados.nomeFantasia, dados.naturezaJuridica].filter(Boolean).join(' • ') || (dados.ramo || 'ESTABELECIMENTO REGULAR');
+        const _nfClean = String(dados.nomeFantasia || '').trim();
+        const _njClean = String(dados.naturezaJuridica || '').trim();
+        const fantasiaOuNat = (_nfClean && _njClean && _nfClean.toUpperCase().includes(_njClean.toUpperCase()))
+            ? _nfClean
+            : ([_nfClean, _njClean].filter(Boolean).join(' • ') || (dados.ramo || 'ESTABELECIMENTO REGULAR'));
         drawKv('NOME FANTASIA / NATUREZA JURÍDICA', fantasiaOuNat.toUpperCase(), 48, y - 62, 330);
         drawKv('DATA DE ABERTURA / PORTE', [dados.dataAbertura ? `Abertura: ${dados.dataAbertura}` : '', dados.porte || ''].filter(Boolean).join(' • ') || 'CADASTRO ATIVO', 392, y - 62, 155);
 
@@ -16891,7 +16995,14 @@ REGRAS:
         const respTecnico = (dados.rt && (dados.rt !== dados.respLegal || rtTemConselho))
             ? dados.rt
             : (enq.rtTextoPadrao || 'DISPENSADO / CONFORME ENQUADRAMENTO CNAE (PORT. SMS 266/2025)');
-        const naturezaTxt = [dados.nomeFantasia, dados.naturezaJuridica, dados.porte].filter(Boolean).join(' • ') || 'PESSOA JURÍDICA REGULARIZADA';
+        const _sNf = String(dados.nomeFantasia || '').trim();
+        const _sNj = String(dados.naturezaJuridica || '').trim();
+        const _sPt = String(dados.porte || '').trim();
+        const _sParts = [];
+        if (_sNf) _sParts.push(_sNf);
+        if (_sNj && !_sNf.toUpperCase().includes(_sNj.toUpperCase())) _sParts.push(_sNj);
+        if (_sPt && !_sParts.join(' ').toUpperCase().includes(_sPt.toUpperCase())) _sParts.push(_sPt);
+        const naturezaTxt = _sParts.join(' • ') || 'PESSOA JURÍDICA REGULARIZADA';
 
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
         const sigImg = dados.usarAssinaturaFixa !== false ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
@@ -17963,10 +18074,35 @@ REGRAS:
 
     function coletarDadosDocGen() {
         inicializarDatasPadraoDocGen(false);
+        const cnpjAtual = (document.getElementById('docgen-cnpj')?.value || '').trim();
+        const cnpjDigits = cnpjAtual.replace(/\D/g, '');
+        const protoAtual = (document.getElementById('docgen-protocolo')?.value || '').trim() || `COVISA-2026-${Date.now().toString().slice(-6)}`;
+        const rxMeta = (window._docGenReceitaExtra && (
+            (cnpjDigits && window._docGenReceitaExtra.cnpjLimpo === cnpjDigits) ||
+            (window._docGenReceitaExtra.protocolo && window._docGenReceitaExtra.protocolo === protoAtual)
+        )) ? window._docGenReceitaExtra : null;
+        const recCacheFallback = (!rxMeta && cnpjDigits.length === 14 && window._receitaCacheDossie) ? (window._receitaCacheDossie[cnpjDigits] || null) : null;
+        const ruaVal = (document.getElementById('docgen-rua')?.value || '').trim();
+        const numVal = (document.getElementById('docgen-num')?.value || '').trim();
+        const endCompletoDoc = numVal ? `${ruaVal}${ruaVal ? ', Nº ' : ''}${numVal}` : (ruaVal || rxMeta?.endereco || '');
+        const rtVal = (document.getElementById('docgen-rt')?.value || '').trim();
+        const tiposExtrasAtuais = rxMeta && Array.isArray(window._docGenTiposExtras)
+            ? window._docGenTiposExtras.filter(x => x && x !== docGenTipoAtual)
+            : [];
+
         return {
             tipo: docGenTipoAtual,
-            protocolo: (document.getElementById('docgen-protocolo')?.value || '').trim() || `COVISA-2026-${Date.now().toString().slice(-6)}`,
-            cnpj: (document.getElementById('docgen-cnpj')?.value || '').trim(),
+            tiposExtras: tiposExtrasAtuais,
+            protocolo: protoAtual,
+            cnpj: cnpjAtual,
+            nomeFantasia: rxMeta?.nomeFantasia || recCacheFallback?.nome_fantasia || '',
+            naturezaJuridica: rxMeta?.naturezaJuridica || recCacheFallback?.natureza_juridica || '',
+            porte: rxMeta?.porte || recCacheFallback?.porte || '',
+            dataAbertura: rxMeta?.dataAbertura || recCacheFallback?.data_abertura || '',
+            situacaoReceita: rxMeta?.situacaoReceita || recCacheFallback?.situacao || '',
+            cnaeSecundario: rxMeta?.cnaeSecundario || recCacheFallback?.cnae_secundarios || '',
+            respLegal: rtVal || rxMeta?.respLegal || recCacheFallback?.resp_legal || '',
+            endereco: endCompletoDoc,
             nome: (document.getElementById('docgen-nome')?.value || '').trim(),
             homeOffice: document.getElementById('docgen-home-office')?.checked === true,
             rxOrigem: (document.getElementById('docgen-rx-origem')?.value || 'sus').trim(),
@@ -18141,6 +18277,7 @@ REGRAS:
 
             const docLimpo = (dados.cnpj || dados.crm || dados.protocolo).replace(/[^a-zA-Z0-9]/g, '') || 'COVISA';
             const prefixos = {
+                certificado_sivisa: 'Certificado_Regularidade_SIVISA',
                 receita_sus: 'Receita_Comum_SUS',
                 receita_odonto: 'Receita_Odontologica',
                 receita_branca: 'Receita_Controle_Especial_C1',
@@ -22393,6 +22530,17 @@ Responda APENAS JSON válido:
         { num: '34F', id: 'farmacia_manipulacao', cat: 'comercios', engine: 'alvara', theme: 'theme-purple', icon: 'fa-mortar-pestle', title: 'Alvará Farm. Manipulação', sub: 'RDC 67/07 / Magistral' },
         { num: '34G', id: 'casa_idosos', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-hands-helping', title: 'Alvará Casa Repouso / ILPI', sub: 'RDC 502/21 / Idosos' },
         { num: '34H', id: 'escola_creche', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-school', title: 'Lic. Escola / Creche', sub: 'Biossegurança Escolar' },
+        { num: '34I', id: 'laboratorio_clinico', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-vials', title: 'Alvará Laboratório / Coleta', sub: 'RDC 786/23 / Análises' },
+        { num: '34J', id: 'radiologia_imagem', cat: 'comercios', engine: 'alvara', theme: 'theme-purple', icon: 'fa-x-ray', title: 'Alvará Radiologia / Imagem', sub: 'RDC 611/22 / Proteção RX' },
+        { num: '34K', id: 'sala_vacinacao', cat: 'comercios', engine: 'alvara', theme: 'theme-green', icon: 'fa-syringe', title: 'Alvará Sala de Vacinação', sub: 'RDC 197/17 / Rede de Frio' },
+        { num: '34L', id: 'otica_produtos_saude', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-glasses', title: 'Lic. Ótica & Prod. Saúde', sub: 'Lentes / Correlatos ANVISA' },
+        { num: '34M', id: 'hotel_pousada', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-hotel', title: 'Lic. Hotel, Motel & Pousada', sub: 'Hospedagem / Rouparia' },
+        { num: '34N', id: 'lavanderia', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-tshirt', title: 'Lic. Lavanderia & Tinturaria', sub: 'Higienização Têxtil' },
+        { num: '34O', id: 'dedetizadora', cat: 'comercios', engine: 'alvara', theme: 'theme-green', icon: 'fa-bug', title: 'Lic. Controle de Pragas', sub: 'RDC 622/22 / Dedetizadora' },
+        { num: '34P', id: 'transporte_alimentos', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-truck', title: 'Lic. Transporte & Logística', sub: 'Port. CVS 15/91 / Estoque' },
+        { num: '34Q', id: 'associacao_cultural', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-theater-masks', title: 'Cert. Associação / Cultura', sub: 'Espaço Cultural & Eventos' },
+        { num: '34R', id: 'condominio_predial', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-building', title: 'Cert. Condomínio Predial', sub: 'Água / Pragas / PMOC' },
+        { num: '34S', id: 'funeraria_tanato', cat: 'comercios', engine: 'alvara', theme: 'theme-yellow', icon: 'fa-cross', title: 'Lic. Funerária / Tanatopraxia', sub: 'Normas Sanitárias Mortuárias' },
         { num: 35, id: 'alvara_clinica_estetica', cat: 'comercios', engine: 'alvara', theme: 'theme-purple', icon: 'fa-syringe', title: 'Clínica Estética Avançada', sub: 'Harmonização / Injetáveis' },
         { num: 36, id: 'alvara_farmacia', cat: 'comercios', engine: 'alvara', theme: 'theme-blue', icon: 'fa-prescription-bottle', title: 'Farmácia e Drogaria', sub: 'SNGPC / Dispensação / RT' },
         { num: 37, id: 'dedetizacao_caixa', cat: 'comercios', engine: 'institucional', theme: 'theme-green', icon: 'fa-spray-can', title: 'Cert. Pragas & Caixa d\'Água', sub: 'Dedetização / Reservatório' },
