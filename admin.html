@@ -16,6 +16,7 @@
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }</script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <style>
     :root {
@@ -7377,10 +7378,24 @@
           });
         }
 
-        // CONVERSOR UNIVERSAL DE PDF -> IMAGENS JPEG + TEXTO (PDF.js)
-        // Garante que PDFs escaneados (Form. XI, XIII, Alvarás, RG, CRO) sejam lidos 100% por qualquer provedor de visão!
+        // CONVERSOR UNIVERSAL DE PDF -> IMAGENS JPEG + TEXTO + OCR LOCAL (PDF.js + Tesseract.js)
+        // Garante leitura 100% de PDFs escaneados e fotos MESMO quando o Gemini cai e entra o Groq (modo texto)!
+        async function rodarOcrLocalSeguro(sourceCanvasOrDataUrl) {
+          if (!window.Tesseract) return '';
+          try {
+            const res = await window.Tesseract.recognize(sourceCanvasOrDataUrl, 'por', {
+              logger: () => {}
+            });
+            return String(res?.data?.text || '').replace(/\n{3,}/g, '\n\n').trim();
+          } catch (ocrErr) {
+            console.warn('OCR local falhou:', ocrErr);
+            return '';
+          }
+        }
+
         async function expandirMidiasParaVisaoIA(rawParts) {
           const out = [];
+          const ocrBlocos = [];
           for (const p of rawParts) {
             const inl = p && (p.inline_data || p.inlineData);
             if (!inl || !inl.data) {
@@ -7398,10 +7413,10 @@
                 let textoPdf = '';
                 for (let pn = 1; pn <= maxPages; pn++) {
                   const pg = await pdf.getPage(pn);
+                  let pgTxt = '';
                   try {
                     const tc = await pg.getTextContent();
-                    const pgTxt = (tc.items || []).map(it => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
-                    if (pgTxt) textoPdf += `\n--- PÁGINA ${pn} (TEXTO PDF) ---\n${pgTxt}\n`;
+                    pgTxt = (tc.items || []).map(it => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
                   } catch (_) {}
                   const vp1 = pg.getViewport({ scale: 1 });
                   const scale = Math.min(1.65, 1380 / Math.max(vp1.width, 1));
@@ -7420,43 +7435,70 @@
                       data: jpgDataUrl.split(',')[1]
                     }
                   });
+                  // Se a página for escaneada (pouco ou nenhum texto embutido), roda OCR local nela!
+                  if (pgTxt.length < 60) {
+                    const ocrTxt = await rodarOcrLocalSeguro(canvas);
+                    if (ocrTxt) pgTxt = ocrTxt;
+                  }
+                  if (pgTxt) {
+                    textoPdf += `\n--- PÁGINA ${pn} DO PDF ---\n${pgTxt}\n`;
+                  }
                 }
                 if (textoPdf.trim()) {
-                  out.push({ text: `[TEXTO EXTRAÍDO AUTOMATICAMENTE DO PDF (${maxPages} pág.)]:\n${textoPdf.trim()}` });
+                  ocrBlocos.push(`[CONTEÚDO EXTRAÍDO DO PDF (${maxPages} pág. — TEXTO/OCR)]:\n${textoPdf.trim()}`);
                 }
                 continue;
               } catch (pdfConvErr) {
-                console.warn('Falha ao converter PDF em imagens via PDF.js, enviando PDF original:', pdfConvErr);
+                console.warn('Falha ao converter PDF em imagens via PDF.js:', pdfConvErr);
               }
-            } else if (mime.startsWith('image/') && inl.data.length > 1400000) {
-              try {
-                const resized = await new Promise((resolve) => {
-                  const im = new Image();
-                  im.onload = () => {
-                    const maxS = 1480;
-                    let w = im.width, h = im.height;
-                    if (w > maxS || h > maxS) {
-                      if (w >= h) { h = Math.round((h * maxS) / w); w = maxS; }
-                      else { w = Math.round((w * maxS) / h); h = maxS; }
-                    }
-                    const cv = document.createElement('canvas');
-                    cv.width = w; cv.height = h;
-                    const cx = cv.getContext('2d');
-                    cx.fillStyle = '#ffffff';
-                    cx.fillRect(0, 0, w, h);
-                    cx.drawImage(im, 0, 0, w, h);
-                    resolve(cv.toDataURL('image/jpeg', 0.84).split(',')[1]);
-                  };
-                  im.onerror = () => resolve(null);
-                  im.src = `data:${mime};base64,${inl.data}`;
-                });
-                if (resized) {
-                  out.push({ inline_data: { mime_type: 'image/jpeg', data: resized } });
-                  continue;
+            } else if (mime.startsWith('image/')) {
+              const dataUrlImg = `data:${mime};base64,${inl.data}`;
+              if (inl.data.length > 1400000) {
+                try {
+                  const resized = await new Promise((resolve) => {
+                    const im = new Image();
+                    im.onload = () => {
+                      const maxS = 1480;
+                      let w = im.width, h = im.height;
+                      if (w > maxS || h > maxS) {
+                        if (w >= h) { h = Math.round((h * maxS) / w); w = maxS; }
+                        else { w = Math.round((w * maxS) / h); h = maxS; }
+                      }
+                      const cv = document.createElement('canvas');
+                      cv.width = w; cv.height = h;
+                      const cx = cv.getContext('2d');
+                      cx.fillStyle = '#ffffff';
+                      cx.fillRect(0, 0, w, h);
+                      cx.drawImage(im, 0, 0, w, h);
+                      resolve(cv.toDataURL('image/jpeg', 0.84).split(',')[1]);
+                    };
+                    im.onerror = () => resolve(null);
+                    im.src = dataUrlImg;
+                  });
+                  if (resized) {
+                    out.push({ inline_data: { mime_type: 'image/jpeg', data: resized } });
+                  } else {
+                    out.push(p);
+                  }
+                } catch (_) {
+                  out.push(p);
                 }
-              } catch (_) {}
+              } else {
+                out.push(p);
+              }
+              // Roda OCR local na imagem para garantir leitura mesmo se cair em provedor só-texto
+              const ocrImg = await rodarOcrLocalSeguro(dataUrlImg);
+              if (ocrImg) {
+                ocrBlocos.push(`[CONTEÚDO EXTRAÍDO DA IMAGEM VIA OCR]:\n${ocrImg}`);
+              }
+              continue;
             }
             out.push(p);
+          }
+          if (ocrBlocos.length) {
+            out.push({
+              text: `\n\n=== DADOS LIDOS DOS DOCUMENTOS ANEXADOS (USE ESTES DADOS PARA PREENCHER O JSON) ===\n${ocrBlocos.join('\n\n')}`
+            });
           }
           return out;
         }
