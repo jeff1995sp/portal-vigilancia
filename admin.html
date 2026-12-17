@@ -7474,6 +7474,7 @@
         }
 
         async function expandirMidiasParaVisaoIA(rawParts) {
+          window._ultimoTextoOcrLocal = '';
           const out = [];
           const ocrBlocos = [];
           let imagensAnexadas = 0;
@@ -13360,7 +13361,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
          'docgen-valor', 'docgen-artigo', 'docgen-pix-code', 'docgen-corpo', 'docgen-titulo-custom',
          'docgen-crm', 'docgen-especialidade', 'docgen-telefone', 'docgen-rx-paciente', 'docgen-rx-med',
          'docgen-unidade-sus', 'docgen-cmvs', 'docgen-cnae', 'docgen-rt',
-         'docgen-rtsub-titular-nome', 'docgen-rtsub-titular-conselho', 'docgen-rtsub-nome', 'docgen-rtsub-conselho', 'docgen-rtsub-cpf'].forEach(id => {
+         'docgen-rtsub-titular-nome', 'docgen-rtsub-titular-conselho', 'docgen-rtsub-nome', 'docgen-rtsub-conselho', 'docgen-rtsub-cpf', 'docgen-rtsub-equip'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = '';
         });
@@ -13381,6 +13382,13 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             window.limparImagemAtestadoDocGen('qr', true);
         }
         if (typeof window.limparFotoQrPixDocGen === 'function') window.limparFotoQrPixDocGen(true);
+        window._ultimoTextoOcrLocal = '';
+        window._docGenArquivosLidosNomes = [];
+        window._docGenRtTitularCpf = '';
+        ['docgen-arquivos-lidos', 'docgen-renovador-status', 'docgen-ia-sugestoes-box'].forEach(id => {
+            const box = document.getElementById(id);
+            if (box) box.style.display = 'none';
+        });
         inicializarDatasPadraoDocGen(true);
         showToast("Campos Limpos", "Pronto para emitir um novo documento.", "success");
     };
@@ -13435,10 +13443,12 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
 
     // =========================================================================
     // AUDITOR DETERMINÍSTICO UNIVERSAL DE EXTRAÇÃO (TODOS OS DOCUMENTOS)
+    // - Bloqueia cabeçalhos/formulários ("FORMULÁRIO XIII", "PREFEITURA", "COVISA") em campos de pessoa
     // - Remove "Dr." / "Dra." / "Dr(a)." (apenas nome completo limpo!)
-    // - Expande nomes abreviados pelo nome completo literal do PDF/foto
+    // - Expande nomes abreviados SOMENTE para a mesma pessoa (mesmo 1º e último nome)
     // - Junta caixas separadas (Sigla: CRO | UF: SP | Nº INSCRIÇÃO: 72077 -> "CRO-SP 72077")
-    // - Nunca substitui um dado completo por um incompleto; preenche o que faltou!
+    // - Corrige erro comum de OCR no prefixo CMVS de São Paulo (ex: 355930801 -> 355030801)
+    // - Nunca substitui um dado completo por um incompleto ou por lixo de cabeçalho!
     // =========================================================================
     window.limparValorExtraidoIA = (v) => {
         const s = String(v || '').replace(/\s+/g, ' ').trim();
@@ -13449,7 +13459,41 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
     window.limparNomeSemTitulo = (v) => {
         let s = window.limparValorExtraidoIA(v);
         if (!s) return '';
+        // Se vier "Nome — CRO-SP 72077", mantém apenas o nome
+        s = s.replace(/\s*[—–\-|•]\s*(?:CRO|CRM|CRF|COREN|CRMV|CRBM|CRN|CRP|CREFITO|CREA|CRQ|CPF)[\s\S]*$/i, '').trim();
         s = s.replace(/^(?:dr(?:\(a\))?|dra|doutor(?:a)?|sr(?:\(a\))?|sra|prof(?:\(a\))?)\.?\s+/i, '').trim();
+        return s;
+    };
+
+    window.ehNomePessoaValido = (v) => {
+        const s = window.limparNomeSemTitulo(v);
+        if (!s || s.length < 5 || s.length > 68) return false;
+        if (/\d/.test(s)) return false;
+        if (/\s[-–—\/|]\s/.test(s)) return false; // Títulos institucionais tipo "FORMULÁRIO XIII - PREFEITURA"
+        const norm = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+        const palavras = norm.split(' ').filter(Boolean);
+        if (palavras.length < 2 || palavras.length > 7) return false;
+        // Não pode terminar em preposição ou artigo solto ("PREFEITURA DE")
+        if (/^(DE|DA|DO|DAS|DOS|E|EM|NA|NO|PARA|COM|POR|OU|AO|A|O)$/.test(palavras[palavras.length - 1])) return false;
+        // Não pode conter algarismos romanos de formulários (XI, XII, XIII, XIV, XV)
+        if (palavras.some(w => /^(?:IX|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/.test(w))) return false;
+        // Bloqueia qualquer palavra típica de cabeçalho, formulário, órgão público, profissão ou empresa
+        const RE_BLOQUEIO_PESSOA = /\b(FORMULARIO|ANEXO|COVISA|TROVISA|SIVISA|ANVISA|CEVISA|PREFEITURA|MUNICIPIO|MUNICIPAL|SECRETARIA|ESTADO|SAUDE|VIGILANCIA|SANITARIA|CLINICA|CONSULTORIO|HOSPITAL|LABORATORIO|FARMACIA|DROGARIA|ESTABELECIMENTO|EMPRESA|LTDA|EIRELI|MEI|RAIO|RAIOS|EQUIPAMENTO|ODONTOLOGIC[OA]?|IDENTIFICACAO|ORIENTACAO|PREENCHIMENTO|RESPONSAVEL|TECNICO|LEGAL|SUBSTITUTO|ASSINATURA|PROTOCOLO|LICENCA|ALVARA|CADASTRO|CERTIFICADO|DECLARACAO|TERMO|DESPACHO|INSTRUCAO|PAGINA|CONSELHO|INSCRICAO|OCUPACAO|CIRURGIAO|DENTISTA|MEDICO|ENFERMEIRO|FARMACEUTICO|BIOMEDICO|FISIOTERAPEUTA|ENDERECO|LOGRADOURO|BAIRRO|CIDADE|TELEFONE|EMAIL|OBSERVACAO|DATA|LOCAL|CARIMBO|PORTARIA|RESOLUCAO|DECRETO|LEI|CODIGO|DESCRICAO|ATIVIDADE|CLIQUE|AQUI|SECAO|ITEM|CAMPO|GERAL|SERVICO|SISTEMA|CONTROLE|PROCESSO|DOCUMENTO|REGISTRO|VALIDADE|EMISSAO|UVIS|CRS|SUBPREFEITURA|CONFORME|INFORMADO|TITULAR|DESIGNADO|PROVISORIA|DEFINITIVA)\b/;
+        if (RE_BLOQUEIO_PESSOA.test(norm)) return false;
+        return /^[A-Z][A-Z'\-\s]+$/.test(norm);
+    };
+
+    window.normalizarCmvsSP = (cmvsRaw, textoContexto = '') => {
+        let s = window.limparValorExtraidoIA(cmvsRaw).replace(/\s+/g, '');
+        if (!s) return '';
+        // No Estado de SP os códigos IBGE vão até 3557303; na capital SP o CMVS SEMPRE começa com 355030801-
+        // OCR frequentemente troca o 4º dígito '0' por '9', '8', '6', 'O', 'Q' ou 'D' (ex: 355930801 -> 355030801)
+        s = s.replace(/^355[6-9OQD]30801-/i, '355030801-')
+             .replace(/^35503[6-9OQD]801-/i, '355030801-')
+             .replace(/^3550308[OQD]1-/i, '355030801-');
+        if (textoContexto && /^355\d30801-/.test(s) && /355030801-/.test(textoContexto)) {
+            s = s.replace(/^355\d30801-/, '355030801-');
+        }
         return s;
     };
 
@@ -13469,8 +13513,13 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             ? window.limparNomeSemTitulo(novoVal)
             : window.limparValorExtraidoIA(novoVal);
         if (!el || !novo) return false;
+        if (tipo === 'pessoa' && !window.ehNomePessoaValido(novo)) return false;
+        if (tipo === 'cmvs') novo = window.normalizarCmvsSP(novo, window._ultimoTextoOcrLocal || '');
+
         const atual = String(el.value || '').trim();
-        const atualGenerico = !atual || /^(conforme|profissional designado|nao informado|não informado|a definir)/i.test(atual);
+        const atualGenerico = !atual
+            || /^(conforme|profissional designado|nao informado|não informado|a definir)/i.test(atual)
+            || (tipo === 'pessoa' && !window.ehNomePessoaValido(atual));
 
         // Sempre preserva o dado mais completo (nunca regride nome completo -> abreviado ou "CRO-SP 72077" -> "CRO-SP")
         if (!atualGenerico && (tipo === 'pessoa' || tipo === 'nome')) {
@@ -13481,7 +13530,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
                 return false;
             }
             if (modoComplementar) {
-                if (nTokens.length > aTokens.length && aTokens.length >= 2 && nTokens[0] === aTokens[0]) {
+                if (nTokens.length > aTokens.length && aTokens.length >= 2 && nTokens[0] === aTokens[0] && nTokens[nTokens.length - 1] === aTokens[aTokens.length - 1]) {
                     el.value = novo;
                     return true;
                 }
@@ -13524,10 +13573,15 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         const ext = Object.assign({}, extObj || {});
         const limpo = window.limparValorExtraidoIA;
         const semDr = window.limparNomeSemTitulo;
+        const ehPessoa = window.ehNomePessoaValido;
+        const textoBruto = [String(window._ultimoTextoOcrLocal || ''), String(textoFonteExtra || '')].filter(Boolean).join('\n');
 
-        // Remove Dr./Dra. de todos os nomes de pessoas extraídos
+        // 0) Sanitiza nomes de pessoas (remove Dr./Dra. e descarta qualquer cabeçalho/lixo de formulário)
         ['rt_titular_nome', 'rt_sub_nome', 'responsavel', 'paciente'].forEach(k => {
-            if (ext[k]) ext[k] = semDr(ext[k]);
+            if (ext[k]) {
+                const c = semDr(ext[k]);
+                ext[k] = ehPessoa(c) ? c : '';
+            }
         });
         // Limpa "CPF ..." que a IA às vezes cola dentro do campo de conselho
         ['rt_titular_conselho', 'rt_sub_conselho', 'crm'].forEach(k => {
@@ -13538,9 +13592,14 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
                     .trim();
             }
         });
+        if (ext.cmvs) ext.cmvs = window.normalizarCmvsSP(ext.cmvs, textoBruto);
 
-        const textoBruto = [String(window._ultimoTextoOcrLocal || ''), String(textoFonteExtra || '')].filter(Boolean).join('\n');
-        if (!textoBruto.trim()) return ext;
+        if (!textoBruto.trim()) {
+            if (limpo(ext.rt_titular_nome)) {
+                ext.rt = `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}`;
+            }
+            return ext;
+        }
 
         const normStr = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
         const SIGLAS_CONSELHO = 'CRO|CRM|CRF|COREN|CRMV|CRBM|CRN|CRP|CREFITO|CREA|CRQ|CRBIO|CRFA|CREF|CRTR';
@@ -13551,9 +13610,10 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             let nome = '';
             for (const ln of linhas) {
                 if (/^(23|24|25)\.|\b(nome do respons|cpf|sigla do conselho|uf:|n[º°o]\s*inscri|c[óo]digo e descri|cbo|respons[áa]vel)/i.test(ln)) continue;
-                const cand = semDr(ln.replace(/^[^:]{0,40}:\s*/, '').split('|')[0].trim());
-                if (/^[A-ZÀ-Ú][A-ZÀ-Úa-zà-ú'\-\s]{5,75}$/.test(cand) && cand.split(/\s+/).length >= 2 && !/\d/.test(cand) && !/^(CIRURGI|MEDICO|DENTISTA|ENFERMEIR|FARMACEUT|BIOMEDIC|FISIOTERAP)/i.test(normStr(cand))) {
-                    nome = cand;
+                const partes = ln.split('|').map(x => semDr(x.replace(/^[^:]{0,40}:\s*/, '').trim()));
+                const valido = partes.find(cand => ehPessoa(cand));
+                if (valido) {
+                    nome = valido;
                     break;
                 }
             }
@@ -13590,17 +13650,31 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             return { nome, cpf, conselho, cbo };
         };
 
-        // Extração estruturada da Seção V (Item 24 = RT Titular, Item 25 = RT Substituto 1)
-        const idx24 = textoBruto.search(/(?:>\s*)?Respons[áa]vel\s+T[ée]cnico\b(?!\s*[-–]\s*Substituto)|\b24\.\s*Nome\s+do\s+respons[áa]vel\s+t[ée]cnico/i);
-        const idx25 = textoBruto.search(/(?:>\s*)?Respons[áa]vel\s+T[ée]cnico\s*[-–]\s*Substituto|\b25\.\s*Nome\s+do\s+respons[áa]vel\s+t[ée]cnico/i);
+        const mesmoPessoaMaisCompleto = (atual, cand) => {
+            if (!ehPessoa(cand)) return false;
+            if (!ehPessoa(atual)) return true;
+            const aT = normStr(atual).split(' ').filter(t => t.length >= 2);
+            const cT = normStr(cand).split(' ').filter(t => t.length >= 2);
+            return cT.length > aT.length && aT[0] === cT[0] && aT[aT.length - 1] === cT[cT.length - 1];
+        };
 
+        // Extração estruturada da Seção V (SOMENTE quando houver campo real 23/24/25 ou bloco com CPF+Conselho!)
+        const idx23 = textoBruto.search(/\b23\.\s*Nome\s+do\s+respons[áa]vel\s+legal/i);
+        const idx24 = textoBruto.search(/\b24\.\s*Nome\s+do\s+respons[áa]vel\s+t[ée]cnico|>\s*Respons[áa]vel\s+T[ée]cnico\s*\n\s*24\./i);
+        const idx25 = textoBruto.search(/\b25\.\s*Nome\s+do\s+respons[áa]vel\s+t[ée]cnico|Respons[áa]vel\s+T[ée]cnico\s*[-–]\s*Substituto\s*1?/i);
+
+        if (idx23 !== -1 && idx24 === -1) {
+            const b23 = extrairBlocoResponsavel(textoBruto.slice(idx23, Math.min(textoBruto.length, idx23 + 500)));
+            if (b23 && b23.nome && !ehPessoa(ext.rt_titular_nome)) {
+                ext.rt_titular_nome = b23.nome;
+                if (b23.cpf && !limpo(ext.rt_titular_cpf)) ext.rt_titular_cpf = b23.cpf;
+            }
+        }
         if (idx24 !== -1) {
-            const end24 = idx25 > idx24 ? idx25 : Math.min(textoBruto.length, idx24 + 800);
+            const end24 = idx25 > idx24 ? idx25 : Math.min(textoBruto.length, idx24 + 650);
             const b24 = extrairBlocoResponsavel(textoBruto.slice(idx24, end24));
             if (b24) {
-                if (b24.nome && (!limpo(ext.rt_titular_nome) || b24.nome.split(/\s+/).length > limpo(ext.rt_titular_nome).split(/\s+/).length)) {
-                    ext.rt_titular_nome = b24.nome;
-                }
+                if (mesmoPessoaMaisCompleto(ext.rt_titular_nome, b24.nome)) ext.rt_titular_nome = b24.nome;
                 if (b24.cpf && !limpo(ext.rt_titular_cpf)) ext.rt_titular_cpf = b24.cpf;
                 if (b24.conselho && !/\b\d{4,7}\b/.test(limpo(ext.rt_titular_conselho))) {
                     ext.rt_titular_conselho = b24.conselho;
@@ -13608,11 +13682,9 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             }
         }
         if (idx25 !== -1) {
-            const b25 = extrairBlocoResponsavel(textoBruto.slice(idx25, Math.min(textoBruto.length, idx25 + 800)));
+            const b25 = extrairBlocoResponsavel(textoBruto.slice(idx25, Math.min(textoBruto.length, idx25 + 650)));
             if (b25) {
-                if (b25.nome && (!limpo(ext.rt_sub_nome) || b25.nome.split(/\s+/).length > limpo(ext.rt_sub_nome).split(/\s+/).length)) {
-                    ext.rt_sub_nome = b25.nome;
-                }
+                if (mesmoPessoaMaisCompleto(ext.rt_sub_nome, b25.nome)) ext.rt_sub_nome = b25.nome;
                 if (b25.cpf && !limpo(ext.rt_sub_cpf)) ext.rt_sub_cpf = b25.cpf;
                 if (b25.conselho && !/\b\d{4,7}\b/.test(limpo(ext.rt_sub_conselho))) {
                     ext.rt_sub_conselho = b25.conselho;
@@ -13627,11 +13699,11 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         const linhasCandidatasNome = textoBruto
             .split(/\r?\n|\|/)
             .map(l => semDr(l.replace(/^[^:]{0,40}:\s*/, '').trim()))
-            .filter(l => l.length >= 8 && l.length <= 85 && !/\d/.test(l) && l.split(/\s+/).length >= 3);
+            .filter(l => ehPessoa(l) && l.split(/\s+/).length >= 3);
 
         const expandirNomeCompleto = (nomeCurto) => {
             const s = semDr(nomeCurto);
-            if (!s) return s;
+            if (!ehPessoa(s)) return '';
             const toks = normStr(s).split(' ').filter(t => t.length >= 2);
             if (toks.length < 2) return s;
             const primeiro = toks[0];
@@ -13656,8 +13728,10 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (mCnpj) { ext.cnpj = mCnpj[0]; ext.cnpj_cpf = mCnpj[0]; }
         }
         if (!limpo(ext.cmvs)) {
-            const mCmvs = textoBruto.match(/\b355030801-\d{3}-\d{6}-\d-\d\b/);
-            if (mCmvs) ext.cmvs = mCmvs[0];
+            const mCmvs = textoBruto.match(/\b355[0-9OQD]30801-\d{3}-\d{6}-\d-\d\b/i);
+            if (mCmvs) ext.cmvs = window.normalizarCmvsSP(mCmvs[0], textoBruto);
+        } else {
+            ext.cmvs = window.normalizarCmvsSP(ext.cmvs, textoBruto);
         }
         if (!limpo(ext.cep)) {
             const mCep = textoBruto.match(/\b\d{5}-\d{3}\b/);
@@ -13741,14 +13815,24 @@ REGRAS ABSOLUTAS (PROIBIDO ERRAR):
 1. NUNCA abrevie nomes do meio e NUNCA coloque "Dr." ou "Dra." — retorne APENAS o NOME COMPLETO exato (ex: "ANA CECÍLIA CORRÊA ARANHA", "EDUARDO RODRIGUES FREGNANI"). O documento oficial prevalece sobre apelidos/nomes curtos do chat!
 2. NUNCA retorne conselho sem o número de inscrição ("CRO-SP" sozinho está ERRADO!). Em formulários com caixas separadas (Sigla: CRO | UF: SP | Nº INSCRIÇÃO: 72077), JUNTE no formato exato "CRO-SP 72077" (sem misturar CPF no campo de conselho).
 3. Separe corretamente RT TITULAR (Item 24) e RT SUBSTITUTO (Item 25), com nome completo, CPF completo e Conselho+UF+Número de cada um.
-4. NUNCA invente valores. Se realmente não existir, retorne "".
+4. CLASSIFICAÇÃO DO DOCUMENTO:
+   - Se a conversa ou anexos tratarem de RT Substituto, Nova RDC odontológica, Formulário XI ou Formulário XIII (equipamento de Raio-X), use "designacao_rt_substituto".
+   - Se for renovação de licença/alvará, use "renovacao_licenca".
+   - Se for médico home office / telemedicina pessoa física, use "licenca_pf_home".
+   - Se for alteração de CNAE, CMVS ou assunção de RT titular, use "cmvs_rt" ou "assuncao_rt".
+   - Se for certificado SIVISA / alvará sanitário definitivo, use "certificado_sivisa" ou "alvara_oficial".
+   - Só use "licenca" (Licença Provisória) se o cliente pedir explicitamente licença provisória!
+5. Preencha "resumo_pedido" com 1 frase objetiva explicando o que o cliente pediu (ex: "Alteração de CNAE 8630-5/04 e inclusão de RT Substituto conforme Formulários XI/XIII").
+6. NUNCA invente valores. Se realmente não existir, retorne "".
 
 CONVERSA:
 ${transcricao}
 
 Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar algum campo):
 {
-  "tipo_documento": "alvara_oficial" | "licenca" | "licenca_pf_home" | "renovacao_licenca" | "cmvs_rt" | "assuncao_rt" | "designacao_rt_substituto" | "receita_sus" | "receita_odonto" | "receita_branca" | "receita_antimicrobiano" | "receita_glp1" | "receita_a" | "receita_b" | "receita_b2" | "receita_retinoides" | "atestado_medico" | "laudo_medico" | "declaracao_comparecimento" | "solicitacao_exames" | "guia_referencia" | "lme_sus" | "ter_consentimento" | "civp_vacina" | "autorizacao_talonario" | "guia" | "recibo_quitacao" | "declaracao" | "dispensa" | "dca_dcff" | "termo_livro" | "termo_inutilizacao" | "termo_interdicao" | "afe_anvisa" | "cbpf_anvisa" | "notificacao" | "infracao" | "termo_vistoria" | "oficio",
+  "tipo_documento": "designacao_rt_substituto" | "certificado_sivisa" | "alvara_oficial" | "renovacao_licenca" | "cmvs_rt" | "assuncao_rt" | "licenca_pf_home" | "licenca" | "receita_sus" | "receita_odonto" | "receita_branca" | "receita_antimicrobiano" | "receita_glp1" | "receita_a" | "receita_b" | "receita_b2" | "receita_retinoides" | "atestado_medico" | "laudo_medico" | "declaracao_comparecimento" | "solicitacao_exames" | "guia_referencia" | "lme_sus" | "ter_consentimento" | "civp_vacina" | "autorizacao_talonario" | "guia" | "recibo_quitacao" | "declaracao" | "dispensa" | "dca_dcff" | "termo_livro" | "termo_inutilizacao" | "termo_interdicao" | "afe_anvisa" | "cbpf_anvisa" | "notificacao" | "infracao" | "termo_vistoria" | "oficio",
+  "resumo_pedido": "Frase curta e clara explicando exatamente o que o cliente pediu na conversa",
+  "documentos_sugeridos": ["tipo_principal", "tipo_secundario_opcional"],
   "home_office": true ou false,
   "nome": "Nome completo do médico/profissional ou Razão Social",
   "cnpj_cpf": "CPF ou CNPJ formatado",
@@ -13797,8 +13881,24 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             const ext = window.enriquecerExtracaoComTextoReal(extrairJsonSeguroIA(raw), transcricao);
             const limpo = window.limparValorExtraidoIA;
 
+            // Reforço inteligente na sugestão de modelo (nunca troca seu modelo selecionado!)
+            const ctxWaFull = `${transcricao}
+${window._ultimoTextoOcrLocal || ''}`;
+            const ehCasoRtSub = /(?:rt\s*substitut|respons[áa]vel\s*t[ée]cnico\s*[-–]?\s*substitut|designa[çc][ãa]o\s*de\s*rt|formul[áa]rio\s*xi|formul[áa]rio\s*xiii|nova\s*rdc)/i.test(ctxWaFull)
+                || (Boolean(ext.rt_sub_nome) && Boolean(ext.rt_titular_nome));
+            if (ehCasoRtSub && (!ext.tipo_documento || ext.tipo_documento === 'licenca' || ext.tipo_documento === 'alvara_oficial')) {
+                ext.tipo_documento = 'designacao_rt_substituto';
+            }
+            if (!limpo(ext.resumo_pedido)) {
+                if (ehCasoRtSub) {
+                    ext.resumo_pedido = `Designação de RT Substituto${ext.cnae ? ' • CNAE ' + ext.cnae : ''}${ext.equipamento_resumo ? ' • Equipamento vinculado (Form. XIII)' : ''}.`;
+                } else if (limpo(ext.cnae) || limpo(ext.ramo)) {
+                    ext.resumo_pedido = `Regularização sanitária — ${limpo(ext.cnae) || limpo(ext.ramo)}.`;
+                }
+            }
+
             // NUNCA troca o modelo que você já escolheu! Apenas mostra os botões sugeridos para clicar se quiser.
-            if (ext.tipo_documento) {
+            if (ext.tipo_documento || docGenTipoAtual) {
                 try {
                     const sugBox = document.getElementById('docgen-ia-sugestoes-box');
                     const sugRes = document.getElementById('docgen-ia-resumo-pedido');
@@ -13809,7 +13909,7 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
                             ? [...ext.documentos_sugeridos]
                             : [docMain];
                         if (!sugList.includes(docMain)) sugList.unshift(docMain);
-                        sugRes.innerHTML = `<strong style="color:#6ee7b7;">Pedido detectado (modelo atual mantido):</strong> ${escaparHtmlWA(ext.resumo_pedido || ext.ramo || 'Dados extraídos da conversa e anexos do WhatsApp.')}`;
+                        sugRes.innerHTML = `<strong style="color:#6ee7b7;">Pedido detectado (modelo atual mantido):</strong> ${escaparHtmlWA(limpo(ext.resumo_pedido) || limpo(ext.ramo) || 'Dados extraídos da conversa e anexos do WhatsApp.')}`;
                         sugChips.innerHTML = sugList.slice(0, 5).map((dt, idx) => {
                             const cEl = document.querySelector(`.docgen-type-card[data-doctype="${dt}"]`);
                             const lbl = cEl ? (cEl.querySelector('strong')?.innerText || dt) : dt;
@@ -13825,7 +13925,7 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             setVal('docgen-cnpj', ext.cnpj_cpf || ext.cnpj);
             setVal('docgen-crm', ext.crm || ext.rt_sub_conselho || ext.rt_titular_conselho, 'conselho');
             setVal('docgen-especialidade', ext.especialidade || ext.rt_sub_espec);
-            setVal('docgen-cmvs', ext.cmvs);
+            setVal('docgen-cmvs', ext.cmvs, 'cmvs');
             setVal('docgen-cnae', ext.cnae, 'cnae');
             setVal('docgen-rt', ext.rt || (limpo(ext.rt_titular_nome) ? `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}` : ''), 'pessoa');
             setVal('docgen-rtsub-uvis', ext.uvis);
@@ -14024,7 +14124,7 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
                         cep: (d.cep || '').replace(/\D/g, ''),
                         cidade: [d.municipio, d.uf].filter(Boolean).join(' - '),
                         ramo: d.cnae_fiscal_descricao || '',
-                        cnae: d.cnae_fiscal ? `${d.cnae_fiscal} - ${d.cnae_fiscal_descricao || ''}` : '',
+                        cnae: d.cnae_fiscal ? `${String(d.cnae_fiscal).replace(/^(\d{4})(\d)(\d{2})$/, '$1-$2/$3')} - ${d.cnae_fiscal_descricao || ''}` : '',
                         telefone: d.ddd_telefone_1 || ''
                     };
                 }
@@ -18649,7 +18749,14 @@ REGRAS:
 
         const uvisTxt = (dados.rtSubUvis || 'UVIS Santa Cecília - CRS Centro').trim();
         const rdcTxt = (dados.rtSubRdc || 'RDC ANVISA nº 1.002/2025 (Nova RDC) e Portaria SMS nº 266/2025').trim();
-        const limparNomePdfRt = (s) => String(s || '').replace(/^(?:dr(?:\(a\))?|dra|doutor(?:a)?)\.?\s+/i, '').replace(/\s+/g, ' ').trim();
+        const limparNomePdfRt = (s) => {
+            let t = String(s || '')
+                .replace(/\s*[—–\-|•]\s*(?:CRO|CRM|CRF|COREN|CRMV|CRBM|CRN|CRP|CREFITO|CREA|CRQ|CPF)[\s\S]*$/i, '')
+                .replace(/^(?:dr(?:\(a\))?|dra|doutor(?:a)?)\.?\s+/i, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return t;
+        };
         const limparConsPdfRt = (s) => String(s || '').replace(/[\s•\-–|]*CPF[\s:]*\d{3}\.?\d{3}\.?\d{3}-?\d{2}/gi, '').replace(/\s+/g, ' ').trim();
         const formatarNomeEstiloAssinatura = (s) => {
             const base = limparNomePdfRt(s);
@@ -18657,9 +18764,20 @@ REGRAS:
             const minusc = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
             return base.toLowerCase().split(/\s+/).map((w, idx) => (idx > 0 && minusc.has(w)) ? w : (w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
         };
-        const rtTitularNome = limparNomePdfRt(dados.rtSubTitularNome || dados.rt || dados.respLegal || 'Conforme Cadastro');
+        const escolherPessoaSegura = (...cands) => {
+            for (const c of cands) {
+                const lim = limparNomePdfRt(c);
+                if (lim && typeof window.ehNomePessoaValido === 'function' && window.ehNomePessoaValido(lim)) return lim;
+            }
+            for (const c of cands) {
+                const lim = limparNomePdfRt(c);
+                if (lim && !/formul[áa]rio|prefeitura|covisa|trovisa/i.test(lim)) return lim;
+            }
+            return '';
+        };
+        const rtTitularNome = escolherPessoaSegura(dados.rtSubTitularNome, dados.rt, dados.respLegal) || 'Conforme Cadastro';
         const rtTitularCons = limparConsPdfRt(dados.rtSubTitularConselho || 'Registro Ativo no Conselho');
-        const rtSubNome = limparNomePdfRt(dados.rtSubNome || 'Profissional Designado (RT Substituto)');
+        const rtSubNome = escolherPessoaSegura(dados.rtSubNome) || 'Profissional Designado (RT Substituto)';
         const rtSubCons = limparConsPdfRt(dados.rtSubConselho || dados.crm || 'CRO / CRM / CRF Ativo');
         const rtSubCpf = (dados.rtSubCpf || 'Conforme Cadastro').trim();
         const rtSubEspec = (dados.rtSubEspec || dados.especialidade || 'Cirurgião-Dentista').trim();
@@ -18747,7 +18865,7 @@ REGRAS:
         page.drawRectangle({ x: 36, y: y - 17, width: width - 72, height: 17, color: corGovAzul });
         drawTextFitPDF(page, '2. DADOS DA DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO', 46, y - 12, fontBold, 7.8, width - 92, rgb(1, 1, 1));
 
-        const cmvsFinal = dados.cmvs || `355030801-${(digits.slice(-6) || '202601').padStart(6, '0')}-1-9`;
+        const cmvsFinal = (dados.cmvs ? (typeof window.normalizarCmvsSP === 'function' ? window.normalizarCmvsSP(dados.cmvs, equipResumo) : dados.cmvs) : `355030801-${(digits.slice(-6) || '202601').padStart(6, '0')}-1-9`);
 
         // Linha 1: UVIS + CMVS
         drawKvSmart('UVIS / UNIDADE JURISDICIONADA', uvisTxt, 46, y - 28, 290, 1);
@@ -23669,11 +23787,10 @@ REGRAS ABSOLUTAS (PRECISÃO 100% — PROIBIDO ERRAR OU ABREVIAR):
 1. NUNCA abrevie nomes do meio e NUNCA coloque "Dr." ou "Dra." — retorne APENAS o NOME COMPLETO exato como está no documento (ex: "ANA CECÍLIA CORRÊA ARANHA" e "EDUARDO RODRIGUES FREGNANI").
 2. NUNCA retorne conselho profissional sem o número de inscrição ("CRO-SP" sozinho está ERRADO!). Em formulários com caixas separadas (Sigla: CRO | UF: SP | Nº INSCRIÇÃO: 72077), JUNTE sempre os 3 quadrinhos no formato "CRO-SP 72077" (sem misturar CPF no campo de conselho).
 3. Leia TODAS as páginas do início ao fim (especialmente Seção V: item 23 Responsável Legal, item 24 RT Titular, item 25 RT Substituto 1). Extraia TODOS os dados reais existentes: Razão Social, CNPJ, CMVS, CNAE completo, endereço, número, bairro, CEP, cidade, telefone, RT TITULAR (nome completo, CPF, conselho+UF+número) e RT SUBSTITUTO DESIGNADO (nome completo, CPF, conselho+UF+número, formação/CBO, cobertura/turno, UVIS).
-4. NUNCA invente ou use textos genéricos como "Conforme Cadastro" ou "Profissional Designado". Se realmente não constar em nenhuma página, retorne "".
-3B. NUNCA escreva underlines como "____________" ou "CPF nº _____" no corpo_texto! Só deixe um campo vazio "" quando realmente NÃO existir em nenhuma página enviada.
-4. Se houver Formulário XIII ou equipamento de saúde (ex: Raios-X Odontológico, código, nº CMVS do equipamento, nº série, marca/modelo, kV/mA), descreva tudo em "equipamento_resumo".
-5. Identifique tipo_sugerido entre: designacao_rt_substituto, certificado_sivisa, alvara_oficial, licenca, licenca_pf_home, renovacao_licenca, cmvs_rt, assuncao_rt, atestado_upa, atestado_medico, receita_sus, carrocinha_rua, fast_food, adega_tabacaria, studio_nails, salao_barbearia, mercado_padaria, pet_shop, academia_fitness, dedetizacao_caixa, plano_pgrss, procuracao_sanitaria, notificacao, infracao, declaracao.
-6. Liste em "campos_faltantes" apenas o que realmente faltou nos documentos e precisa ser pedido ao cliente.
+4. NUNCA coloque títulos de documento ou nomes de órgãos públicos (ex: "FORMULÁRIO XIII", "PREFEITURA", "COVISA") em rt_titular_nome ou rt_sub_nome — só coloque NOMES DE PESSOAS REAIS!
+5. NUNCA invente ou use textos genéricos como "Conforme Cadastro", "Profissional Designado" ou underlines "_____". Se um dado realmente não constar em nenhuma página, retorne "".
+6. No CMVS da cidade de São Paulo, confira com atenção o prefixo oficial 355030801- (não confunda o 0 com 9!).
+7. Se houver Formulário XIII ou equipamento de saúde (ex: Raios-X Odontológico, código, nº CMVS do equipamento, nº série, marca/modelo, kV/mA), descreva tudo em "equipamento_resumo".
 
 Responda APENAS JSON válido:
 {
@@ -23751,7 +23868,7 @@ Responda APENAS JSON válido:
             setVal('docgen-cep', ext.cep);
             setVal('docgen-cidade', ext.cidade);
             setVal('docgen-ramo', ext.ramo);
-            setVal('docgen-cmvs', ext.cmvs);
+            setVal('docgen-cmvs', ext.cmvs, 'cmvs');
             setVal('docgen-cnae', ext.cnae, 'cnae');
             setVal('docgen-rt', ext.rt || (limpo(ext.rt_titular_nome) ? `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}` : ''), 'pessoa');
             setVal('docgen-crm', ext.crm || ext.rt_sub_conselho || ext.rt_titular_conselho, 'conselho');
@@ -23931,7 +24048,7 @@ Responda APENAS JSON válido:
 
             setVal('modal-pdf-nome', ext.nome, 'nome');
             setVal('modal-pdf-cnae', ext.cnae, 'cnae');
-            setVal('modal-pdf-cmvs', ext.cmvs);
+            setVal('modal-pdf-cmvs', ext.cmvs, 'cmvs');
             setVal('modal-pdf-resp', ext.responsavel || (limpo(ext.rt_titular_nome) ? `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}` : ''), 'pessoa');
             setVal('modal-pdf-endereco', ext.endereco);
             setVal('modal-pdf-bairro', ext.bairro);
