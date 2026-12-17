@@ -4430,16 +4430,150 @@
 
                   <div class="docgen-row-2" id="docgen-rx-origem-row" style="display: none;">
                     <div class="docgen-field">
-                      <label>Cabeçalho do Receituário / Documento Clínico</label>
-                      <select id="docgen-rx-origem">
-                        <option value="sus">SUS — Sistema Único de Saúde / Secretaria Municipal da Saúde</option>
+                      <label>Cabeçalho / Tipo de Atendimento</label>
+                      <select id="docgen-rx-origem" onchange="alternarOrigemClinicaDocGen()">
+                        <option value="sus">Público — SUS / UPA 24h / Secretaria Municipal da Saúde</option>
                         <option value="home">Telemedicina / Home Office — Médico Pessoa Física (Res. CFM 2.314/22)</option>
-                        <option value="particular">Consultório Particular / Clínica Privada</option>
+                        <option value="particular">Médico Particular / Consultório Privado (Manual)</option>
                       </select>
                     </div>
                     <div class="docgen-field">
-                      <label>Unidade SUS / CNES / Local (Opcional)</label>
-                      <input type="text" id="docgen-unidade-sus" placeholder="Ex: UBS Jardim Paulista / Atendimento Remoto" />
+                      <label>Unidade SUS / UPA / CNES (Preenchido ao escolher UPA)</label>
+                      <input type="text" id="docgen-unidade-sus" placeholder="Ex: UPA 24h Paineiras — Diadema / UBS" />
+                    </div>
+                  </div>
+
+                  <div id="docgen-atestado-particular-aviso" style="display:none; background:rgba(148,163,184,0.1); border:1px dashed #64748b; border-radius:9px; padding:8px 11px; font-size:0.76rem; color:#cbd5e1;">
+                    <i class="fas fa-user-md" style="color:#38bdf8;"></i> <strong>Modo Médico Particular:</strong> os campos de UPA/ficha pública ficam ocultos para o médico preencher manualmente ou pelo sistema próprio. Para ficha preenchível + busca de UPAs de SP, mude o cabeçalho acima para <strong>Público — SUS / UPA 24h</strong>.
+                  </div>
+
+                  <!-- BLOCO EXCLUSIVO: ATESTADO PÚBLICO / UPA 24H / SUS (BUSCA UPAs DE SP + FICHA DO PACIENTE + CARIMBO & QR CODE) -->
+                  <div id="docgen-atestado-publico-box" style="display:none; background:linear-gradient(135deg, rgba(239,68,68,0.09), rgba(15,23,42,0.92)); border:1.5px solid rgba(248,113,113,0.52); border-radius:11px; padding:12px 13px; flex-direction:column; gap:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                      <strong style="color:#fca5a5; font-size:0.78rem; text-transform:uppercase;"><i class="fas fa-hospital-alt"></i> Ficha do Atestado Público (UPA 24h / SUS — SP)</strong>
+                      <span style="font-size:0.69rem; color:#fde68a;">Detecta UPAs de SP c/ endereço + Carimbo + QR Code</span>
+                    </div>
+
+                    <!-- BUSCA AUTOMÁTICA DE UPAs DE SÃO PAULO -->
+                    <div class="docgen-field" style="position:relative;">
+                      <label style="color:#fecaca;"><i class="fas fa-search-location"></i> Buscar UPA / Pronto Atendimento de SP (Ex: "upa diadema", "upa santo andre", "upa tatuape")</label>
+                      <div class="docgen-inline-input">
+                        <input type="text" id="docgen-upa-search" placeholder="Digite a cidade ou nome da UPA (ex: upa diadema)..." autocomplete="off" oninput="filtrarUpasSPDocGen(this.value)" onfocus="filtrarUpasSPDocGen(this.value)" style="flex:1; border-color:#f87171;" />
+                        <button type="button" class="wa-btn-sm" id="btn-buscar-upa-online" onclick="buscarUpaOnlineSP()" style="padding:9px 11px; border-color:#38bdf8; color:#bae6fd; white-space:nowrap;" title="Buscar qualquer UPA/UBS/Hospital de São Paulo no mapa online">
+                          <i class="fas fa-globe"></i> Buscar Online
+                        </button>
+                      </div>
+                      <div id="docgen-upa-dropdown" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:999; background:#070e1c; border:1.5px solid #f87171; border-radius:0 0 10px 10px; max-height:220px; overflow-y:auto; box-shadow:0 14px 32px rgba(0,0,0,0.88);"></div>
+                    </div>
+
+                    <div class="docgen-row-2">
+                      <div class="docgen-field">
+                        <label>Endereço Completo da UPA / Unidade Pública</label>
+                        <input type="text" id="docgen-upa-endereco" placeholder="Preenchido sozinho ao clicar na UPA acima..." />
+                      </div>
+                      <div class="docgen-field">
+                        <label>Município / Prefeitura (Cabeçalho)</label>
+                        <input type="text" id="docgen-upa-municipio" placeholder="Ex: DIADEMA - SP" />
+                      </div>
+                    </div>
+
+                    <!-- FICHA DO PACIENTE -->
+                    <div style="border-top:1px dashed rgba(248,113,113,0.35); padding-top:8px;">
+                      <span style="display:block; font-size:0.71rem; font-weight:900; color:#bae6fd; text-transform:uppercase; margin-bottom:6px;"><i class="fas fa-user-injured"></i> Dados do Paciente na Ficha</span>
+                      <div class="docgen-row-2" style="margin-bottom:8px;">
+                        <div class="docgen-field">
+                          <label>Nome Completo do Paciente *</label>
+                          <input type="text" id="docgen-at-paciente" placeholder="Nome completo do paciente atendido" oninput="sincronizarPacienteAtestado(this.value)" />
+                        </div>
+                        <div class="docgen-field">
+                          <label>CPF ou Cartão SUS (CNS)</label>
+                          <input type="text" id="docgen-at-cpf-cns" placeholder="000.000.000-00 ou nº Cartão SUS" />
+                        </div>
+                      </div>
+                      <div class="docgen-row-3-eq" style="margin-bottom:8px;">
+                        <div class="docgen-field">
+                          <label>Data de Nascimento</label>
+                          <input type="text" id="docgen-at-nasc" placeholder="DD/MM/AAAA" maxlength="10" />
+                        </div>
+                        <div class="docgen-field">
+                          <label>Horário Entrada</label>
+                          <input type="text" id="docgen-at-entrada" placeholder="Ex: 08:15" maxlength="8" />
+                        </div>
+                        <div class="docgen-field">
+                          <label>Horário Saída</label>
+                          <input type="text" id="docgen-at-saida" placeholder="Ex: 10:40" maxlength="8" />
+                        </div>
+                      </div>
+                      <div class="docgen-row-3-eq">
+                        <div class="docgen-field">
+                          <label>Dias de Afastamento</label>
+                          <input type="number" id="docgen-at-dias" min="0" max="90" placeholder="Ex: 2 (vazio = manual)" />
+                        </div>
+                        <div class="docgen-field">
+                          <label>CID-10 (Opcional)</label>
+                          <input type="text" id="docgen-at-cid" placeholder="Ex: J06.9 / A09" />
+                        </div>
+                        <div class="docgen-field">
+                          <label>Autorização do CID-10</label>
+                          <select id="docgen-at-cid-aut">
+                            <option value="em_branco">Em branco ([ ] Sim / [ ] Não)</option>
+                            <option value="sim">[X] Sim — Autorizo divulgar CID</option>
+                            <option value="nao">[X] Não autorizo divulgar CID</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- MÉDICO PLANTONISTA (SEPARADO DA EMPRESA) -->
+                    <div style="border-top:1px dashed rgba(248,113,113,0.35); padding-top:8px;">
+                      <span style="display:block; font-size:0.71rem; font-weight:900; color:#fde68a; text-transform:uppercase; margin-bottom:6px;"><i class="fas fa-stethoscope"></i> Médico Plantonista / Atestante (Sai no rodapé da ficha)</span>
+                      <div class="docgen-row-2">
+                        <div class="docgen-field">
+                          <label>Nome do Médico Plantonista</label>
+                          <input type="text" id="docgen-at-medico-nome" placeholder="Ex: Dr. João Carlos Mendes (vazio = carimbo)" />
+                        </div>
+                        <div class="docgen-field">
+                          <label>Texto / Observação Clínica (Opcional)</label>
+                          <input type="text" id="docgen-at-obs" placeholder="Deixe vazio para texto padrão oficial do atestado" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- UPLOAD: IMAGEM DO CARIMBO DO MÉDICO + IMAGEM DO QR CODE -->
+                    <div class="docgen-row-2" style="border-top:1px dashed rgba(248,113,113,0.35); padding-top:8px;">
+                      <div style="background:#040914; border:1px dashed #38bdf8; border-radius:9px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:8px; min-width:120px; flex:1;">
+                          <img id="docgen-at-carimbo-thumb" src="" alt="Carimbo" style="display:none; width:46px; height:36px; object-fit:contain; background:#fff; border-radius:5px; padding:2px;" />
+                          <div>
+                            <strong style="display:block; font-size:0.74rem; color:#bae6fd;"><i class="fas fa-stamp"></i> Carimbo / Assinatura Médico</strong>
+                            <span id="docgen-at-carimbo-status" style="font-size:0.68rem; color:#94a3b8;">Adicionar imagem do carimbo</span>
+                          </div>
+                        </div>
+                        <div style="display:flex; gap:5px; align-items:center;">
+                          <label class="wa-btn-sm" style="padding:5px 9px; font-size:0.72rem; border-color:#38bdf8; color:#bae6fd; cursor:pointer; margin:0;">
+                            <i class="fas fa-upload"></i> Carimbo
+                            <input type="file" id="docgen-at-carimbo-file" accept="image/*" style="display:none;" onchange="carregarImagemAtestadoDocGen(this, 'carimbo')" />
+                          </label>
+                          <button type="button" id="btn-at-carimbo-clear" class="wa-btn-sm" style="display:none; padding:5px 7px; font-size:0.7rem; border-color:var(--danger); color:#fca5a5;" onclick="limparImagemAtestadoDocGen('carimbo')"><i class="fas fa-times"></i></button>
+                        </div>
+                      </div>
+
+                      <div style="background:#040914; border:1px dashed #10b981; border-radius:9px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:8px; min-width:120px; flex:1;">
+                          <img id="docgen-at-qr-thumb" src="" alt="QR Code" style="display:none; width:38px; height:38px; object-fit:contain; background:#fff; border-radius:5px; padding:2px;" />
+                          <div>
+                            <strong style="display:block; font-size:0.74rem; color:#6ee7b7;"><i class="fas fa-qrcode"></i> Imagem do QR Code</strong>
+                            <span id="docgen-at-qr-status" style="font-size:0.68rem; color:#94a3b8;">Opcional (vazio = QR automático)</span>
+                          </div>
+                        </div>
+                        <div style="display:flex; gap:5px; align-items:center;">
+                          <label class="wa-btn-sm" style="padding:5px 9px; font-size:0.72rem; border-color:#10b981; color:#6ee7b7; cursor:pointer; margin:0;">
+                            <i class="fas fa-upload"></i> QR Code
+                            <input type="file" id="docgen-at-qr-file" accept="image/*" style="display:none;" onchange="carregarImagemAtestadoDocGen(this, 'qr')" />
+                          </label>
+                          <button type="button" id="btn-at-qr-clear" class="wa-btn-sm" style="display:none; padding:5px 7px; font-size:0.7rem; border-color:var(--danger); color:#fca5a5;" onclick="limparImagemAtestadoDocGen('qr')"><i class="fas fa-times"></i></button>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -12856,6 +12990,13 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             homeChk.checked = true;
             alternarModoHomeOfficeDocGen();
         }
+        if (tipo === 'atestado_upa') {
+            const origSel = document.getElementById('docgen-rx-origem');
+            if (origSel && origSel.value === 'particular') origSel.value = 'sus';
+        }
+        if (typeof window.alternarOrigemClinicaDocGen === 'function') {
+            window.alternarOrigemClinicaDocGen();
+        }
 
         if (renderMode) {
             renderMode.value = (tipo === 'licenca') ? 'molde_repo' : 'oficial';
@@ -12880,49 +13021,41 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             receita_veterinaria: {
                 titulo: 'RECEITUÁRIO MÉDICO-VETERINÁRIO (CRMV)',
                 sub: 'Prescrição de Uso Veterinário • Registro Profissional CRMV • MAPA / Vigilância Sanitária',
-                cor: rgb(0.05, 0.45, 0.32),
                 corpoPadrao: 'USO VETERINÁRIO — Identificação do Animal (Espécie/Raça/Peso) e Tutor:\n\nPrescrição / Posologia:\n1. ___________________________________________________________________'
             },
             receita_manipulacao: {
                 titulo: 'RECEITUÁRIO DE MANIPULAÇÃO / FÓRMULA MAGISTRAL',
                 sub: 'Prescrição Personalizada para Farmácia de Manipulação • RDC ANVISA nº 67/2007',
-                cor: rgb(0.38, 0.16, 0.58),
                 corpoPadrao: 'FÓRMULA MANIPULADA (USO INTERNO / EXTERNO):\n\nAtivos e Concentrações (q.s.p.):\n______________________________________________________________________\nModo de Usar / Posologia:'
             },
             receita_fitoterapico: {
                 titulo: 'PRESCRIÇÃO FITOTERÁPICA & SUPLEMENTAÇÃO (CRN / CRM)',
                 sub: 'Fitoterápicos, Suplementos Alimentares e Orientação Nutricional • RDC ANVISA nº 26/2014',
-                cor: rgb(0.08, 0.48, 0.24),
                 corpoPadrao: 'PRESCRIÇÃO DE FITOTERÁPICOS / SUPLEMENTOS:\n\n1. ___________________________________________________________________\nOrientação de Uso e Horários:'
             },
             receita_oftalmo: {
                 titulo: 'RECEITA OFTALMOLÓGICA — PRESCRIÇÃO DE LENTES / ÓCULOS',
                 sub: 'Avaliação de Refração Ocular • Grau para Longe / Perto • DNP e Adição',
-                cor: rgb(0.06, 0.30, 0.58),
                 corpoPadrao: 'LONGE:  OD Esf: ______ Cil: ______ Eixo: ______  |  OE Esf: ______ Cil: ______ Eixo: ______\nPERTO:  OD Esf: ______ Cil: ______ Eixo: ______  |  OE Esf: ______ Cil: ______ Eixo: ______\nAdição: ______   DNP: ______   Observações / Tipo de Lente:'
             },
             receita_homeopatia: {
                 titulo: 'RECEITUÁRIO HOMEOPÁTICO OFICIAL',
                 sub: 'Prescrição de Medicamentos Homeopáticos • Farmacopeia Homeopática Brasileira',
-                cor: rgb(0.06, 0.44, 0.36),
                 corpoPadrao: 'USO HOMEOPÁTICO (Gotas / Glóbulos / Tabletes):\n\n1. ___________________________________________________________________\nDinamização / Frequência:'
             },
             atestado_aptidao: {
                 titulo: 'ATESTADO MÉDICO DE APTIDÃO FÍSICA',
                 sub: 'Liberação para Prática de Atividades Físicas, Academia, Piscina e Esportes',
-                cor: rgb(0.05, 0.32, 0.62),
                 corpoPadrao: 'Atesto para os devidos fins que o(a) paciente acima identificado(a) foi submetido(a) a avaliação clínica na data de hoje, encontrando-se APTO(A) para a prática de atividades físicas, musculação, natação e esportes em geral, não apresentando contraindicações clínicas no momento.'
             },
             declaracao_acompanhante: {
                 titulo: 'DECLARAÇÃO DE COMPARECIMENTO — ACOMPANHANTE',
                 sub: 'Comprovante Oficial para Fins Trabalhistas e Escolares • Unidade de Saúde',
-                cor: rgb(0.05, 0.46, 0.34),
                 corpoPadrao: 'Declaramos para os devidos fins que o(a) portador(a) acima qualificado(a) compareceu a esta unidade de saúde na data de hoje, no período das ____:____ às ____:____ horas, na condição de ACOMPANHANTE de paciente em atendimento médico.'
             },
             atestado_upa: {
                 titulo: 'ATESTADO MÉDICO — UPA 24H (PRONTO ATENDIMENTO)',
                 sub: 'Unidade de Pronto Atendimento 24h • SUS / Secretaria Municipal da Saúde • Atendimento de Urgência',
-                cor: rgb(0.75, 0.12, 0.15),
                 corpoPadrao: 'Atesto para os devidos fins que o(a) paciente acima identificado(a) foi atendido(a) nesta Unidade de Pronto Atendimento (UPA 24h) na data de hoje, necessitando de afastamento de suas atividades laborais/escolares por _____ dia(s) para repouso e recuperação clínica.'
             },
             atestado_medico: { tag: 'Atestado Médico Exclusivo (Afastamento / Repouso)', val: 'Data de Referência', txt: '' },
@@ -12952,19 +13085,16 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             dedetizacao_caixa: {
                 titulo: 'CERTIFICADO DE CONTROLE DE PRAGAS E HIGIENIZAÇÃO DE RESERVATÓRIO',
                 sub: 'RDC ANVISA nº 622/2022 • Portaria SMS nº 2619/2011 • Saneamento e Potabilidade da Água',
-                cor: rgb(0.05, 0.45, 0.35),
                 padrao: 'Certificamos que o estabelecimento acima identificado cumpriu as exigências sanitárias referentes ao Controle Integrado de Vetores e Pragas Urbanas (desinsetização e desratização) e Higienização/Desinfecção de Reservatório de Água Potável, com validade semestral conforme normas vigentes da COVISA.'
             },
             plano_pgrss: {
                 titulo: 'DECLARAÇÃO DE CONFORMIDADE — PGRSS & MANUAL DE BOAS PRÁTICAS (BPF)',
                 sub: 'RDC ANVISA nº 222/2018 (PGRSS) • RDC nº 216/2004 (Boas Práticas) • Lei Municipal nº 13.725/2004',
-                cor: rgb(0.32, 0.18, 0.56),
                 padrao: 'Declaramos para fins de licenciamento e fiscalização sanitária que o estabelecimento possui Plano de Gerenciamento de Resíduos de Serviços de Saúde (PGRSS) e/ou Manual de Boas Práticas e POPs devidamente implantados, mantendo os registros disponíveis à autoridade sanitária.'
             },
             procuracao_sanitaria: {
                 titulo: 'PROCURAÇÃO PARTICULAR PARA REPRESENTAÇÃO SANITÁRIA (COVISA)',
                 sub: 'Instrumento de Mandato Administrativo • Protocolos, Licenciamento, Defesas e Retirada de Documentos',
-                cor: rgb(0.12, 0.22, 0.42),
                 padrao: 'Pelo presente instrumento particular de procuração, o(a) outorgante acima qualificado(a) nomeia e constitui seu bastante procurador para representá-lo(a) perante a Coordenação de Vigilância em Saúde (COVISA), SIVISA e demais órgãos sanitários, com poderes para protocolar documentos, acompanhar processos, assinar termos, apresentar defesas e retirar alvarás e licenças.'
             },
             oficio: { tag: 'Documento Livre Personalizado + Assinatura Fixa', val: 'Prazo / Referência', txt: 'Corpo Completo do Ofício' },
@@ -13000,6 +13130,17 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         document.getElementById('docgen-emissao').value = '';
         document.getElementById('docgen-validade').value = '';
         document.getElementById('docgen-rx-qtd').value = '1';
+        ['docgen-upa-search', 'docgen-upa-endereco', 'docgen-upa-municipio', 'docgen-at-paciente',
+         'docgen-at-cpf-cns', 'docgen-at-nasc', 'docgen-at-entrada', 'docgen-at-saida',
+         'docgen-at-dias', 'docgen-at-cid', 'docgen-at-medico-nome', 'docgen-at-obs'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        if (document.getElementById('docgen-at-cid-aut')) document.getElementById('docgen-at-cid-aut').value = 'em_branco';
+        if (typeof window.limparImagemAtestadoDocGen === 'function') {
+            window.limparImagemAtestadoDocGen('carimbo', true);
+            window.limparImagemAtestadoDocGen('qr', true);
+        }
         if (typeof window.limparFotoQrPixDocGen === 'function') window.limparFotoQrPixDocGen(true);
         inicializarDatasPadraoDocGen(true);
         showToast("Campos Limpos", "Pronto para emitir um novo documento.", "success");
@@ -13027,6 +13168,18 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         if (atual) sel.value = atual;
         if (mostrarToast) showToast("WhatsApp Sincronizado", `${(listaDeConversasAtuais || []).length} conversa(s) disponíveis para auto-preenchimento.`, "success");
     };
+
+    function extrairJsonSeguroIA(rawText) {
+        const s = String(rawText || '').replace(/```json|```/gi, '').trim();
+        if (!s) throw new Error('A IA retornou resposta vazia. Tente novamente.');
+        try { return JSON.parse(s); } catch (_) {}
+        const i1 = s.indexOf('{');
+        const i2 = s.lastIndexOf('}');
+        if (i1 !== -1 && i2 > i1) {
+            try { return JSON.parse(s.slice(i1, i2 + 1)); } catch (_) {}
+        }
+        throw new Error('O provedor de IA atual (modo texto) não conseguiu ler o PDF/imagem escaneado. Aguarde alguns segundos para o Gemini voltar ou envie uma foto/print mais leve.');
+    }
 
     window.puxarDadosWhatsAppParaDocGen = async () => {
         const phone = document.getElementById('docgen-wa-selector')?.value;
@@ -13087,9 +13240,17 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
   "cnpj_cpf": "CPF ou CNPJ formatado",
   "crm": "Ex: CRM-SP 123456 ou CRO-SP 99999",
   "especialidade": "Especialidade médica se houver",
-  "cmvs": "Número CMVS se houver",
-  "cnae": "CNAE principal se houver",
-  "rt": "Responsável técnico se houver",
+  "cmvs": "Número CMVS do estabelecimento se houver (ex: 355030801-863-055550-1-9)",
+  "cnae": "CNAE principal/solicitado pelo cliente ou nos formulários (ex: 8630-5/04 - ATIVIDADE ODONTOLÓGICA)",
+  "uvis": "UVIS / CRS se houver",
+  "rt": "Responsável técnico titular + conselho",
+  "rt_titular_nome": "Nome completo do RT TITULAR (NÃO confundir com o RT Substituto!)",
+  "rt_titular_conselho": "Conselho do RT TITULAR (ex: CRO-SP 72077)",
+  "rt_sub_nome": "Nome completo do RT SUBSTITUTO DESIGNADO",
+  "rt_sub_conselho": "Conselho do RT SUBSTITUTO (ex: CRO-SP 72092)",
+  "rt_sub_cpf": "CPF do RT SUBSTITUTO se houver",
+  "rt_sub_espec": "Formação/CBO do RT SUBSTITUTO (ex: Cirurgião-Dentista)",
+  "equipamento_resumo": "Resumo do equipamento do Formulário XIII se houver (código, CMVS, marca/modelo, série, kV/mA)",
   "telefone": "Telefone de contato ou o próprio número ${formatarTelefoneWA(phone)}",
   "rua": "Logradouro sem o número",
   "num": "Número do imóvel",
@@ -13119,7 +13280,7 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             if (!rIA.ok) throw new Error(`Erro HTTP ${rIA.status} na IA`);
             const jIA = await rIA.json();
             const raw = jIA.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const ext = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || raw);
+            const ext = extrairJsonSeguroIA(raw);
 
             if (ext.tipo_documento) {
                 const card = document.querySelector(`.docgen-type-card[data-doctype="${ext.tipo_documento}"]`);
@@ -13156,7 +13317,14 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             setVal('docgen-especialidade', ext.especialidade);
             setVal('docgen-cmvs', ext.cmvs);
             setVal('docgen-cnae', ext.cnae);
-            setVal('docgen-rt', ext.rt);
+            setVal('docgen-rt', ext.rt || (ext.rt_titular_nome ? `${ext.rt_titular_nome}${ext.rt_titular_conselho ? ' — ' + ext.rt_titular_conselho : ''}` : ''));
+            setVal('docgen-rtsub-uvis', ext.uvis);
+            setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome);
+            setVal('docgen-rtsub-titular-conselho', ext.rt_titular_conselho);
+            setVal('docgen-rtsub-nome', ext.rt_sub_nome);
+            setVal('docgen-rtsub-conselho', ext.rt_sub_conselho);
+            setVal('docgen-rtsub-cpf', ext.rt_sub_cpf);
+            setVal('docgen-rtsub-espec', ext.rt_sub_espec);
             setVal('docgen-telefone', ext.telefone || formatarTelefoneWA(phone));
             setVal('docgen-rua', ext.rua);
             setVal('docgen-num', ext.num);
@@ -14007,6 +14175,592 @@ REGRAS:
     // CONSTRUTOR 1B: DOCUMENTOS CLÍNICOS & SUS COM IDENTIDADES PRÓPRIAS (10 MODELOS)
     // Cada documento tem design único e profissional (médico no rodapé onde faz sentido!)
     // -------------------------------------------------------------------------
+    // =========================================================================
+    // MOTOR COMPLETO DE ATESTADOS PÚBLICOS / UPA 24H / SUS (SÃO PAULO)
+    // - Base com UPAs de Diadema, Capital, Grande ABC, RMSP, Litoral e Interior
+    // - Busca online automática no mapa (OSM/Nominatim) para qualquer UPA/UBS SP
+    // - Ficha do Paciente + Carimbo Médico (imagem) + QR Code (imagem)
+    // - Médico Particular fica no modo manual/próprio sem interferência
+    // =========================================================================
+    const DOCGEN_ATESTADO_PUBLICO_TYPES = new Set([
+        'atestado_upa', 'atestado_medico', 'atestado_aptidao',
+        'declaracao_comparecimento', 'declaracao_acompanhante'
+    ]);
+
+    const UPAS_SP_DATABASE = [
+        // DIADEMA (SP)
+        { nome: 'UPA 24h Paineiras', cidade: 'Diadema', uf: 'SP', bairro: 'Inamar', cep: '09970-160', endereco: 'Av. Antônio Sylvio Cunha Bueno, 1.915 — Inamar, Diadema - SP', cnes: 'CNES 7582914' },
+        { nome: 'UPA 24h Centro (Pronto Atendimento Central)', cidade: 'Diadema', uf: 'SP', bairro: 'Centro', cep: '09911-040', endereco: 'Av. São José, 472 — Centro, Diadema - SP', cnes: 'CNES 2081458' },
+        { nome: 'UPA 24h Eldorado', cidade: 'Diadema', uf: 'SP', bairro: 'Eldorado', cep: '09972-270', endereco: 'Av. Nossa Senhora dos Navegantes, 288 — Eldorado, Diadema - SP', cnes: 'CNES 6914820' },
+        { nome: 'UPA 24h Piraporinha', cidade: 'Diadema', uf: 'SP', bairro: 'Piraporinha', cep: '09950-000', endereco: 'Av. Piraporinha, 1.678 — Piraporinha, Diadema - SP', cnes: 'CNES 7421036' },
+        { nome: 'Hospital Municipal de Diadema — Pronto-Socorro (HMD)', cidade: 'Diadema', uf: 'SP', bairro: 'Piraporinha', cep: '09950-000', endereco: 'Av. Piraporinha, 1.682 — Piraporinha, Diadema - SP', cnes: 'CNES 2081466' },
+        { nome: 'PA 24h Quarteirão da Saúde (Diadema)', cidade: 'Diadema', uf: 'SP', bairro: 'Centro', cep: '09911-160', endereco: 'Av. Antônio Piranga, 700 — Centro, Diadema - SP', cnes: 'CNES 5782411' },
+
+        // SÃO PAULO — CAPITAL (TODAS AS REGIÕES)
+        { nome: 'UPA 24h Campo Limpo', cidade: 'São Paulo', uf: 'SP', bairro: 'Campo Limpo', cep: '05761-000', endereco: 'Estrada de Itapecerica, 1.661 — Campo Limpo, São Paulo - SP' },
+        { nome: 'UPA 24h Dona Maria Antonieta', cidade: 'São Paulo', uf: 'SP', bairro: 'Grajaú', cep: '04843-425', endereco: 'Rua Antônio Felipe Filho, 180 — Parque Residencial Cocaia, São Paulo - SP' },
+        { nome: 'UPA 24h Ermelino Matarazzo', cidade: 'São Paulo', uf: 'SP', bairro: 'Ermelino Matarazzo', cep: '03810-000', endereco: 'Av. São Miguel, 5.450 — Ermelino Matarazzo, São Paulo - SP' },
+        { nome: 'UPA 24h Ipiranga (Dr. Augusto Gomes de Mattos)', cidade: 'São Paulo', uf: 'SP', bairro: 'Ipiranga', cep: '04266-010', endereco: 'Rua Américo Samarone, 1.000 — Ipiranga, São Paulo - SP' },
+        { nome: 'UPA 24h Jabaquara', cidade: 'São Paulo', uf: 'SP', bairro: 'Jabaquara', cep: '04321-000', endereco: 'Av. Eng. Armando de Arruda Pereira, 2.944 — Jabaquara, São Paulo - SP' },
+        { nome: 'UPA 24h Jaçanã', cidade: 'São Paulo', uf: 'SP', bairro: 'Jaçanã', cep: '02267-000', endereco: 'Av. Paulo Lincoln do Valle Pontin, 550 — Jaçanã, São Paulo - SP' },
+        { nome: 'UPA 24h Jardim Ângela', cidade: 'São Paulo', uf: 'SP', bairro: 'Jardim Ângela', cep: '04935-000', endereco: 'Estrada do M\'Boi Mirim, 4.185 — Jardim Ângela, São Paulo - SP' },
+        { nome: 'UPA 24h Jardim Helena', cidade: 'São Paulo', uf: 'SP', bairro: 'Jardim Helena', cep: '08090-284', endereco: 'Av. Kumaki Aoki, 785 — Jardim Helena, São Paulo - SP' },
+        { nome: 'UPA 24h Júlio Tupy', cidade: 'São Paulo', uf: 'SP', bairro: 'Guaianases', cep: '08410-160', endereco: 'Rua Serra da Queimada, 800 — Parque Guaianases, São Paulo - SP' },
+        { nome: 'UPA 24h Lapa', cidade: 'São Paulo', uf: 'SP', bairro: 'Lapa', cep: '05077-000', endereco: 'Av. Queiroz Filho, 313 — Vila Hamburguesa / Lapa, São Paulo - SP' },
+        { nome: 'UPA 24h Mooca', cidade: 'São Paulo', uf: 'SP', bairro: 'Mooca', cep: '03112-000', endereco: 'Rua Taquari, 549 — Mooca, São Paulo - SP' },
+        { nome: 'UPA 24h Parelheiros', cidade: 'São Paulo', uf: 'SP', bairro: 'Parelheiros', cep: '04890-000', endereco: 'Av. Sadamu Inoue, 5.252 — Parelheiros, São Paulo - SP' },
+        { nome: 'UPA 24h Pedreira', cidade: 'São Paulo', uf: 'SP', bairro: 'Pedreira', cep: '04470-010', endereco: 'Av. Nossa Senhora do Sabará, 4.901 — Pedreira, São Paulo - SP' },
+        { nome: 'UPA 24h Perus', cidade: 'São Paulo', uf: 'SP', bairro: 'Perus', cep: '05204-000', endereco: 'Rua Júlio de Oliveira, 80 — Perus, São Paulo - SP' },
+        { nome: 'UPA 24h Pirituba', cidade: 'São Paulo', uf: 'SP', bairro: 'Pirituba', cep: '05171-330', endereco: 'Av. Mutinga, 1.201 — Pirituba, São Paulo - SP' },
+        { nome: 'UPA 24h Santana', cidade: 'São Paulo', uf: 'SP', bairro: 'Santana', cep: '02011-000', endereco: 'Av. Cruzeiro do Sul, 3.000 — Santana, São Paulo - SP' },
+        { nome: 'UPA 24h Santo Amaro (Dr. José Sylvio de Camargo)', cidade: 'São Paulo', uf: 'SP', bairro: 'Santo Amaro', cep: '04751-000', endereco: 'Rua Barão do Rio Branco, 303 — Santo Amaro, São Paulo - SP' },
+        { nome: 'UPA 24h São Mateus', cidade: 'São Paulo', uf: 'SP', bairro: 'São Mateus', cep: '03960-000', endereco: 'Av. Mateo Bei, 838 — São Mateus, São Paulo - SP' },
+        { nome: 'UPA 24h Sapopemba', cidade: 'São Paulo', uf: 'SP', bairro: 'Sapopemba', cep: '03988-000', endereco: 'Av. Sapopemba, 9.600 — Sapopemba, São Paulo - SP' },
+        { nome: 'UPA 24h Tatuapé', cidade: 'São Paulo', uf: 'SP', bairro: 'Tatuapé', cep: '03307-000', endereco: 'Av. Celso Garcia, 4.974 — Tatuapé, São Paulo - SP' },
+        { nome: 'UPA 24h Tito Lopes (São Miguel Paulista)', cidade: 'São Paulo', uf: 'SP', bairro: 'São Miguel Paulista', cep: '08010-000', endereco: 'Av. Pires do Rio, 294 — São Miguel Paulista, São Paulo - SP' },
+        { nome: 'UPA 24h Vergueiro', cidade: 'São Paulo', uf: 'SP', bairro: 'Liberdade / Vergueiro', cep: '01504-000', endereco: 'Rua Vergueiro, 613 — Liberdade, São Paulo - SP' },
+        { nome: 'UPA 24h Vila Santa Catarina', cidade: 'São Paulo', uf: 'SP', bairro: 'Vila Santa Catarina', cep: '04379-030', endereco: 'Rua Cidade de Bagdá, 529 — Vila Santa Catarina, São Paulo - SP' },
+        { nome: 'UPA 24h 21 de Junho (Brasilândia)', cidade: 'São Paulo', uf: 'SP', bairro: 'Brasilândia', cep: '02833-000', endereco: 'Av. João Paulo I, 421 — Freguesia do Ó / Brasilândia, São Paulo - SP' },
+        { nome: 'UPA 24h Cidade Tiradentes', cidade: 'São Paulo', uf: 'SP', bairro: 'Cidade Tiradentes', cep: '08470-700', endereco: 'Av. dos Metalúrgicos, 1.945 — Cidade Tiradentes, São Paulo - SP' },
+        { nome: 'UPA 24h Carrão (Masaki Takano)', cidade: 'São Paulo', uf: 'SP', bairro: 'Vila Carrão', cep: '03440-000', endereco: 'Av. Conselheiro Carrão, 2.750 — Vila Carrão, São Paulo - SP' },
+        { nome: 'UPA 24h Rio Pequeno', cidade: 'São Paulo', uf: 'SP', bairro: 'Rio Pequeno', cep: '05351-000', endereco: 'Av. Escola Politécnica, 5.450 — Rio Pequeno, São Paulo - SP' },
+        { nome: 'UPA 24h Vila Maria', cidade: 'São Paulo', uf: 'SP', bairro: 'Vila Maria', cep: '02122-000', endereco: 'Praça Santo Eduardo, 162 — Vila Maria, São Paulo - SP' },
+
+        // GRANDE ABC (SANTO ANDRÉ, SÃO BERNARDO, SÃO CAETANO, MAUÁ, RIBEIRÃO PIRES)
+        { nome: 'UPA 24h Central Santo André', cidade: 'Santo André', uf: 'SP', bairro: 'Centro', cep: '09015-000', endereco: 'Av. João Ramalho, 326 — Centro, Santo André - SP' },
+        { nome: 'UPA 24h Bangu', cidade: 'Santo André', uf: 'SP', bairro: 'Bangu', cep: '09280-000', endereco: 'Rua Avaré, 107 — Bangu, Santo André - SP' },
+        { nome: 'UPA 24h Sacadura Cabral', cidade: 'Santo André', uf: 'SP', bairro: 'Sacadura Cabral', cep: '09060-710', endereco: 'Rua Lauro Müller, 645 — Sacadura Cabral, Santo André - SP' },
+        { nome: 'UPA 24h Perimetral', cidade: 'Santo André', uf: 'SP', bairro: 'Vila Luzita', cep: '09172-000', endereco: 'Av. dos Estados / Estrada do Pedroso — Santo André - SP' },
+        { nome: 'UPA 24h Jardim Santo André', cidade: 'Santo André', uf: 'SP', bairro: 'Jardim Santo André', cep: '09132-000', endereco: 'Av. Queirós Filho, 3.300 — Jardim Santo André, Santo André - SP' },
+        { nome: 'UPA 24h Rudge Ramos', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Rudge Ramos', cep: '09624-000', endereco: 'Av. Dr. Rudge Ramos, 1.380 — Rudge Ramos, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h Alves Dias', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Alves Dias', cep: '09851-000', endereco: 'Av. Capitão Casa, 1.470 — Alves Dias, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h Baeta Neves', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Baeta Neves', cep: '09760-000', endereco: 'Rua Giacinto Tognato, 1.300 — Baeta Neves, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h Demarchi', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Demarchi', cep: '09820-000', endereco: 'Av. Maria Servidei Demarchi, 2.130 — Demarchi, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h Paulicéia', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Paulicéia', cep: '09689-000', endereco: 'Rua M.M.D.C., 350 — Paulicéia, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h Riacho Grande', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Riacho Grande', cep: '09830-000', endereco: 'Rua Araguaia, 330 — Riacho Grande, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h São Pedro', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Vila São Pedro', cep: '09784-000', endereco: 'Rua da Comunidade, 100 — Vila São Pedro, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h Silvina / Selecta', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Jardim Silvina', cep: '09791-000', endereco: 'Av. Dom Pedro de Alcântara, 450 — Jardim Silvina, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h União / Alvarenga', cidade: 'São Bernardo do Campo', uf: 'SP', bairro: 'Alvarenga', cep: '09854-000', endereco: 'Estrada dos Alvarengas, 4.920 — Alvarenga, São Bernardo do Campo - SP' },
+        { nome: 'UPA 24h Eng. Júlio Marcondes Cezar', cidade: 'São Caetano do Sul', uf: 'SP', bairro: 'Fundação', cep: '09520-000', endereco: 'Rua Tibagi, 150 — Fundação, São Caetano do Sul - SP' },
+        { nome: 'UPA 24h Zaíra', cidade: 'Mauá', uf: 'SP', bairro: 'Jardim Zaíra', cep: '09321-000', endereco: 'Av. Jesuíno Nicomédio dos Santos, 501 — Jardim Zaíra, Mauá - SP' },
+        { nome: 'UPA 24h Barão de Mauá', cidade: 'Mauá', uf: 'SP', bairro: 'Vila Bocaina', cep: '09310-000', endereco: 'Av. Barão de Mauá, 4.050 — Mauá - SP' },
+        { nome: 'UPA 24h Magini', cidade: 'Mauá', uf: 'SP', bairro: 'Parque São Vicente', cep: '09371-000', endereco: 'Rua Pedro Álvares Cabral, 480 — Parque São Vicente, Mauá - SP' },
+        { nome: 'UPA 24h Vila Assis', cidade: 'Mauá', uf: 'SP', bairro: 'Vila Assis Brasil', cep: '09370-000', endereco: 'Rua General Osório, 220 — Vila Assis Brasil, Mauá - SP' },
+        { nome: 'UPA 24h Santa Luzia', cidade: 'Ribeirão Pires', uf: 'SP', bairro: 'Santa Luzia', cep: '09430-000', endereco: 'Estrada da Colônia, 2.959 — Santa Luzia, Ribeirão Pires - SP' },
+
+        // RMSP (GUARULHOS, OSASCO, BARUERI, CARAPICUÍBA, TABOÃO, EMBU, COTIA, SUZANO, MOGI)
+        { nome: 'UPA 24h Paulista (Guarulhos)', cidade: 'Guarulhos', uf: 'SP', bairro: 'Jardim Paulista', cep: '07083-000', endereco: 'Rua Itaberaba, 195 — Jardim Paulista, Guarulhos - SP' },
+        { nome: 'UPA 24h São João (Guarulhos)', cidade: 'Guarulhos', uf: 'SP', bairro: 'Jardim São João', cep: '07151-000', endereco: 'Estrada Guarulhos-Nazaré, 4.199 — Jardim São João, Guarulhos - SP' },
+        { nome: 'UPA 24h Cumbica', cidade: 'Guarulhos', uf: 'SP', bairro: 'Cumbica', cep: '07220-000', endereco: 'Av. Santos Dumont, 1.240 — Cumbica, Guarulhos - SP' },
+        { nome: 'UPA 24h Centro Osasco', cidade: 'Osasco', uf: 'SP', bairro: 'Centro', cep: '06018-000', endereco: 'Av. Marechal Rondon, 299 — Centro, Osasco - SP' },
+        { nome: 'UPA 24h Conceição (Osasco)', cidade: 'Osasco', uf: 'SP', bairro: 'Conceição', cep: '06140-000', endereco: 'Av. dos Trabalhadores, 1.000 — Conceição, Osasco - SP' },
+        { nome: 'UPA 24h Vila Menck (Osasco)', cidade: 'Osasco', uf: 'SP', bairro: 'Vila Menck', cep: '06273-000', endereco: 'Av. Presidente Médici, 1.380 — Vila Menck, Osasco - SP' },
+        { nome: 'UPA 24h Vila Dirce (Carapicuíba)', cidade: 'Carapicuíba', uf: 'SP', bairro: 'Vila Dirce', cep: '06335-000', endereco: 'Av. Inocêncio Seráfico, 4.100 — Vila Dirce, Carapicuíba - SP' },
+        { nome: 'UPA 24h Cohab (Carapicuíba)', cidade: 'Carapicuíba', uf: 'SP', bairro: 'Cohab V', cep: '06328-000', endereco: 'Av. Desembargador Dr. Eduardo Cunha de Abreu, 495 — Carapicuíba - SP' },
+        { nome: 'UPA 24h Barueri (Parque Imperial)', cidade: 'Barueri', uf: 'SP', bairro: 'Parque Imperial', cep: '06462-000', endereco: 'Rua Tomé de Souza, 240 — Parque Imperial, Barueri - SP' },
+        { nome: 'UPA 24h Akira Tada (Taboão da Serra)', cidade: 'Taboão da Serra', uf: 'SP', bairro: 'Jardim Record', cep: '06784-000', endereco: 'Av. Aprígio Bezerra da Silva, 1.485 — Taboão da Serra - SP' },
+        { nome: 'UPA 24h Santo Eduardo (Embu das Artes)', cidade: 'Embu das Artes', uf: 'SP', bairro: 'Jardim Santo Eduardo', cep: '06823-000', endereco: 'Estrada de Itapecerica a Campo Limpo, 2.500 — Embu das Artes - SP' },
+        { nome: 'UPA 24h Atalaia (Cotia)', cidade: 'Cotia', uf: 'SP', bairro: 'Jardim Atalaia', cep: '06700-000', endereco: 'Av. Prof. Manoel José Pedroso, 845 — Cotia - SP' },
+        { nome: 'UPA 24h Itapevi (Pronto-Socorro Central)', cidade: 'Itapevi', uf: 'SP', bairro: 'Centro', cep: '06653-000', endereco: 'Rua José Michelotti, 111 — Cidade Saúde, Itapevi - SP' },
+        { nome: 'UPA 24h Jardim Revista (Suzano)', cidade: 'Suzano', uf: 'SP', bairro: 'Jardim Revista', cep: '08694-000', endereco: 'Rua Guarani, 200 — Jardim Revista, Suzano - SP' },
+        { nome: 'UPA 24h Oropó (Mogi das Cruzes)', cidade: 'Mogi das Cruzes', uf: 'SP', bairro: 'Jardim Oropó', cep: '08762-000', endereco: 'Av. Kaoru Hiramatsu, 2.300 — Jardim Oropó, Mogi das Cruzes - SP' },
+
+        // LITORAL & INTERIOR DE SÃO PAULO
+        { nome: 'UPA 24h Central Santos', cidade: 'Santos', uf: 'SP', bairro: 'Vila Mathias', cep: '11075-000', endereco: 'Rua Joaquim Távora, 260 — Vila Mathias, Santos - SP' },
+        { nome: 'UPA 24h Zona Leste Santos', cidade: 'Santos', uf: 'SP', bairro: 'Embaré', cep: '11025-000', endereco: 'Praça Visconde de Ouro Preto, s/n — Estuário, Santos - SP' },
+        { nome: 'UPA 24h Quietude (Praia Grande)', cidade: 'Praia Grande', uf: 'SP', bairro: 'Quietude', cep: '11718-000', endereco: 'Av. Ministro Marcos Freire, s/n — Quietude, Praia Grande - SP' },
+        { nome: 'UPA 24h Samambaia (Praia Grande)', cidade: 'Praia Grande', uf: 'SP', bairro: 'Samambaia', cep: '11712-000', endereco: 'Av. Corretor de Imóveis, s/n — Samambaia, Praia Grande - SP' },
+        { nome: 'UPA 24h Campo Grande (Campinas)', cidade: 'Campinas', uf: 'SP', bairro: 'Parque Floresta', cep: '13058-000', endereco: 'Av. John Boyd Dunlop, s/n — Parque Floresta, Campinas - SP' },
+        { nome: 'UPA 24h São José (Campinas)', cidade: 'Campinas', uf: 'SP', bairro: 'Jardim São José', cep: '13051-000', endereco: 'Av. Suaçuna, 1.500 — Vila Aero Continente, Campinas - SP' },
+        { nome: 'UPA 24h Éden (Sorocaba)', cidade: 'Sorocaba', uf: 'SP', bairro: 'Éden', cep: '18103-000', endereco: 'Rua Salvador Leite Marques, 933 — Éden, Sorocaba - SP' },
+        { nome: 'UPA 24h Vetor Oeste (Jundiaí)', cidade: 'Jundiaí', uf: 'SP', bairro: 'Novo Horizonte', cep: '13212-000', endereco: 'Av. Presbítero Manoel Antônio Dias Filho, 1.550 — Jundiaí - SP' },
+        { nome: 'UPA 24h Campo dos Alemães (SJC)', cidade: 'São José dos Campos', uf: 'SP', bairro: 'Campo dos Alemães', cep: '12239-000', endereco: 'Av. dos Evangélicos, 601 — Campo dos Alemães, São José dos Campos - SP' },
+        { nome: 'UPA 24h Norte (Ribeirão Preto)', cidade: 'Ribeirão Preto', uf: 'SP', bairro: 'Adelina', cep: '14050-000', endereco: 'Av. General Euclides de Figueiredo, 295 — Ribeirão Preto - SP' }
+    ];
+
+    window._docGenCarimboMedicoDataUrl = '';
+    window._docGenAtQrDataUrl = '';
+
+    window.sincronizarPacienteAtestado = (val) => {
+        const rxP = document.getElementById('docgen-rx-paciente');
+        if (rxP) rxP.value = val;
+    };
+
+    window.alternarOrigemClinicaDocGen = () => {
+        const ehTipoAtestado = DOCGEN_ATESTADO_PUBLICO_TYPES.has(docGenTipoAtual);
+        const orig = document.getElementById('docgen-rx-origem')?.value || 'sus';
+        const isHome = document.getElementById('docgen-home-office')?.checked === true;
+        const pubBox = document.getElementById('docgen-atestado-publico-box');
+        const partAviso = document.getElementById('docgen-atestado-particular-aviso');
+        const rxOpcRow = document.getElementById('docgen-rx-opcional-row');
+
+        if (!ehTipoAtestado) {
+            if (pubBox) pubBox.style.display = 'none';
+            if (partAviso) partAviso.style.display = 'none';
+            return;
+        }
+
+        const mostrarPublico = (orig === 'sus' && !isHome);
+        if (pubBox) pubBox.style.display = mostrarPublico ? 'flex' : 'none';
+        if (partAviso) partAviso.style.display = !mostrarPublico ? 'block' : 'none';
+        if (rxOpcRow) rxOpcRow.style.display = mostrarPublico ? 'none' : 'grid';
+    };
+
+    function normalizarTextoBuscaUpa(s) {
+        return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    window.filtrarUpasSPDocGen = (valor) => {
+        const dd = document.getElementById('docgen-upa-dropdown');
+        if (!dd) return;
+        const termo = normalizarTextoBuscaUpa(valor);
+        const tokens = termo.split(/\s+/).filter(t => t && t !== 'de' && t !== 'da' && t !== 'do' && t !== 'em');
+
+        let matches = UPAS_SP_DATABASE.filter(u => {
+            if (!tokens.length) return true;
+            const hay = normalizarTextoBuscaUpa(`${u.nome} ${u.cidade} ${u.bairro} ${u.endereco}`);
+            return tokens.every(tk => hay.includes(tk));
+        });
+
+        if (matches.length === 0 && tokens.length > 1) {
+            // Fallback relaxado: ignora palavra "upa" se não achou tudo junto
+            const semUpa = tokens.filter(t => t !== 'upa' && t !== '24h');
+            if (semUpa.length) {
+                matches = UPAS_SP_DATABASE.filter(u => {
+                    const hay = normalizarTextoBuscaUpa(`${u.nome} ${u.cidade} ${u.bairro} ${u.endereco}`);
+                    return semUpa.every(tk => hay.includes(tk));
+                });
+            }
+        }
+
+        const listaRender = matches.slice(0, 14);
+        if (listaRender.length === 0) {
+            dd.innerHTML = `<div style="padding:10px 12px; font-size:0.78rem; color:#fde68a; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span>Nenhuma UPA local para "<strong>${escaparHtmlWA(valor)}</strong>".</span>
+                <button type="button" class="wa-btn-sm" style="padding:4px 9px; font-size:0.72rem; border-color:#38bdf8; color:#bae6fd;" onmousedown="event.preventDefault(); buscarUpaOnlineSP();">Buscar no Mapa SP</button>
+            </div>`;
+            dd.style.display = 'block';
+            return;
+        }
+
+        dd.innerHTML = listaRender.map((u, idx) => {
+            const safeJson = encodeURIComponent(JSON.stringify(u));
+            return `<div onmousedown="event.preventDefault(); selecionarUpaSPDocGen(decodeURIComponent('${safeJson}'))" style="padding:9px 12px; border-bottom:1px solid #162238; cursor:pointer; display:flex; flex-direction:column; gap:2px; transition:0.15s;" onmouseover="this.style.background='rgba(239,68,68,0.18)'" onmouseout="this.style.background='transparent'">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <strong style="color:#ffffff; font-size:0.81rem;"><i class="fas fa-hospital-alt" style="color:#f87171; margin-right:5px;"></i>${escaparHtmlWA(u.nome)}</strong>
+                    <span style="font-size:0.66rem; color:#38bdf8; background:rgba(56,189,248,0.14); padding:2px 6px; border-radius:4px; font-weight:800;">${escaparHtmlWA(u.cidade)} - ${escaparHtmlWA(u.uf || 'SP')}</span>
+                </div>
+                <span style="font-size:0.72rem; color:#cbd5e1;"><i class="fas fa-map-marker-alt" style="color:#94a3b8; margin-right:4px;"></i>${escaparHtmlWA(u.endereco)}${u.cep ? ' • CEP ' + escaparHtmlWA(u.cep) : ''}</span>
+            </div>`;
+        }).join('');
+        dd.style.display = 'block';
+    };
+
+    window.selecionarUpaSPDocGen = (jsonStr) => {
+        try {
+            const u = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+            const setV = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+            setV('docgen-upa-search', `${u.nome} (${u.cidade} - ${u.uf || 'SP'})`);
+            setV('docgen-unidade-sus', u.nome + (u.cnes ? ` • ${u.cnes}` : ''));
+            setV('docgen-upa-endereco', u.endereco + (u.cep && !String(u.endereco).includes(u.cep) ? ` • CEP ${u.cep}` : ''));
+            setV('docgen-upa-municipio', `${u.cidade} - ${u.uf || 'SP'}`);
+            setV('docgen-cidade', `${u.cidade} - ${u.uf || 'SP'}`);
+            setV('docgen-rua', u.endereco);
+            setV('docgen-bairro', u.bairro || '');
+            setV('docgen-cep', u.cep || '');
+            const dd = document.getElementById('docgen-upa-dropdown');
+            if (dd) dd.style.display = 'none';
+            showToast("UPA Selecionada!", `${u.nome} preenchida com endereço oficial.`, "success");
+        } catch (err) {
+            console.warn(err);
+        }
+    };
+
+    window.buscarUpaOnlineSP = async () => {
+        const inp = document.getElementById('docgen-upa-search');
+        const dd = document.getElementById('docgen-upa-dropdown');
+        const btn = document.getElementById('btn-buscar-upa-online');
+        const qRaw = (inp?.value || '').trim();
+        if (!qRaw) return showToast("Digite a Cidade/UPA", "Ex: upa diadema, upa osasco, ubs centro...", "warning");
+
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
+        try {
+            const q = encodeURIComponent(`${qRaw}, São Paulo, Brasil`);
+            const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${q}&format=json&addressdetails=1&countrycodes=br&limit=8`, {
+                headers: { 'Accept-Language': 'pt-BR' }
+            });
+            if (!r.ok) throw new Error('Falha ao consultar mapa online.');
+            const arr = await r.json();
+            if (!Array.isArray(arr) || !arr.length) {
+                if (dd) {
+                    dd.innerHTML = `<div style="padding:10px 12px; font-size:0.78rem; color:#fca5a5;">Nenhuma unidade encontrada online para "${escaparHtmlWA(qRaw)}". Você pode digitar o endereço manualmente abaixo.</div>`;
+                    dd.style.display = 'block';
+                }
+                return;
+            }
+            const results = arr.map(it => {
+                const ad = it.address || {};
+                const nome = it.name || String(it.display_name || '').split(',')[0] || qRaw;
+                const rua = [ad.road || ad.pedestrian || '', ad.house_number || ''].filter(Boolean).join(', ');
+                const bairro = ad.suburb || ad.neighbourhood || ad.quarter || '';
+                const cidade = ad.city || ad.town || ad.municipality || 'São Paulo';
+                const cep = ad.postcode || '';
+                const endereco = [rua, bairro, `${cidade} - SP`].filter(Boolean).join(' — ') || String(it.display_name || '').split(',').slice(0, 4).join(', ');
+                return { nome, cidade, uf: 'SP', bairro, cep, endereco };
+            });
+
+            if (dd) {
+                dd.innerHTML = results.map(u => {
+                    const safeJson = encodeURIComponent(JSON.stringify(u));
+                    return `<div onmousedown="event.preventDefault(); selecionarUpaSPDocGen(decodeURIComponent('${safeJson}'))" style="padding:9px 12px; border-bottom:1px solid #162238; cursor:pointer; display:flex; flex-direction:column; gap:2px;" onmouseover="this.style.background='rgba(56,189,248,0.18)'" onmouseout="this.style.background='transparent'">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <strong style="color:#ffffff; font-size:0.81rem;"><i class="fas fa-globe" style="color:#38bdf8; margin-right:5px;"></i>${escaparHtmlWA(u.nome)}</strong>
+                            <span style="font-size:0.66rem; color:#6ee7b7; background:rgba(16,185,129,0.14); padding:2px 6px; border-radius:4px; font-weight:800;">${escaparHtmlWA(u.cidade)} - SP</span>
+                        </div>
+                        <span style="font-size:0.72rem; color:#cbd5e1;">${escaparHtmlWA(u.endereco)}${u.cep ? ' • CEP ' + escaparHtmlWA(u.cep) : ''}</span>
+                    </div>`;
+                }).join('');
+                dd.style.display = 'block';
+            }
+        } catch (err) {
+            showToast("Busca Online", err.message, "warning");
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        }
+    };
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#docgen-upa-search') && !e.target.closest('#docgen-upa-dropdown') && !e.target.closest('#btn-buscar-upa-online')) {
+            const dd = document.getElementById('docgen-upa-dropdown');
+            if (dd) dd.style.display = 'none';
+        }
+    });
+
+    window.carregarImagemAtestadoDocGen = (input, qual) => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+                // Converte para PNG nítido (aceita WebP/JPG/PNG sem erro no pdf-lib)
+                const canvas = document.createElement('canvas');
+                const maxSide = 640;
+                let w = img.width, h = img.height;
+                if (w > maxSide || h > maxSide) {
+                    if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+                    else { w = Math.round((w * maxSide) / h); h = maxSide; }
+                }
+                canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                const pngDataUrl = canvas.toDataURL('image/png');
+
+                if (qual === 'carimbo') {
+                    window._docGenCarimboMedicoDataUrl = pngDataUrl;
+                    const th = document.getElementById('docgen-at-carimbo-thumb');
+                    const st = document.getElementById('docgen-at-carimbo-status');
+                    const cl = document.getElementById('btn-at-carimbo-clear');
+                    if (th) { th.src = pngDataUrl; th.style.display = 'block'; }
+                    if (st) st.innerText = file.name.slice(0, 22);
+                    if (cl) cl.style.display = 'inline-flex';
+                    showToast("Carimbo Carregado!", "A imagem do carimbo/assinatura do médico vai sair na ficha.", "success");
+                } else {
+                    window._docGenAtQrDataUrl = pngDataUrl;
+                    const th = document.getElementById('docgen-at-qr-thumb');
+                    const st = document.getElementById('docgen-at-qr-status');
+                    const cl = document.getElementById('btn-at-qr-clear');
+                    if (th) { th.src = pngDataUrl; th.style.display = 'block'; }
+                    if (st) st.innerText = file.name.slice(0, 22);
+                    if (cl) cl.style.display = 'inline-flex';
+                    showToast("QR Code Carregado!", "A imagem do QR Code será inserida no atestado.", "success");
+                }
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        input.value = '';
+    };
+
+    window.limparImagemAtestadoDocGen = (qual, silencioso = false) => {
+        if (qual === 'carimbo') {
+            window._docGenCarimboMedicoDataUrl = '';
+            const th = document.getElementById('docgen-at-carimbo-thumb');
+            const st = document.getElementById('docgen-at-carimbo-status');
+            const cl = document.getElementById('btn-at-carimbo-clear');
+            if (th) { th.src = ''; th.style.display = 'none'; }
+            if (st) st.innerText = 'Adicionar imagem do carimbo';
+            if (cl) cl.style.display = 'none';
+        } else {
+            window._docGenAtQrDataUrl = '';
+            const th = document.getElementById('docgen-at-qr-thumb');
+            const st = document.getElementById('docgen-at-qr-status');
+            const cl = document.getElementById('btn-at-qr-clear');
+            if (th) { th.src = ''; th.style.display = 'none'; }
+            if (st) st.innerText = 'Opcional (vazio = QR automático)';
+            if (cl) cl.style.display = 'none';
+        }
+        if (!silencioso) showToast("Imagem Removida", "Imagem removida da ficha do atestado.", "warning");
+    };
+
+    function numeroDiasPorExtensoPT(n) {
+        const mapa = {
+            1: 'um', 2: 'dois', 3: 'três', 4: 'quatro', 5: 'cinco', 6: 'seis', 7: 'sete',
+            8: 'oito', 9: 'nove', 10: 'dez', 11: 'onze', 12: 'doze', 13: 'treze', 14: 'quatorze',
+            15: 'quinze', 20: 'vinte', 30: 'trinta', 45: 'quarenta e cinco', 60: 'sessenta', 90: 'noventa'
+        };
+        const num = parseInt(n, 10);
+        if (!num || isNaN(num)) return '';
+        return mapa[num] || String(num);
+    }
+
+    async function embedDataUrlSeguroPDF(pdfDoc, dataUrl) {
+        if (!dataUrl || !String(dataUrl).startsWith('data:image')) return null;
+        try {
+            const b64 = dataUrl.split(',')[1];
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            if (dataUrl.startsWith('data:image/png')) return await pdfDoc.embedPng(bytes);
+            return await pdfDoc.embedJpg(bytes);
+        } catch (_) {
+            return null;
+        }
+    }
+
+    async function construirPdfAtestadoPublicoSP(tipo, dados) {
+        const { PDFDocument, rgb, StandardFonts } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const page = pdfDoc.addPage([595.28, 841.89]);
+        const { width, height } = page.getSize();
+
+        const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        const fontSerif = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+        const fontSerifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+
+        const cfgTipos = {
+            atestado_upa: {
+                cor: rgb(0.75, 0.11, 0.14),
+                bgSuave: rgb(0.995, 0.96, 0.96),
+                titulo: 'ATESTADO MÉDICO — UPA 24H (PRONTO ATENDIMENTO)',
+                sub: 'Unidade de Pronto Atendimento 24h • Sistema Único de Saúde (SUS)',
+                labelProf: 'MÉDICO PLANTONISTA UPA 24H',
+                modo: 'afastamento'
+            },
+            atestado_medico: {
+                cor: rgb(0.05, 0.32, 0.56),
+                bgSuave: rgb(0.955, 0.978, 0.998),
+                titulo: 'ATESTADO MÉDICO — REDE PÚBLICA DE SAÚDE (SUS)',
+                sub: 'Atendimento Ambulatorial / Pronto Atendimento • Secretaria Municipal da Saúde',
+                labelProf: 'MÉDICO ATESTANTE',
+                modo: 'afastamento'
+            },
+            atestado_aptidao: {
+                cor: rgb(0.05, 0.42, 0.58),
+                bgSuave: rgb(0.95, 0.985, 0.995),
+                titulo: 'ATESTADO MÉDICO DE APTIDÃO FÍSICA (SUS)',
+                sub: 'Avaliação Clínica e Dermatológica para Atividades Físicas / Piscina / Esporte',
+                labelProf: 'MÉDICO AVALIADOR',
+                modo: 'aptidao'
+            },
+            declaracao_comparecimento: {
+                cor: rgb(0.05, 0.46, 0.34),
+                bgSuave: rgb(0.945, 0.99, 0.97),
+                titulo: 'DECLARAÇÃO DE COMPARECIMENTO — REDE PÚBLICA (SUS)',
+                sub: 'Comprovante Oficial de Presença em Atendimento de Saúde',
+                labelProf: 'UNIDADE DE SAÚDE / RESPONSÁVEL',
+                modo: 'comparecimento'
+            },
+            declaracao_acompanhante: {
+                cor: rgb(0.05, 0.46, 0.34),
+                bgSuave: rgb(0.945, 0.99, 0.97),
+                titulo: 'DECLARAÇÃO DE COMPARECIMENTO — ACOMPANHANTE (SUS)',
+                sub: 'Comprovante Oficial para Fins Trabalhistas e Escolares',
+                labelProf: 'UNIDADE DE SAÚDE / RESPONSÁVEL',
+                modo: 'acompanhante'
+            }
+        };
+        const cfg = cfgTipos[tipo] || cfgTipos.atestado_upa;
+
+        const corTema = cfg.cor;
+        const corEscuro = rgb(0.09, 0.12, 0.18);
+        const corCinza = rgb(0.36, 0.41, 0.49);
+        const corLinha = rgb(0.65, 0.72, 0.80);
+
+        const dataAuto = dados.emissao || formatarDataBR(new Date());
+        const municipioRaw = (dados.upaMunicipio || dados.cidade || 'São Paulo - SP').trim();
+        const municipioSoNome = municipioRaw.split('-')[0].trim().toUpperCase() || 'SÃO PAULO';
+        const unidadeTxt = (dados.unidadeSus || (tipo === 'atestado_upa' ? 'UPA 24H — UNIDADE DE PRONTO ATENDIMENTO' : 'UNIDADE PÚBLICA DE SAÚDE (SUS)')).toUpperCase();
+        const upaEndTxt = (dados.upaEndereco || [dados.rua, dados.num, dados.bairro].filter(Boolean).join(', ') || municipioRaw).trim();
+
+        const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
+        const carimboImg = await embedDataUrlSeguroPDF(pdfDoc, dados.carimboMedicoDataUrl);
+        let qrImg = await embedDataUrlSeguroPDF(pdfDoc, dados.atestadoQrDataUrl);
+        if (!qrImg) {
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?atestado=' + dados.protocolo)}`;
+            qrImg = await carregarImagemEmbedPDF(pdfDoc, qrUrl);
+        }
+
+        // 1. MOLDURA E CABEÇALHO OFICIAL DA UPA / PREFEITURA
+        page.drawRectangle({ x: 0, y: height - 10, width, height: 10, color: corTema });
+        let hx = 40;
+        if (brasaoImg) {
+            const bd = brasaoImg.scaleToFit(50, 50);
+            page.drawImage(brasaoImg, { x: 36, y: height - 78, width: bd.width, height: bd.height });
+            hx = 96;
+        }
+        const maxHdrW = width - hx - 36;
+        drawTextFitPDF(page, `PREFEITURA DO MUNICÍPIO DE ${municipioSoNome} — SECRETARIA MUNICIPAL DA SAÚDE`, hx, height - 34, fontBold, 9.2, maxHdrW, corTema);
+        drawTextFitPDF(page, unidadeTxt, hx, height - 50, fontBold, 11.0, maxHdrW, corEscuro);
+        drawTextFitPDF(page, upaEndTxt, hx, height - 64, fontReg, 8.1, maxHdrW, corCinza);
+        drawTextFitPDF(page, `${municipioRaw.toUpperCase()}, ${dataAuto}  •  Ficha / Protocolo: ${dados.protocolo}`, hx, height - 78, fontBold, 7.8, maxHdrW, corTema);
+        page.drawLine({ start: { x: 36, y: height - 90 }, end: { x: width - 36, y: height - 90 }, thickness: 1.5, color: corTema });
+
+        // 2. FAIXA DE TÍTULO
+        let y = height - 104;
+        page.drawRectangle({ x: 36, y: y - 34, width: width - 72, height: 34, color: corTema });
+        drawTextFitPDF(page, cfg.titulo, 48, y - 21, fontBold, 11.4, width - 96, rgb(1, 1, 1));
+        y -= 48;
+
+        const drawCampoFicha = (lbl, val, x, ly, endX, sz = 8.6) => {
+            const l = sanitizarTextoPDF(lbl);
+            page.drawText(l, { x, y: ly, size: sz, font: fontBold, color: corEscuro });
+            const sx = x + fontBold.widthOfTextAtSize(l, sz) + 6;
+            page.drawLine({ start: { x: sx, y: ly - 2 }, end: { x: endX, y: ly - 2 }, thickness: 0.7, color: corLinha });
+            if (val) {
+                drawTextFitPDF(page, val, sx + 4, ly + 1, fontBold, sz + 0.4, Math.max(30, endX - sx - 6), corEscuro);
+            }
+        };
+
+        // 3. FICHA DE IDENTIFICAÇÃO DO PACIENTE / ATENDIMENTO
+        const fichaH = 104;
+        page.drawRectangle({ x: 36, y: y - fichaH, width: width - 72, height: fichaH, color: rgb(0.97, 0.985, 0.997), borderColor: corLinha, borderWidth: 1.0 });
+        drawTextFitPDF(page, 'IDENTIFICAÇÃO DO PACIENTE / FICHA DE ATENDIMENTO', 48, y - 16, fontBold, 8.0, width - 96, corTema);
+
+        const horarioStr = (dados.atestadoEntrada || dados.atestadoSaida)
+            ? `${dados.atestadoEntrada || '__:__'} às ${dados.atestadoSaida || '__:__'} h`
+            : '';
+
+        drawCampoFicha('Paciente Atendido:', (dados.atestadoPaciente || '').toUpperCase(), 48, y - 38, width - 48, 8.8);
+        drawCampoFicha('CPF / Cartão SUS (CNS):', dados.atestadoCpfCns || '', 48, y - 64, 345, 8.5);
+        drawCampoFicha('Data Nasc.:', dados.atestadoNasc || '', 358, y - 64, width - 48, 8.5);
+        drawCampoFicha('Entrada / Saída (Horário):', horarioStr, 48, y - 90, 345, 8.5);
+        drawCampoFicha('Data Atendimento:', dataAuto, 358, y - 90, width - 48, 8.5);
+
+        y = y - fichaH - 28;
+
+        // 4. TEXTO PRINCIPAL DO ATESTADO / DECLARAÇÃO
+        const diasNum = parseInt(dados.atestadoDias, 10);
+        const diasValidos = (!isNaN(diasNum) && diasNum > 0);
+        const diasStr = diasValidos
+            ? `${String(diasNum).padStart(2, '0')} (${numeroDiasPorExtensoPT(diasNum)}) dia(s) corrido(s)`
+            : '_____ (____________________) dia(s) corrido(s)';
+
+        let textoPadrao = '';
+        if (cfg.modo === 'afastamento') {
+            textoPadrao = `Atesto, para os devidos fins legais, trabalhistas e escolares, que o(a) paciente acima identificado(a) recebeu atendimento médico nesta unidade (${unidadeTxt}) na data de ${dataAuto}${horarioStr ? `, no período das ${horarioStr}` : ''}, necessitando de afastamento de suas atividades habituais por ${diasStr}, a contar desta data, para repouso e recuperação clínica.`;
+        } else if (cfg.modo === 'aptidao') {
+            textoPadrao = `Atesto, para os devidos fins, que o(a) paciente acima identificado(a) foi submetido(a) a avaliação clínica e dermatológica nesta unidade (${unidadeTxt}) na data de ${dataAuto}, encontrando-se APTO(A) para a prática de atividades físicas, musculação, natação/uso de piscina e esportes em geral, não apresentando contraindicações clínicas ou dermatológicas no momento do exame.`;
+        } else if (cfg.modo === 'acompanhante') {
+            textoPadrao = `Declaramos, para os devidos fins trabalhistas e escolares, que o(a) cidadão(ã) acima identificado(a) compareceu a esta unidade de saúde (${unidadeTxt}) na data de ${dataAuto}${horarioStr ? `, no período das ${horarioStr}` : ''}, na condição de ACOMPANHANTE de paciente em atendimento assistencial.`;
+        } else {
+            textoPadrao = `Declaramos, para os devidos fins de justificativa junto ao empregador ou instituição de ensino, que o(a) paciente acima identificado(a) compareceu a esta unidade de saúde (${unidadeTxt}) para atendimento na data de ${dataAuto}${horarioStr ? `, no período das ${horarioStr}` : ''}.`;
+        }
+
+        const corpoFinal = (dados.atestadoObs && dados.atestadoObs.trim())
+            ? dados.atestadoObs.trim()
+            : ((dados.corpo && dados.corpo.trim().length > 10) ? dados.corpo.trim() : textoPadrao);
+
+        const linhasCorpo = quebrarLinhasPDF(corpoFinal, fontSerif, 11.8, width - 92);
+        linhasCorpo.slice(0, 9).forEach(ln => {
+            if (ln) page.drawText(ln, { x: 46, y, size: 11.8, font: fontSerif, color: corEscuro });
+            y -= 19;
+        });
+
+        y -= 14;
+
+        // 5. CAIXA DE DESTAQUE (AFASTAMENTO OU HORÁRIO)
+        if (cfg.modo === 'afastamento') {
+            page.drawRectangle({ x: 36, y: y - 58, width: width - 72, height: 58, color: cfg.bgSuave, borderColor: corTema, borderWidth: 1.2 });
+            drawTextFitPDF(page, 'PERÍODO DE AFASTAMENTO RECOMENDADO', 50, y - 18, fontBold, 8.2, width - 100, corTema);
+            drawTextFitPDF(page, `${diasStr}, a contar de ${dataAuto}.`, 50, y - 40, fontBold, 11.2, width - 100, corEscuro);
+            y -= 80;
+        } else if (cfg.modo === 'comparecimento' || cfg.modo === 'acompanhante') {
+            const cW = (width - 88) / 2;
+            page.drawRectangle({ x: 36, y: y - 54, width: cW, height: 54, color: cfg.bgSuave, borderColor: corTema, borderWidth: 1.1 });
+            drawTextFitPDF(page, 'HORÁRIO DE ENTRADA', 48, y - 16, fontBold, 7.6, cW - 20, corTema);
+            drawTextFitPDF(page, dados.atestadoEntrada ? `${dados.atestadoEntrada} h` : '______ : ______ h', 48, y - 38, fontBold, 13.5, cW - 20, corEscuro);
+
+            page.drawRectangle({ x: 52 + cW, y: y - 54, width: cW, height: 54, color: cfg.bgSuave, borderColor: corTema, borderWidth: 1.1 });
+            drawTextFitPDF(page, 'HORÁRIO DE SAÍDA', 64 + cW, y - 16, fontBold, 7.6, cW - 20, corTema);
+            drawTextFitPDF(page, dados.atestadoSaida ? `${dados.atestadoSaida} h` : '______ : ______ h', 64 + cW, y - 38, fontBold, 13.5, cW - 20, corEscuro);
+            y -= 78;
+        }
+
+        // 6. BLOCO CID-10 & AUTORIZAÇÃO DO PACIENTE
+        if (cfg.modo === 'afastamento' || dados.atestadoCid) {
+            const boxCidH = 70;
+            page.drawRectangle({ x: 36, y: y - boxCidH, width: width - 72, height: boxCidH, color: rgb(0.985, 0.99, 0.998), borderColor: corLinha, borderWidth: 0.9 });
+            const aut = dados.atestadoCidAut || 'em_branco';
+            const cidVal = aut === 'nao' ? 'NÃO AUTORIZADO PELO PACIENTE' : (dados.atestadoCid || '').toUpperCase();
+            drawCampoFicha('CID-10 (Res. CFM 1.658/02):', cidVal, 48, y - 22, 330, 8.5);
+            const chkSim = aut === 'sim' ? '[X]' : '[  ]';
+            const chkNao = aut === 'nao' ? '[X]' : '[  ]';
+            drawTextFitPDF(page, `Autorizo CID:   ${chkSim} Sim     ${chkNao} Não`, 346, y - 22, fontBold, 8.6, 200, corEscuro);
+            drawCampoFicha('Assinatura do Paciente (ciência / autorização do CID):', '', 48, y - 52, width - 48, 8.2);
+            y -= (boxCidH + 22);
+        }
+
+        // 7. BLOCO DO MÉDICO PLANTONISTA + IMAGEM DO CARIMBO DO MÉDICO
+        const profY = 122;
+        const profH = 112;
+        page.drawRectangle({ x: 36, y: profY, width: width - 72, height: profH, color: rgb(0.975, 0.987, 0.998), borderColor: corTema, borderWidth: 1.15 });
+        drawTextFitPDF(page, `${cfg.labelProf} — IDENTIFICAÇÃO, ASSINATURA E CARIMBO`, 48, profY + profH - 16, fontBold, 7.5, width - 96, corTema);
+
+        // Nunca usa CNPJ/Razão Social de empresa no lugar do médico!
+        const cnpjLimpoCheck = String(dados.cnpj || '').replace(/\D/g, '');
+        const nomePareceEmpresa = cnpjLimpoCheck.length === 14 || /\b(LTDA|S\.?A\.?|SPE|MEI|EIRELI|CONCESSIONARIA|COMERCIO|INDUSTRIA)\b/i.test(dados.nome || '');
+        const medicoNomeFinal = dados.atestadoMedicoNome
+            || (!nomePareceEmpresa && dados.nome ? dados.nome : '')
+            || (carimboImg ? 'CONFORME CARIMBO MÉDICO AO LADO' : 'PROFISSIONAL MÉDICO PLANTONISTA');
+
+        drawTextFitPDF(page, medicoNomeFinal.toUpperCase(), 48, profY + profH - 35, fontBold, 9.8, 258, corEscuro);
+        drawTextFitPDF(page, `Conselho: ${(dados.crm || 'Conforme Carimbo').toUpperCase()}`, 48, profY + profH - 51, fontBold, 8.1, 258, corTema);
+        if (dados.especialidade) {
+            drawTextFitPDF(page, `Especialidade: ${dados.especialidade.toUpperCase()}`, 48, profY + profH - 65, fontReg, 7.6, 258, corEscuro);
+        }
+        drawTextFitPDF(page, unidadeTxt, 48, profY + profH - 80, fontReg, 7.3, 258, corCinza);
+        drawTextFitPDF(page, `Local e Data: ${municipioRaw.toUpperCase()}, ${dataAuto}`, 48, profY + 12, fontBold, 7.8, 258, corTema);
+
+        // Lado direito: Imagem do Carimbo / Assinatura do Médico (se enviada) + Linha de Assinatura
+        const sigCenterX = 434;
+        if (carimboImg) {
+            const cDims = carimboImg.scaleToFit(195, 76);
+            page.drawImage(carimboImg, {
+                x: sigCenterX - cDims.width / 2,
+                y: profY + 26,
+                width: cDims.width,
+                height: cDims.height
+            });
+        }
+        page.drawLine({ start: { x: 325, y: profY + 25 }, end: { x: width - 48, y: profY + 25 }, thickness: 0.8, color: corEscuro });
+        drawTextFitPDF(page, 'Assinatura e Carimbo do Médico', 368, profY + 13, fontBold, 7.3, 180, corCinza);
+
+        // 8. RODAPÉ + QR CODE PERSONALIZADO (OU AUTOMÁTICO)
+        if (qrImg) {
+            page.drawImage(qrImg, { x: width - 102, y: 34, width: 64, height: 64 });
+            drawTextFitPDF(page, 'QR Code Autenticidade', width - 108, 23, fontBold, 6.4, 78, corCinza);
+        }
+        drawTextFitPDF(page, `Ficha Clínica / Atestado Público — Protocolo ${dados.protocolo}`, 36, 48, fontBold, 7.6, width - 160, corEscuro);
+        drawTextFitPDF(page, `${unidadeTxt} • ${upaEndTxt}`, 36, 36, fontReg, 7.1, width - 160, corCinza);
+        drawTextFitPDF(page, `Emitido em ${municipioRaw.toUpperCase()}, ${dataAuto} • Validação Eletrônica SUS / SP`, 36, 24, fontReg, 6.9, width - 160, corCinza);
+
+        pdfDoc.setTitle(`${cfg.titulo} - ${dados.atestadoPaciente || 'Paciente'}`);
+        return await pdfDoc.save();
+    }
+
     async function construirPdfClinicoSUS(tipo, dados) {
         const { PDFDocument, rgb, StandardFonts } = PDFLib;
         const pdfDoc = await PDFDocument.create();
@@ -18342,8 +19096,22 @@ REGRAS:
             rxSerie: (document.getElementById('docgen-rx-serie')?.value || 'SP-2026-').trim(),
             rxInicio: (document.getElementById('docgen-rx-inicio')?.value || '1001').trim(),
             rxQtd: (document.getElementById('docgen-rx-qtd')?.value || '1').trim(),
-            rxPaciente: (document.getElementById('docgen-rx-paciente')?.value || '').trim(),
+            rxPaciente: (document.getElementById('docgen-at-paciente')?.value || document.getElementById('docgen-rx-paciente')?.value || '').trim(),
             rxMed: (document.getElementById('docgen-rx-med')?.value || '').trim(),
+            atestadoPaciente: (document.getElementById('docgen-at-paciente')?.value || document.getElementById('docgen-rx-paciente')?.value || '').trim(),
+            atestadoCpfCns: (document.getElementById('docgen-at-cpf-cns')?.value || '').trim(),
+            atestadoNasc: (document.getElementById('docgen-at-nasc')?.value || '').trim(),
+            atestadoEntrada: (document.getElementById('docgen-at-entrada')?.value || '').trim(),
+            atestadoSaida: (document.getElementById('docgen-at-saida')?.value || '').trim(),
+            atestadoDias: (document.getElementById('docgen-at-dias')?.value || '').trim(),
+            atestadoCid: (document.getElementById('docgen-at-cid')?.value || '').trim(),
+            atestadoCidAut: (document.getElementById('docgen-at-cid-aut')?.value || 'em_branco').trim(),
+            atestadoMedicoNome: (document.getElementById('docgen-at-medico-nome')?.value || '').trim(),
+            atestadoObs: (document.getElementById('docgen-at-obs')?.value || '').trim(),
+            upaEndereco: (document.getElementById('docgen-upa-endereco')?.value || '').trim(),
+            upaMunicipio: (document.getElementById('docgen-upa-municipio')?.value || '').trim(),
+            carimboMedicoDataUrl: window._docGenCarimboMedicoDataUrl || '',
+            atestadoQrDataUrl: window._docGenAtQrDataUrl || '',
             cmvs: (document.getElementById('docgen-cmvs')?.value || '').trim(),
             cnae: (document.getElementById('docgen-cnae')?.value || '').trim(),
             rt: (document.getElementById('docgen-rt')?.value || '').trim(),
@@ -18452,8 +19220,9 @@ REGRAS:
         }
 
         const dados = coletarDadosDocGen();
-        if (!dados.nome) {
-            return showToast("Falta o Nome", "Informe o Nome do Médico/Empresa ou puxe automaticamente do WhatsApp/CNPJ.", "warning");
+        const ehAtestadoPublico = DOCGEN_ATESTADO_PUBLICO_TYPES.has(dados.tipo) && dados.rxOrigem !== 'particular' && !dados.homeOffice;
+        if (!dados.nome && !(ehAtestadoPublico && (dados.atestadoPaciente || dados.unidadeSus || dados.atestadoMedicoNome || dados.carimboMedicoDataUrl))) {
+            return showToast("Falta o Nome", ehAtestadoPublico ? "Informe o Nome do Paciente, escolha a UPA ou informe o Médico." : "Informe o Nome do Médico/Empresa ou puxe automaticamente do WhatsApp/CNPJ.", "warning");
         }
 
         const btnPrev = document.getElementById('btn-docgen-preview');
@@ -18487,6 +19256,8 @@ REGRAS:
                 pdfBytes = await construirPdfCertificadoSivisa(dados);
             } else if (dados.tipo === 'designacao_rt_substituto') {
                 pdfBytes = await construirPdfDesignacaoRtSubstituto(dados);
+            } else if (ehAtestadoPublico) {
+                pdfBytes = await construirPdfAtestadoPublicoSP(dados.tipo, dados);
             } else if (nativosClinicos.has(dados.tipo)) {
                 pdfBytes = await construirPdfClinicoSUS(dados.tipo, dados);
             } else if (ehAlvaraOficial) {
@@ -22366,7 +23137,7 @@ Responda APENAS JSON válido:
             });
             const data = await resp.json();
             const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            const ext = JSON.parse(raw.replace(/```json|```/g, '').trim());
+            const ext = extrairJsonSeguroIA(raw);
 
             const limpo = (v) => {
                 const s = String(v || '').trim();
@@ -22556,7 +23327,7 @@ Responda APENAS JSON válido:
             });
             const data = await resp.json();
             const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            const ext = JSON.parse(raw.replace(/```json|```/g, '').trim());
+            const ext = extrairJsonSeguroIA(raw);
 
             const limpo = (v) => {
                 const s = String(v || '').trim();
@@ -22717,7 +23488,7 @@ Responda APENAS JSON válido:
             });
             const data = await resp.json();
             const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            const ext = JSON.parse(raw.replace(/```json|```/g, '').trim());
+            const ext = extrairJsonSeguroIA(raw);
 
             const limpo = (v) => {
                 const s = String(v || '').trim();
