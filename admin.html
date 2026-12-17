@@ -4334,25 +4334,30 @@
                   </div>
                 </div>
 
-                <!-- 1B. RENOVADOR POR FOTO (DOCUMENTO VELHO -> PDF NOVO + O QUE FALTA PERGUNTAR) -->
+                <!-- 1B. LEITOR INTELIGENTE DE ARQUIVOS (FOTOS / PDFs -> PREENCHE RT OU QUALQUER DOCUMENTO SEM ERRO) -->
                 <div class="docgen-box" style="border-color: rgba(192, 132, 252, 0.55); background: linear-gradient(135deg, rgba(192, 132, 252, 0.1), #081020 75%);">
                   <div class="docgen-box-title">
-                    <span style="color:#e9d5ff;"><i class="fas fa-camera-retro"></i> Renovador por Foto / PDF (Documento Velho → PDF 2026)</span>
-                    <span style="font-size:0.7rem; color:#cbd5e1;">Lê foto velha, preenche tudo e mostra o que falta</span>
+                    <span style="color:#e9d5ff;"><i class="fas fa-file-import"></i> Montar por Foto / PDF do Cliente (IA Lê e Preenche Tudo)</span>
+                    <span style="font-size:0.7rem; color:#cbd5e1;">Aceita 1 ou vários PDFs/Fotos (Form. XI, XIII, RT, Alvará, CRO...)</span>
                   </div>
                   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <label class="btn btn-gemini" style="padding: 9px 14px; font-size: 0.82rem; cursor: pointer; flex: 1; min-width: 210px;">
-                      <i class="fas fa-cloud-upload-alt"></i> 1. Enviar PDF ou Foto Antiga (IA Lê Tudo)
-                      <input type="file" id="docgen-renovador-file" accept="image/*,application/pdf" style="display:none;" onchange="executarRenovadorPorFotoIA(this)" />
+                      <i class="fas fa-cloud-upload-alt"></i> 1. Enviar Foto(s) ou PDF(s) do Cliente (IA Preenche)
+                      <input type="file" id="docgen-renovador-file" accept="image/*,application/pdf" multiple style="display:none;" onchange="executarRenovadorPorFotoIA(this, false)" />
+                    </label>
+                    <label class="wa-btn-sm" id="btn-docgen-complementar" style="padding: 9px 12px; font-size: 0.78rem; cursor: pointer; border-color: #38bdf8; color: #bae6fd; margin: 0;" title="Enviar mais uma foto ou PDF para completar dados que faltaram sem apagar o que já foi preenchido">
+                      <i class="fas fa-plus-circle"></i> + Completar c/ Arquivo
+                      <input type="file" id="docgen-complementar-file" accept="image/*,application/pdf" multiple style="display:none;" onchange="executarRenovadorPorFotoIA(this, true)" />
                     </label>
                     <button type="button" class="btn btn-success" id="btn-renovar-sobre-pdf" style="display:none; padding: 9px 14px; font-size: 0.8rem;" onclick="renovarSobrePdfOriginal()">
-                      <i class="fas fa-stamp"></i> 2. Renovar NO PDF Original (Carimbo 2026)
+                      <i class="fas fa-stamp"></i> 2. Carimbar PDF Original
                     </button>
                   </div>
+                  <div id="docgen-arquivos-lidos" style="display:none; font-size:0.75rem; color:#bae6fd; background:rgba(14,165,233,0.1); border:1px solid rgba(56,189,248,0.35); border-radius:8px; padding:6px 10px;"></div>
                   <div id="docgen-renovador-status" style="display:none; font-size:0.8rem; color:#fde68a;"></div>
                   <div id="docgen-faltantes-box" style="display:none; background:#1e1b4b; border:1px solid #818cf8; border-radius:10px; padding:11px 13px; margin-top:4px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-                      <strong style="color:#fde047; font-size:0.8rem;"><i class="fas fa-clipboard-question"></i> Falta isso — Perguntar para o estabelecimento:</strong>
+                      <strong style="color:#fde047; font-size:0.8rem;"><i class="fas fa-clipboard-question"></i> Falta isso — Perguntar ao cliente ou enviar arquivo complementar:</strong>
                       <button type="button" class="wa-btn-sm" style="padding:4px 10px; font-size:0.72rem; border-color:#25D366; color:#6ee7b7;" onclick="copiarPerguntaFaltantesWA()">
                         <i class="fab fa-whatsapp"></i> Copiar Pergunta p/ Cliente
                       </button>
@@ -4574,7 +4579,7 @@
                     </div>
                     <div class="docgen-field">
                       <label>Formação / Especialidade</label>
-                      <input type="text" id="docgen-rtsub-espec" value="Cirurgião(ã)-Dentista" placeholder="Ex: Cirurgiã-Dentista / Médico(a)" />
+                      <input type="text" id="docgen-rtsub-espec" value="Cirurgião-Dentista" placeholder="Ex: Cirurgiã-Dentista / Médico(a)" />
                     </div>
                     <div class="docgen-field">
                       <label>Carga Horária / Turno</label>
@@ -4923,6 +4928,33 @@
             <!-- COLUNA ESQUERDA: FORMULÁRIO INTELIGENTE -->
             <div class="docgen-form-panel">
               <div class="docgen-form-scroll">
+
+                <!-- 0. LEITOR INTELIGENTE DE ARQUIVOS (MULTAS & NOTIFICAÇÕES - IA PREENCHE TUDO) -->
+                <div class="docgen-box" style="border-color: rgba(192, 132, 252, 0.55); background: linear-gradient(135deg, rgba(192, 132, 252, 0.1), #081020 75%);">
+                  <div class="docgen-box-title">
+                    <span style="color:#e9d5ff;"><i class="fas fa-file-import"></i> Montar Auto / Notificação por Foto ou PDF (IA Preenche Tudo)</span>
+                    <span style="font-size:0.7rem; color:#cbd5e1;">Lê 1 ou vários PDFs/Fotos (Relatório, Termo, Denúncia, CNPJ...)</span>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <label class="btn btn-gemini" style="padding: 9px 14px; font-size: 0.82rem; cursor: pointer; flex: 1; min-width: 210px;">
+                      <i class="fas fa-cloud-upload-alt"></i> 1. Enviar Foto(s) ou PDF(s) (IA Preenche)
+                      <input type="file" id="mia-ia-file" accept="image/*,application/pdf" multiple style="display:none;" onchange="lerArquivosIAUniversal(this, 'multas', false)" />
+                    </label>
+                    <label class="wa-btn-sm" style="padding: 9px 12px; font-size: 0.78rem; cursor: pointer; border-color: #38bdf8; color: #bae6fd; margin: 0;">
+                      <i class="fas fa-plus-circle"></i> + Completar c/ Arquivo
+                      <input type="file" id="mia-ia-file-comp" accept="image/*,application/pdf" multiple style="display:none;" onchange="lerArquivosIAUniversal(this, 'multas', true)" />
+                    </label>
+                  </div>
+                  <div id="mia-ia-arquivos" style="display:none; font-size:0.75rem; color:#bae6fd; background:rgba(14,165,233,0.1); border:1px solid rgba(56,189,248,0.35); border-radius:8px; padding:6px 10px;"></div>
+                  <div id="mia-ia-status" style="display:none; font-size:0.8rem; color:#fde68a;"></div>
+                  <div id="mia-ia-faltantes-box" style="display:none; background:#1e1b4b; border:1px solid #818cf8; border-radius:10px; padding:10px 12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;">
+                      <strong style="color:#fde047; font-size:0.78rem;"><i class="fas fa-clipboard-question"></i> Dados faltantes — pedir ou enviar outro arquivo:</strong>
+                      <button type="button" class="wa-btn-sm" style="padding:4px 9px; font-size:0.71rem; border-color:#25D366; color:#6ee7b7;" onclick="copiarFaltantesUniversalWA('multas')"><i class="fab fa-whatsapp"></i> Copiar Pergunta</button>
+                    </div>
+                    <ul id="mia-ia-faltantes-list" style="margin:0; padding-left:18px; color:#e2e8f0; font-size:0.79rem; line-height:1.48;"></ul>
+                  </div>
+                </div>
 
                 <!-- 1. ORIGEM DOS DADOS (DENÚNCIA / PROCESSO / WHATSAPP / CNPJ) -->
                 <div class="docgen-box" id="mia-source-box" style="border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), #081020 75%);">
@@ -5588,6 +5620,33 @@
                   </div>
                 </div>
 
+                <!-- 1B. LEITOR INTELIGENTE DE ARQUIVOS (COBRANÇA - IA PREENCHE A GUIA) -->
+                <div class="docgen-box" style="border-color: rgba(192, 132, 252, 0.55); background: linear-gradient(135deg, rgba(192, 132, 252, 0.1), #081020 75%);">
+                  <div class="docgen-box-title">
+                    <span style="color:#e9d5ff;"><i class="fas fa-file-import"></i> Montar Guia por Foto / PDF do Cliente (IA Preenche Tudo)</span>
+                    <span style="font-size:0.7rem; color:#cbd5e1;">Lê 1 ou vários PDFs/Fotos (Alvará, CNPJ, Guia antiga, Contrato...)</span>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <label class="btn btn-gemini" style="padding: 9px 14px; font-size: 0.82rem; cursor: pointer; flex: 1; min-width: 210px;">
+                      <i class="fas fa-cloud-upload-alt"></i> 1. Enviar Foto(s) ou PDF(s) (IA Preenche)
+                      <input type="file" id="cobr-ia-file" accept="image/*,application/pdf" multiple style="display:none;" onchange="lerArquivosIAUniversal(this, 'cobranca', false)" />
+                    </label>
+                    <label class="wa-btn-sm" style="padding: 9px 12px; font-size: 0.78rem; cursor: pointer; border-color: #38bdf8; color: #bae6fd; margin: 0;">
+                      <i class="fas fa-plus-circle"></i> + Completar c/ Arquivo
+                      <input type="file" id="cobr-ia-file-comp" accept="image/*,application/pdf" multiple style="display:none;" onchange="lerArquivosIAUniversal(this, 'cobranca', true)" />
+                    </label>
+                  </div>
+                  <div id="cobr-ia-arquivos" style="display:none; font-size:0.75rem; color:#bae6fd; background:rgba(14,165,233,0.1); border:1px solid rgba(56,189,248,0.35); border-radius:8px; padding:6px 10px;"></div>
+                  <div id="cobr-ia-status" style="display:none; font-size:0.8rem; color:#fde68a;"></div>
+                  <div id="cobr-ia-faltantes-box" style="display:none; background:#1e1b4b; border:1px solid #818cf8; border-radius:10px; padding:10px 12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;">
+                      <strong style="color:#fde047; font-size:0.78rem;"><i class="fas fa-clipboard-question"></i> Dados faltantes — pedir ou enviar outro arquivo:</strong>
+                      <button type="button" class="wa-btn-sm" style="padding:4px 9px; font-size:0.71rem; border-color:#25D366; color:#6ee7b7;" onclick="copiarFaltantesUniversalWA('cobranca')"><i class="fab fa-whatsapp"></i> Copiar Pergunta</button>
+                    </div>
+                    <ul id="cobr-ia-faltantes-list" style="margin:0; padding-left:18px; color:#e2e8f0; font-size:0.79rem; line-height:1.48;"></ul>
+                  </div>
+                </div>
+
                 <!-- 2. DADOS DO SISTEMA OU DIGITADOS -->
                 <div class="docgen-box highlight-wa">
                   <div class="docgen-box-title">
@@ -5877,6 +5936,33 @@
                       <span class="doc-explainer-tag" id="esp-exp-tag">Empresarial & Técnico</span>
                     </div>
                     <div class="doc-explainer-desc" id="esp-exp-desc">Clique em qualquer modelo acima ou no ícone <strong>(i)</strong> do card para saber exatamente quando usar este documento.</div>
+                  </div>
+                </div>
+
+                <!-- 1B. LEITOR INTELIGENTE DE ARQUIVOS (DOCS ESPECIAIS - IA PREENCHE TUDO) -->
+                <div class="docgen-box" style="border-color: rgba(192, 132, 252, 0.55); background: linear-gradient(135deg, rgba(192, 132, 252, 0.1), #081020 75%);">
+                  <div class="docgen-box-title">
+                    <span style="color:#e9d5ff;"><i class="fas fa-file-import"></i> Montar por Foto / PDF do Cliente (IA Preenche Tudo)</span>
+                    <span style="font-size:0.7rem; color:#cbd5e1;">Lê 1 ou vários PDFs/Fotos (CNPJ, MEI, AVCB, RT, PGRSS, POPs, Contrato...)</span>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <label class="btn btn-gemini" style="padding: 9px 14px; font-size: 0.82rem; cursor: pointer; flex: 1; min-width: 210px;">
+                      <i class="fas fa-cloud-upload-alt"></i> 1. Enviar Foto(s) ou PDF(s) (IA Preenche)
+                      <input type="file" id="esp-ia-file" accept="image/*,application/pdf" multiple style="display:none;" onchange="lerArquivosIAUniversal(this, 'especiais', false)" />
+                    </label>
+                    <label class="wa-btn-sm" style="padding: 9px 12px; font-size: 0.78rem; cursor: pointer; border-color: #38bdf8; color: #bae6fd; margin: 0;">
+                      <i class="fas fa-plus-circle"></i> + Completar c/ Arquivo
+                      <input type="file" id="esp-ia-file-comp" accept="image/*,application/pdf" multiple style="display:none;" onchange="lerArquivosIAUniversal(this, 'especiais', true)" />
+                    </label>
+                  </div>
+                  <div id="esp-ia-arquivos" style="display:none; font-size:0.75rem; color:#bae6fd; background:rgba(14,165,233,0.1); border:1px solid rgba(56,189,248,0.35); border-radius:8px; padding:6px 10px;"></div>
+                  <div id="esp-ia-status" style="display:none; font-size:0.8rem; color:#fde68a;"></div>
+                  <div id="esp-ia-faltantes-box" style="display:none; background:#1e1b4b; border:1px solid #818cf8; border-radius:10px; padding:10px 12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;">
+                      <strong style="color:#fde047; font-size:0.78rem;"><i class="fas fa-clipboard-question"></i> Dados faltantes — pedir ou enviar outro arquivo:</strong>
+                      <button type="button" class="wa-btn-sm" style="padding:4px 9px; font-size:0.71rem; border-color:#25D366; color:#6ee7b7;" onclick="copiarFaltantesUniversalWA('especiais')"><i class="fab fa-whatsapp"></i> Copiar Pergunta</button>
+                    </div>
+                    <ul id="esp-ia-faltantes-list" style="margin:0; padding-left:18px; color:#e2e8f0; font-size:0.79rem; line-height:1.48;"></ul>
                   </div>
                 </div>
 
@@ -17213,7 +17299,7 @@ REGRAS:
         const rtSubNome = dados.rtSubNome || 'Profissional Designado (RT Substituto)';
         const rtSubCons = dados.rtSubConselho || dados.crm || 'CRO / CRM / CRF Ativo';
         const rtSubCpf = dados.rtSubCpf || 'Conforme Cadastro';
-        const rtSubEspec = dados.rtSubEspec || dados.especialidade || 'Cirurgião(ã)-Dentista';
+        const rtSubEspec = dados.rtSubEspec || dados.especialidade || 'Cirurgião-Dentista';
         const rtSubHorario = dados.rtSubHorario || 'Integral durante ausências do RT Titular';
         const rtSubMotivo = dados.rtSubMotivo || 'Substituição automática em férias, licenças, faltas e afastamentos eventuais do RT Titular';
 
@@ -17302,7 +17388,9 @@ REGRAS:
 ` +
             `Qualquer alteração, substituição ou baixa deste vínculo deverá ser comunicada à autoridade sanitária, nos termos da Lei Municipal nº 13.725/2004, Lei Estadual nº 10.083/1998 e Portaria SMS nº 266/2025.`;
 
-        const textoCorpo = (dados.corpo && dados.corpo.trim()) ? dados.corpo.trim() : corpoPadrao;
+        const textoCorpo = (dados.corpo && dados.corpo.trim())
+            ? (/Equipamento de interesse/i.test(dados.corpo) ? `${corpoPadrao}\n\n${dados.corpo.trim()}` : dados.corpo.trim())
+            : corpoPadrao;
         const linhasCorpo = quebrarLinhasPDF(textoCorpo, fontReg, 9.2, width - 88);
         linhasCorpo.slice(0, 14).forEach((ln) => {
             if (y < 205) return;
@@ -22060,39 +22148,62 @@ Responda em HTML limpo (use <b>, <br>, <ul><li>, sem markdown *) com:
         }
     };
 
-    window.executarRenovadorPorFotoIA = async (input) => {
-        const file = input.files?.[0];
-        if (!file) return;
-        const pdfRgb = (typeof PDFLib !== 'undefined' && PDFLib.rgb) ? PDFLib.rgb : null;
-        const ehPdfUpload = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    window._docGenArquivosLidosNomes = [];
+
+    window.executarRenovadorPorFotoIA = async (input, modoComplementar = false) => {
+        const files = Array.from(input.files || []).slice(0, 6);
+        if (!files.length) return;
+
+        const primeiroPdf = files.find(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
         const btnSobrePdf = document.getElementById('btn-renovar-sobre-pdf');
-        if (ehPdfUpload) {
-            window._renovadorPdfOriginalBytes = new Uint8Array(await file.arrayBuffer());
-            window._renovadorPdfOriginalName = file.name;
+        if (primeiroPdf) {
+            window._renovadorPdfOriginalBytes = new Uint8Array(await primeiroPdf.arrayBuffer());
+            window._renovadorPdfOriginalName = primeiroPdf.name;
             if (btnSobrePdf) btnSobrePdf.style.display = 'inline-flex';
-        } else {
+        } else if (!modoComplementar) {
             window._renovadorPdfOriginalBytes = null;
             if (btnSobrePdf) btnSobrePdf.style.display = 'none';
         }
+
         const st = document.getElementById('docgen-renovador-status');
         const boxFalt = document.getElementById('docgen-faltantes-box');
         const listFalt = document.getElementById('docgen-faltantes-list');
-        if (st) { st.style.display = 'block'; st.innerHTML = '<i class="fas fa-spinner fa-spin"></i> IA lendo o documento antigo e conferindo o que falta...'; }
-        if (boxFalt) boxFalt.style.display = 'none';
+        const boxArq = document.getElementById('docgen-arquivos-lidos');
+
+        if (!modoComplementar) window._docGenArquivosLidosNomes = [];
+        files.forEach(f => { if (!window._docGenArquivosLidosNomes.includes(f.name)) window._docGenArquivosLidosNomes.push(f.name); });
+        if (boxArq) {
+            boxArq.style.display = 'block';
+            boxArq.innerHTML = `<i class="fas fa-paperclip"></i> <strong>Arquivos lidos (${window._docGenArquivosLidosNomes.length}):</strong> ${window._docGenArquivosLidosNomes.map(n => escaparHtmlWA(n)).join(' • ')}`;
+        }
+        if (st) {
+            st.style.display = 'block';
+            st.innerHTML = `<i class="fas fa-spinner fa-spin"></i> IA lendo ${files.length} arquivo(s) e extraindo todos os dados (RT, CMVS, CNAE, Equipamentos)...`;
+        }
+        if (boxFalt && !modoComplementar) boxFalt.style.display = 'none';
 
         try {
-            const b64 = await new Promise((res, rej) => {
-                const r = new FileReader();
-                r.onload = () => res(String(r.result || '').split(',')[1]);
-                r.onerror = rej;
-                r.readAsDataURL(file);
-            });
-            const mime = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+            const mediaParts = [];
+            for (const f of files) {
+                const b64 = await new Promise((res, rej) => {
+                    const r = new FileReader();
+                    r.onload = () => res(String(r.result || '').split(',')[1]);
+                    r.onerror = rej;
+                    r.readAsDataURL(f);
+                });
+                const mime = f.type || (f.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+                mediaParts.push({ inline_data: { mime_type: mime, data: b64 } });
+            }
 
-            const prompt = `Você é um auditor da Vigilância Sanitária (COVISA SP).
-Analise esta foto/PDF de um documento antigo/existente e extraia TODOS os dados cadastrais visíveis.
-Identifique também o tipo de documento mais adequado entre: alvara_oficial, licenca, licenca_pf_home, renovacao_licenca, atestado_upa, atestado_medico, receita_sus, carrocinha_rua, fast_food, adega_tabacaria, studio_nails, salao_barbearia, mercado_padaria, pet_shop, academia_fitness, dedetizacao_caixa, plano_pgrss, procuracao_sanitaria, notificacao, infracao, declaracao.
-Liste em "campos_faltantes" o que NÃO apareceu no documento ou está vencido/incompleto e precisa ser perguntado ao estabelecimento.
+            const prompt = `Você é um auditor sênior da Vigilância Sanitária (COVISA SP / SIVISA).
+Analise TODOS os arquivos enviados (PDFs, formulários XI, XIII, termos de designação de RT substituto, alvarás, cartões de conselho, fotos) e extraia com 100% de precisão TODOS os dados reais que aparecem neles.
+REGRAS CRÍTICAS:
+1. NUNCA invente ou use textos genéricos como "Conforme Cadastro" ou "Profissional Designado". Se um campo não estiver no documento, retorne "".
+2. Se for Formulário XI / XIII ou Termo de Designação de RT Substituto, escolha tipo_sugerido = "designacao_rt_substituto".
+3. Extraia separadamente o RT TITULAR (nome + conselho/número) e o RT SUBSTITUTO DESIGNADO (nome completo, conselho/número, CPF, formação/CBO, horário/cobertura, UVIS).
+4. Se houver Formulário XIII ou equipamento de saúde (ex: Raios-X Odontológico, código, nº CMVS do equipamento, nº série, marca/modelo, kV/mA), descreva tudo em "equipamento_resumo".
+5. Identifique tipo_sugerido entre: designacao_rt_substituto, certificado_sivisa, alvara_oficial, licenca, licenca_pf_home, renovacao_licenca, cmvs_rt, assuncao_rt, atestado_upa, atestado_medico, receita_sus, carrocinha_rua, fast_food, adega_tabacaria, studio_nails, salao_barbearia, mercado_padaria, pet_shop, academia_fitness, dedetizacao_caixa, plano_pgrss, procuracao_sanitaria, notificacao, infracao, declaracao.
+6. Liste em "campos_faltantes" apenas o que realmente faltou nos documentos e precisa ser pedido ao cliente.
 
 Responda APENAS JSON válido:
 {
@@ -22109,15 +22220,34 @@ Responda APENAS JSON válido:
   "cnae": "",
   "rt": "",
   "crm": "",
+  "especialidade": "",
   "telefone": "",
-  "campos_faltantes": ["Ex: Número do WhatsApp do responsável", "Ex: Comprovante de dedetização atualizado"]
+  "uvis": "",
+  "rt_titular_nome": "",
+  "rt_titular_conselho": "",
+  "rt_sub_nome": "",
+  "rt_sub_conselho": "",
+  "rt_sub_cpf": "",
+  "rt_sub_espec": "",
+  "rt_sub_horario": "",
+  "equipamento_resumo": "",
+  "paciente": "",
+  "medicamento_prescricao": "",
+  "unidade_sus": "",
+  "valor": "",
+  "artigo_base": "",
+  "emissao": "",
+  "validade": "",
+  "titulo_custom": "",
+  "corpo_texto": "",
+  "campos_faltantes": []
 }`;
 
             const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }] }],
+                    contents: [{ parts: [{ text: prompt }, ...mediaParts] }],
                     generationConfig: { responseMimeType: 'application/json' }
                 })
             });
@@ -22125,7 +22255,24 @@ Responda APENAS JSON válido:
             const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
             const ext = JSON.parse(raw.replace(/```json|```/g, '').trim());
 
-            const setVal = (id, val) => { const el = document.getElementById(id); if (el && val) el.value = val; };
+            const limpo = (v) => {
+                const s = String(v || '').trim();
+                if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined)$/i.test(s)) return '';
+                return s;
+            };
+            const setVal = (id, val) => {
+                const v = limpo(val);
+                const el = document.getElementById(id);
+                if (!el || !v) return;
+                if (modoComplementar && el.value && el.value.trim() && !/^(conforme|profissional designado)/i.test(el.value.trim())) return;
+                el.value = v;
+            };
+
+            if (!modoComplementar && ext.tipo_sugerido) {
+                const card = document.querySelector(`.docgen-type-card[data-doctype="${ext.tipo_sugerido}"]`);
+                if (card) selecionarTipoDocumento(ext.tipo_sugerido, card);
+            }
+
             setVal('docgen-nome', ext.nome);
             setVal('docgen-cnpj', ext.cnpj);
             setVal('docgen-rua', ext.rua);
@@ -22136,13 +22283,44 @@ Responda APENAS JSON válido:
             setVal('docgen-ramo', ext.ramo);
             setVal('docgen-cmvs', ext.cmvs);
             setVal('docgen-cnae', ext.cnae);
-            setVal('docgen-rt', ext.rt);
-            setVal('docgen-crm', ext.crm);
+            setVal('docgen-rt', ext.rt || (ext.rt_titular_nome ? `${ext.rt_titular_nome}${ext.rt_titular_conselho ? ' — ' + ext.rt_titular_conselho : ''}` : ''));
+            setVal('docgen-crm', ext.crm || ext.rt_sub_conselho || ext.rt_titular_conselho);
+            setVal('docgen-especialidade', ext.especialidade || ext.rt_sub_espec);
             setVal('docgen-telefone', ext.telefone);
 
-            if (ext.tipo_sugerido) {
-                const card = document.querySelector(`.docgen-type-card[data-doctype="${ext.tipo_sugerido}"]`);
-                if (card) selecionarTipoDocumento(ext.tipo_sugerido, card);
+            // Campos específicos de Designação de RT Substituto
+            setVal('docgen-rtsub-uvis', ext.uvis);
+            setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome);
+            setVal('docgen-rtsub-titular-conselho', ext.rt_titular_conselho);
+            setVal('docgen-rtsub-nome', ext.rt_sub_nome);
+            setVal('docgen-rtsub-conselho', ext.rt_sub_conselho);
+            setVal('docgen-rtsub-cpf', ext.rt_sub_cpf);
+            setVal('docgen-rtsub-espec', ext.rt_sub_espec);
+            setVal('docgen-rtsub-horario', ext.rt_sub_horario);
+
+            // Campos adicionais para Receituários, Clínicos, Guias e Documentos Gerais (todos os 100 modelos)
+            setVal('docgen-rx-paciente', ext.paciente);
+            setVal('docgen-rx-med', ext.medicamento_prescricao);
+            setVal('docgen-unidade-sus', ext.unidade_sus);
+            setVal('docgen-valor', ext.valor);
+            setVal('docgen-artigo', ext.artigo_base);
+            setVal('docgen-emissao', ext.emissao);
+            setVal('docgen-validade', ext.validade);
+            setVal('docgen-titulo-custom', ext.titulo_custom);
+            if (limpo(ext.corpo_texto) && !limpo(ext.equipamento_resumo)) {
+                setVal('docgen-corpo', ext.corpo_texto);
+            }
+
+            if (limpo(ext.equipamento_resumo)) {
+                const corpoEl = document.getElementById('docgen-corpo');
+                if (corpoEl) {
+                    const eqTxt = `Equipamento de interesse à saúde vinculado (Formulário XIII): ${limpo(ext.equipamento_resumo)}.`;
+                    if (!corpoEl.value.includes(limpo(ext.equipamento_resumo))) {
+                        corpoEl.value = corpoEl.value.trim() ? `${corpoEl.value.trim()}
+
+${eqTxt}` : eqTxt;
+                    }
+                }
             }
 
             const faltantes = Array.isArray(ext.campos_faltantes) ? ext.campos_faltantes.filter(Boolean) : [];
@@ -22150,10 +22328,14 @@ Responda APENAS JSON válido:
             if (faltantes.length > 0 && boxFalt && listFalt) {
                 listFalt.innerHTML = faltantes.map(f => `<li>${escaparHtmlWA(f)}</li>`).join('');
                 boxFalt.style.display = 'block';
+            } else if (boxFalt) {
+                boxFalt.style.display = 'none';
             }
 
-            if (st) st.innerHTML = '<span style="color:#6ee7b7;"><i class="fas fa-check-circle"></i> Documento lido! Dados preenchidos abaixo. Revise e clique em Gerar Prévia.</span>';
-            showToast("Renovador IA", "Dados extraídos do documento antigo com sucesso!", "success");
+            if (st) {
+                st.innerHTML = `<span style="color:#6ee7b7;"><i class="fas fa-check-circle"></i> ${modoComplementar ? 'Dados complementados' : 'Documento(s) lido(s)'} com sucesso! Prévia atualizada ao lado.</span>`;
+            }
+            showToast("Leitor IA", modoComplementar ? "Campos faltantes complementados com sucesso!" : "Todos os dados do documento foram preenchidos!", "success");
             try {
                 await gerarDocumentoOficialPDF(false);
             } catch (pdfErr) {
@@ -22161,11 +22343,188 @@ Responda APENAS JSON válido:
             }
         } catch (err) {
             console.error(err);
-            if (st) st.innerHTML = `<span style="color:#fca5a5;"><i class="fas fa-exclamation-triangle"></i> Falha ao ler imagem/PDF: ${escaparHtmlWA(err.message)}</span>`;
-            showToast("Erro", "Não foi possível ler o documento enviado.", "error");
+            if (st) st.innerHTML = `<span style="color:#fca5a5;"><i class="fas fa-exclamation-triangle"></i> Falha ao ler arquivo(s): ${escaparHtmlWA(err.message)}</span>`;
+            showToast("Erro", "Não foi possível ler o(s) arquivo(s) enviado(s).", "error");
         } finally {
             input.value = '';
         }
+    };
+
+    window._iaUniversalArquivos = { cobranca: [], especiais: [], multas: [] };
+    window._iaUniversalFaltantes = { cobranca: [], especiais: [], multas: [] };
+
+    window.lerArquivosIAUniversal = async (input, modulo, modoComplementar = false) => {
+        const files = Array.from(input.files || []).slice(0, 6);
+        if (!files.length) return;
+
+        const pref = modulo === 'cobranca' ? 'cobr' : (modulo === 'especiais' ? 'esp' : 'mia');
+        const stEl = document.getElementById(`${pref}-ia-status`);
+        const arqEl = document.getElementById(`${pref}-ia-arquivos`);
+        const faltBox = document.getElementById(`${pref}-ia-faltantes-box`);
+        const faltList = document.getElementById(`${pref}-ia-faltantes-list`);
+
+        if (!modoComplementar) window._iaUniversalArquivos[modulo] = [];
+        files.forEach(f => {
+            if (!window._iaUniversalArquivos[modulo].includes(f.name)) window._iaUniversalArquivos[modulo].push(f.name);
+        });
+        if (arqEl) {
+            arqEl.style.display = 'block';
+            arqEl.innerHTML = `<i class="fas fa-paperclip"></i> <strong>Arquivos lidos (${window._iaUniversalArquivos[modulo].length}):</strong> ${window._iaUniversalArquivos[modulo].map(n => escaparHtmlWA(n)).join(' • ')}`;
+        }
+        if (stEl) {
+            stEl.style.display = 'block';
+            stEl.innerHTML = `<i class="fas fa-spinner fa-spin"></i> IA lendo ${files.length} arquivo(s) e preenchendo os campos com precisão...`;
+        }
+        if (faltBox && !modoComplementar) faltBox.style.display = 'none';
+
+        try {
+            const mediaParts = [];
+            for (const f of files) {
+                const b64 = await new Promise((res, rej) => {
+                    const r = new FileReader();
+                    r.onload = () => res(String(r.result || '').split(',')[1]);
+                    r.onerror = rej;
+                    r.readAsDataURL(f);
+                });
+                const mime = f.type || (f.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+                mediaParts.push({ inline_data: { mime_type: mime, data: b64 } });
+            }
+
+            const prompt = `Você é um auditor sênior da Vigilância Sanitária (COVISA SP / ANVISA / Prefeitura).
+Analise TODOS os arquivos enviados (PDFs, fotos, formulários, cartões CNPJ, contratos, guias, denúncias, alvarás) e extraia com 100% de precisão todos os dados reais encontrados.
+REGRAS CRÍTICAS:
+1. NUNCA invente dados nem use textos genéricos como "Conforme Cadastro" ou "Não informado". Se não estiver nos arquivos, retorne "".
+2. Liste em "campos_faltantes" apenas o que realmente faltou nos arquivos e precisa ser perguntado ao cliente.
+3. Extraia os campos adequados ao módulo "${modulo}".
+
+Responda APENAS JSON válido:
+{
+  "nome": "",
+  "cnpj": "",
+  "endereco": "",
+  "cidade": "",
+  "ramo": "",
+  "telefone": "",
+  "responsavel": "",
+  "valor": "",
+  "emissao": "",
+  "vencimento": "",
+  "validade": "",
+  "cod_receita": "",
+  "base_legal": "",
+  "titulo_doc": "",
+  "descricao": "",
+  "corpo": "",
+  "artigo": "",
+  "gravidade": "",
+  "ufesp": "",
+  "exigencias": "",
+  "campos_faltantes": []
+}`;
+
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }, ...mediaParts] }],
+                    generationConfig: { responseMimeType: 'application/json' }
+                })
+            });
+            const data = await resp.json();
+            const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+            const ext = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+            const limpo = (v) => {
+                const s = String(v || '').trim();
+                if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined)$/i.test(s)) return '';
+                return s;
+            };
+            const setVal = (id, val) => {
+                const v = limpo(val);
+                const el = document.getElementById(id);
+                if (!el || !v) return;
+                if (modoComplementar && el.value && el.value.trim()) return;
+                el.value = v;
+            };
+
+            if (modulo === 'cobranca') {
+                setVal('cobr-nome', ext.nome);
+                setVal('cobr-cnpj', ext.cnpj);
+                setVal('cobr-endereco', ext.endereco);
+                setVal('cobr-cidade', ext.cidade);
+                setVal('cobr-ramo', ext.ramo);
+                setVal('cobr-telefone', ext.telefone);
+                setVal('cobr-valor', ext.valor);
+                setVal('cobr-emissao', ext.emissao);
+                setVal('cobr-vencimento', ext.vencimento || ext.validade);
+                setVal('cobr-cod-receita', ext.cod_receita);
+                setVal('cobr-base-legal', ext.base_legal);
+                setVal('cobr-titulo-doc', ext.titulo_doc);
+                setVal('cobr-descricao', ext.descricao || ext.corpo);
+                try { if (typeof gerarPdfCobranca === 'function') await gerarPdfCobranca(false); } catch (_) {}
+            } else if (modulo === 'especiais') {
+                setVal('esp-nome', ext.nome);
+                setVal('esp-cnpj', ext.cnpj);
+                setVal('esp-endereco', ext.endereco);
+                setVal('esp-cidade', ext.cidade);
+                setVal('esp-ramo', ext.ramo);
+                setVal('esp-responsavel', ext.responsavel);
+                setVal('esp-validade', ext.validade || ext.vencimento);
+                setVal('esp-titulo-doc', ext.titulo_doc);
+                setVal('esp-corpo', ext.corpo || ext.descricao);
+                try { if (typeof gerarPdfEspecial === 'function') await gerarPdfEspecial(false); } catch (_) {}
+            } else if (modulo === 'multas') {
+                setVal('mia-nome', ext.nome);
+                setVal('mia-cnpj', ext.cnpj);
+                setVal('mia-endereco', ext.endereco);
+                setVal('mia-cidade', ext.cidade);
+                setVal('mia-ramo', ext.ramo);
+                setVal('mia-telefone', ext.telefone);
+                setVal('mia-prazo-data', ext.vencimento || ext.validade);
+                setVal('mia-valor', ext.valor);
+                setVal('mia-ufesp', ext.ufesp);
+                setVal('mia-titulo-custom', ext.titulo_doc);
+                setVal('mia-relato', ext.corpo || ext.descricao);
+                setVal('mia-exigencias', ext.exigencias);
+                try { if (typeof gerarPdfMultasIA === 'function') await gerarPdfMultasIA(false); } catch (_) {}
+            }
+
+            const faltantes = Array.isArray(ext.campos_faltantes) ? ext.campos_faltantes.filter(Boolean) : [];
+            window._iaUniversalFaltantes[modulo] = faltantes;
+            if (faltantes.length > 0 && faltBox && faltList) {
+                faltList.innerHTML = faltantes.map(f => `<li>${escaparHtmlWA(f)}</li>`).join('');
+                faltBox.style.display = 'block';
+            } else if (faltBox) {
+                faltBox.style.display = 'none';
+            }
+
+            if (stEl) {
+                stEl.innerHTML = `<span style="color:#6ee7b7;"><i class="fas fa-check-circle"></i> ${modoComplementar ? 'Dados complementados' : 'Arquivo(s) lido(s)'} com sucesso! Prévia atualizada ao lado.</span>`;
+            }
+            showToast("Leitor IA", "Dados extraídos e preenchidos automaticamente!", "success");
+        } catch (err) {
+            console.error(err);
+            if (stEl) stEl.innerHTML = `<span style="color:#fca5a5;"><i class="fas fa-exclamation-triangle"></i> Erro ao ler arquivo(s): ${escaparHtmlWA(err.message)}</span>`;
+            showToast("Erro", "Não foi possível ler o(s) arquivo(s).", "error");
+        } finally {
+            input.value = '';
+        }
+    };
+
+    window.copiarFaltantesUniversalWA = (modulo) => {
+        const pref = modulo === 'cobranca' ? 'cobr' : (modulo === 'especiais' ? 'esp' : 'mia');
+        const nome = document.getElementById(`${pref}-nome`)?.value || 'seu estabelecimento';
+        const falt = window._iaUniversalFaltantes[modulo] || [];
+        if (!falt.length) return showToast("Aviso", "Nenhum dado faltante listado.", "warning");
+        const msg = `Olá! Para concluir a documentação de *${nome}*, precisamos apenas confirmar os seguintes dados:
+
+` +
+            falt.map((f, i) => `${i + 1}. ${f}`).join('
+') +
+            `
+
+Assim que enviar, já finalizamos o documento oficial.`;
+        navigator.clipboard.writeText(msg).then(() => showToast("Copiado!", "Pergunta copiada para o WhatsApp.", "success"));
     };
 
     window.copiarPerguntaFaltantesWA = () => {
