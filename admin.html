@@ -13605,7 +13605,24 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (limpo(ext.rt_titular_nome)) {
                 ext.rt = `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}`;
             }
-            return ext;
+                    // Blindagem de Formação / Especialidade do RT (nunca aceitar fragmento de CNAE ex: "5/04, atividade odontológica")
+        const sanitizarFormacaoRT = (v, conselhoRef) => {
+            const s = limpo(v);
+            if (!s || /\d\s*\/\s*\d{2}|\bcnae\b|^\d|atividade\s+odontol|servi[çc]os\s+combinados|apoio\s+administrativo/i.test(s)) {
+                const c = String(conselhoRef || '').toUpperCase();
+                if (/^CRO\b/.test(c)) return 'Cirurgião-Dentista';
+                if (/^CRM\b/.test(c)) return 'Médico(a)';
+                if (/^CRF\b/.test(c)) return 'Farmacêutico(a)';
+                if (/^COREN\b/.test(c)) return 'Enfermeiro(a)';
+                if (/^CRBM\b/.test(c)) return 'Biomédico(a)';
+                if (/^CRMV\b/.test(c)) return 'Médico(a) Veterinário(a)';
+                return '';
+            }
+            return s;
+        };
+        ext.rt_sub_espec = sanitizarFormacaoRT(ext.rt_sub_espec, ext.rt_sub_conselho || ext.crm);
+        ext.especialidade = sanitizarFormacaoRT(ext.especialidade, ext.crm || ext.rt_sub_conselho);
+        return ext;
         }
 
         const normStr = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -13773,6 +13790,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             if (!t || !/[A-Za-zÀ-ÿ0-9]{2,}/.test(t)) return '';
             if (/(@|\.com\b|\.com\.br\b|\.org\b|\.net\b|\.gov\b|https?:\/\/|www\.)/i.test(t)) return '';
             if (/^\(?\d{2}\)?\s*\d{4,5}[\-\s]?\d{4}$/.test(t)) return '';
+            if (/\b(rt\s+substitut|rt\s+titular|respons[áa]vel\s+t[ée]cnic|substitut[oa]|altera[çc][ãa]o|inclus[ãa]o|cnae|cro-?sp|crm-?sp|cmvs|cpf|cnpj|é\s+o\b|é\s+a\b|quero|preciso|solicito|enviar|mandei|segue|anexo|obrigad[oa]|bom\s+dia|boa\s+tarde|boa\s+noite)\b/i.test(t)) return '';
             if (/^(\d{1,2}\.|logradouro|n[úu]mero|complemento|bairro|munic[íi]pio|cep|telefone|e-?mail|esfera|natureza|orienta[çc][ãa]o|privado|empresa\s+privada)/i.test(t)) return '';
             return t;
         };
@@ -14048,8 +14066,13 @@ ${window._ultimoTextoOcrLocal || ''}`;
             setVal('docgen-telefone', ext.telefone || formatarTelefoneWA(phone));
             setVal('docgen-rua', ext.rua);
             setVal('docgen-num', ext.num);
-            setVal('docgen-complemento', ext.complemento);
-            if (limpo(ext.complemento)) window._docGenComplemento = limpo(ext.complemento);
+            const compAtualUI = (document.getElementById('docgen-complemento')?.value || '').trim();
+            const compNovo = limpo(ext.complemento);
+            const compValido = compNovo && !/\b(rt\s+substitut|rt\s+titular|respons[áa]vel|substitut[oa]|cnae|cro|crm|é\s+o\b|é\s+a\b)\b/i.test(compNovo) && compNovo.length <= 65;
+            if (compValido && (!compAtualUI || /\b(conj|cj|sala|sl|apto|bloco|bl|ed|edif|torre|andar|loja|lj)\b/i.test(compNovo))) {
+                setVal('docgen-complemento', compNovo);
+                window._docGenComplemento = compNovo;
+            }
             setVal('docgen-bairro', ext.bairro);
             setVal('docgen-cep', ext.cep);
             setVal('docgen-cidade', ext.cidade);
@@ -18960,7 +18983,7 @@ REGRAS:
         const limparParteEnd = (v) => {
             const t = String(v || '').replace(/^[\s"'`*:;|\-–—•]+/, '').replace(/[\s"'`*:;|\-–—•]+$/, '').trim();
             if (!/[A-Za-zÀ-ÿ0-9]{2,}/.test(t)) return '';
-            if (/(@|\.com\b|\.com\.br\b|\.org\b|\.net\b|https?:\/\/|www\.)/i.test(t)) return '';
+            if (/(@|\.com\b|\.com\.br\b|\.org\b|\.net\b|https?:\/\/|www\.|\brt\s+substitut|\bé\s+o\b|\brespons[áa]vel\s+t[ée]cnic)/i.test(t)) return '';
             return t;
         };
         const bairroPdf = limparParteEnd(dados.bairro);
