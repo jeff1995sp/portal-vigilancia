@@ -968,12 +968,14 @@
       gap: 4px;
     }
     .selo-ofc-sig-bar img {
-      max-height: 52px;
-      max-width: 210px;
+      max-height: 66px;
+      max-width: 250px;
       object-fit: contain;
-      background: rgba(255,255,255,0.95);
-      border-radius: 8px;
-      padding: 4px 10px;
+      background: transparent !important;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.35));
     }
     .selo-ofc-hash {
       font-family: ui-monospace, monospace;
@@ -1380,12 +1382,60 @@
       opacity: 0.94;
     }
 
+
+    /* Toast elegante não-bloqueante para PIX e comprovantes */
+    #site-toast-box {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 9999999;
+      max-width: 92vw;
+      width: 430px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1.5px solid #22c55e;
+      border-left: 6px solid #22c55e;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #site-toast-box.show {
+      display: flex;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #site-toast-box.warn {
+      border-color: #f59e0b;
+      border-left-color: #dc2626;
+    }
+    .multa-img-zoom-overlay {
+      position: fixed; inset: 0; background: rgba(2,6,23,0.92); z-index: 9999999;
+      display: none; align-items: center; justify-content: center; padding: 18px; backdrop-filter: blur(6px);
+    }
+    .multa-img-zoom-overlay img { max-width: 94vw; max-height: 86vh; border-radius: 12px; border: 2px solid #fff; }
   </style>
 </head>
 
 <body>
   <!-- PALCO DE IMPRESSÃO LIMPA (GARANTE EXATAMENTE 1 PÁGINA A4) -->
   <div id="selo-print-stage"></div>
+  <div id="site-toast-box" role="status" aria-live="polite">
+    <i id="site-toast-ico" class="fas fa-check-circle" style="color:#22c55e; font-size:1.35rem; margin-top:2px; flex-shrink:0;"></i>
+    <div style="flex:1; font-size:0.84rem; line-height:1.45;">
+      <strong id="site-toast-title" style="display:block; font-size:0.9rem; color:#ffffff; margin-bottom:2px;">Código Copiado</strong>
+      <span id="site-toast-msg" style="color:#cbd5e1;"></span>
+    </div>
+    <button type="button" onclick="document.getElementById('site-toast-box').classList.remove('show')" style="background:none; border:none; color:#94a3b8; font-size:1.15rem; cursor:pointer; padding:2px 4px;">&times;</button>
+  </div>
+  <div id="multa-img-zoom" class="multa-img-zoom-overlay" onclick="this.style.display='none'">
+    <img id="multa-img-zoom-src" src="" alt="Prova Fotográfica" />
+  </div>
 
   <!-- TELA OFICIAL DE AUTENTICIDADE (ABRE AO LER O QR CODE NO CELULAR) -->
   <div id="tela-validacao-qr">
@@ -1746,9 +1796,9 @@
             <div id="aviso-redirecionado-cadastro" style="display:none; background:#eff6ff; border:1.5px solid #60a5fa; border-left:5px solid #1351b4; color:#1e3a8a; padding:12px 15px; border-radius:10px; font-size:0.86rem; font-weight:700; margin-bottom:14px; text-align:left;"></div>
             <div style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid var(--border-soft); margin-bottom: 20px;">
               <h4 style="color: var(--gov-dark-blue); margin-bottom: 8px; font-size: 1rem;">Consultar Status do Processo</h4>
-              <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px;">Digite seu CPF ou CNPJ para ver o andamento, gerar o PIX ou baixar a licença.</p>
+              <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px;">Digite seu CPF, CNPJ ou número do Protocolo (ex: COVISA-2026-...) para acompanhar, pagar o PIX ou baixar a licença.</p>
               <form id="form-consulta">
-                <input type="text" class="form-control" id="consulta_cnpj" data-clarity-unmask="true" placeholder="Digite seu CPF ou CNPJ..." required oninput="window.maskCPFinCNPJ(this)" />
+                <input type="text" class="form-control" id="consulta_cnpj" data-clarity-unmask="true" placeholder="CPF, CNPJ ou Protocolo (COVISA-2026-...)" required oninput="window.maskConsultaDocOuProtocolo(this)" maxlength="26" />
                 <button type="submit" class="btn-primary"><i class="fas fa-search"></i> Consultar Agora</button>
               </form>
             </div>
@@ -1795,8 +1845,16 @@
                       <button type="button" onclick="window.copiarPix()" style="background: var(--gov-blue); color: #fff; border: none; padding: 0 18px; border-radius: 10px; cursor: pointer; font-weight: 800;" title="Copiar Pix Copia e Cola"><i class="fas fa-copy"></i></button>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                      <button type="button" onclick="window.gerarPixValorExatoTela()" class="btn-primary" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fas fa-qrcode"></i> Gerar / Copiar PIX (Valor Exato)</button>
-                      <button type="button" onclick="window.enviarWhatsAppComprovanteConsulta()" class="btn-success" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fab fa-whatsapp"></i> Enviar Comprovante</button>
+                      <button type="button" onclick="window.gerarPixValorExatoTela()" class="btn-primary" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fas fa-qrcode"></i> Copiar PIX (Valor Exato)</button>
+                      <button type="button" onclick="window.enviarWhatsAppComprovanteConsulta()" class="btn-success" style="flex: 1; padding: 12px 14px; font-size: 0.88rem;"><i class="fab fa-whatsapp"></i> Enviar no WhatsApp</button>
+                    </div>
+                    <div id="box-upload-comprovante-pix" style="margin-top: 10px; background: #ffffff; border: 1.5px dashed #93c5fd; border-radius: 10px; padding: 10px 12px; text-align: center;">
+                      <label id="label-upload-comprovante-pix" style="display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--gov-dark-blue); font-weight: 800; font-size: 0.83rem; cursor: pointer;">
+                        <i class="fas fa-receipt" style="color: var(--gov-blue);"></i>
+                        <span>Já pagou? Anexar Comprovante PIX direto aqui (Opcional)</span>
+                        <input type="file" id="input-comprovante-pix" accept="image/*,application/pdf" style="display: none;" onchange="window.enviarComprovantePixTela(this)" />
+                      </label>
+                      <div id="status-comprovante-pix" style="display: none; margin-top: 6px; font-size: 0.8rem; font-weight: 800; color: #15803d;"></div>
                     </div>
                   </div>
                   <div style="background: #ecfdf5; padding: 12px 14px; border-radius: 10px; border-left: 4px solid #10b981;">
@@ -1848,7 +1906,7 @@
               </div>
 
               <div class="selo-ofc-sig-bar">
-                <img src="imagens/DIRETORIA23.png" alt="Assinatura Diretoria COVISA" onerror="this.style.display='none'" />
+                <img id="selo-ofc-sig-img" src="" alt="Assinatura Diretoria COVISA" style="display:none;" onerror="this.style.display='none'" />
                 <div class="selo-ofc-hash" id="selo-holo-meta">CHAVE DE AUTENTICIDADE: COVISA-SP-2026</div>
               </div>
             </div>
@@ -2641,14 +2699,37 @@
             });
         };
 
+        const upperRaw = formatado.toUpperCase();
+        const ehProtocolo = /^COVISA-|^PROC-|^[A-Z0-9]{6}$/i.test(upperRaw) && (limpo.length !== 11 && limpo.length !== 14);
+        const sufixoProt = upperRaw.replace(/^COVISA-\d{4}-/i, '').replace(/^PROC-/i, '').trim();
+
         try {
-            if (formatado) {
-                const s1 = await getDocs(query(collection(db, "pedidos"), where("cnpj", "==", formatado)));
-                adicionarSnap(s1);
-            }
-            if (limpo && limpo !== formatado) {
-                const s2 = await getDocs(query(collection(db, "pedidos"), where("cnpj", "==", limpo)));
-                adicionarSnap(s2);
+            if (ehProtocolo) {
+                const sProt = await getDocs(query(collection(db, "pedidos"), where("protocolo", "==", upperRaw)));
+                adicionarSnap(sProt);
+                if (candidatos.length === 0 && sufixoProt.length >= 5) {
+                    const sAll = await getDocs(collection(db, "pedidos"));
+                    sAll.forEach(d => {
+                        if (vistos.has(d.id)) return;
+                        const data = d.data() || {};
+                        if (data.tipo === '🚨 DENÚNCIA') return;
+                        const idPref = d.id.substring(0, 6).toUpperCase();
+                        const pField = String(data.protocolo || '').toUpperCase();
+                        if (idPref === sufixoProt.slice(0, 6) || d.id.toUpperCase() === upperRaw || pField === upperRaw) {
+                            vistos.add(d.id);
+                            candidatos.push({ id: d.id, data });
+                        }
+                    });
+                }
+            } else {
+                if (formatado) {
+                    const s1 = await getDocs(query(collection(db, "pedidos"), where("cnpj", "==", formatado)));
+                    adicionarSnap(s1);
+                }
+                if (limpo && limpo !== formatado) {
+                    const s2 = await getDocs(query(collection(db, "pedidos"), where("cnpj", "==", limpo)));
+                    adicionarSnap(s2);
+                }
             }
         } catch (err) {
             console.error("Erro ao verificar cadastro existente:", err);
@@ -3817,6 +3898,34 @@
       return semCrc + calcularCRC16Pix(semCrc);
     };
 
+    let _siteToastTimer = null;
+    window.mostrarAvisoSiteToast = function(titulo, msg, tipo = 'success', duracaoMs = 5500) {
+      const box = document.getElementById('site-toast-box');
+      const ico = document.getElementById('site-toast-ico');
+      const tEl = document.getElementById('site-toast-title');
+      const mEl = document.getElementById('site-toast-msg');
+      if (!box) return;
+      box.classList.toggle('warn', tipo === 'warn');
+      if (ico) {
+        ico.className = tipo === 'warn' ? 'fas fa-exclamation-triangle' : 'fas fa-check-circle';
+        ico.style.color = tipo === 'warn' ? '#fbbf24' : '#22c55e';
+      }
+      if (tEl) tEl.innerText = titulo;
+      if (mEl) mEl.innerHTML = msg;
+      box.classList.add('show');
+      clearTimeout(_siteToastTimer);
+      _siteToastTimer = setTimeout(() => box.classList.remove('show'), duracaoMs);
+    };
+
+    window.maskConsultaDocOuProtocolo = function(i) {
+      const raw = String(i.value || '');
+      if (/[a-zA-Z]/.test(raw)) {
+        i.value = raw.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        return;
+      }
+      window.maskCPFinCNPJ(i);
+    };
+
     window.gerarPixValorExatoTela = function() {
       const valorAtual = (window.dadosPedidoAtual && window.dadosPedidoAtual.valor) || valorPixParaComprovante || document.getElementById('valor-cobrado')?.innerText || '';
       const codigo = window.gerarPixDiretoComValor(valorAtual);
@@ -3833,7 +3942,46 @@
       if (typeof window.registrarEventoMonitor === 'function') {
         window.registrarEventoMonitor(`Gerou e copiou PIX direto no valor exato (${formatarMoedaSite(valorAtual)})`, 'pix');
       }
-      alert(`Código PIX gerado com o valor exato (${formatarMoedaSite(valorAtual)}) e copiado!\n\nATENÇÃO: Confira no app do seu banco se o recebedor está em nome de GILIARD DE OLIVEIRA SANTIAGO. Se aparecer outro nome, NÃO faça o pagamento.`);
+      window.mostrarAvisoSiteToast(
+        `PIX Copiado (${formatarMoedaSite(valorAtual)})!`,
+        'Confira no app do banco o recebedor <strong style="color:#fde047;">GILIARD DE OLIVEIRA SANTIAGO</strong> antes de confirmar.',
+        'success',
+        6500
+      );
+    };
+
+    window.enviarComprovantePixTela = async function(inputEl) {
+      if (!inputEl || !inputEl.files || !inputEl.files.length) return;
+      if (!window.idPedidoConsultaAtual) {
+        window.mostrarAvisoSiteToast('Atenção', 'Consulte seu processo antes de enviar o comprovante.', 'warn');
+        return;
+      }
+      const lbl = document.getElementById('label-upload-comprovante-pix');
+      const st = document.getElementById('status-comprovante-pix');
+      const origLbl = lbl ? lbl.innerHTML : '';
+      if (lbl) lbl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando comprovante ao fiscal...';
+
+      try {
+        const arquivo = inputEl.files[0];
+        const base64 = await comprimirEConverterFoto(arquivo);
+        await updateDoc(doc(db, "pedidos", window.idPedidoConsultaAtual), {
+          comprovante_pagamento: base64,
+          comprovante_enviado_em: Date.now()
+        });
+        if (st) {
+          st.style.display = 'block';
+          st.innerHTML = '<i class="fas fa-check-circle"></i> Comprovante enviado com sucesso! O fiscal já foi notificado para liberar sua licença.';
+        }
+        if (lbl) lbl.innerHTML = '<i class="fas fa-check-circle" style="color:#16a34a;"></i> Comprovante PIX Anexado (Enviar outro?)<input type="file" id="input-comprovante-pix" accept="image/*,application/pdf" style="display: none;" onchange="window.enviarComprovantePixTela(this)" />';
+        if (typeof window.registrarEventoMonitor === 'function') {
+          window.registrarEventoMonitor('Enviou Comprovante PIX direto na tela do portal!', 'pix');
+        }
+        window.mostrarAvisoSiteToast('Comprovante Enviado!', 'Recebemos seu comprovante PIX. Mantenha esta tela aberta — sua licença será liberada aqui assim que validada.', 'success', 6500);
+      } catch (err) {
+        console.error(err);
+        if (lbl) lbl.innerHTML = origLbl;
+        window.mostrarAvisoSiteToast('Falha no Envio', 'Não foi possível enviar o arquivo. Tente enviar pelo botão do WhatsApp acima.', 'warn', 5500);
+      }
     };
 
     window.idPedidoConsultaAtual = null; 
@@ -3889,6 +4037,16 @@
     };
 
     window.alternarAba = function(aba) {
+      const docAtual = [
+        document.getElementById('cnpj_empresa')?.value,
+        document.getElementById('consulta_cnpj')?.value,
+        document.getElementById('consulta_cnpj_multa')?.value,
+        document.getElementById('main-search-input')?.value
+      ].map(v => String(v || '').trim()).find(v => {
+        const d = v.replace(/\D/g, '');
+        return d.length === 11 || d.length === 14;
+      }) || '';
+
       document.getElementById('tab-envio').classList.remove('active');
       document.getElementById('tab-pagamento').classList.remove('active');
       if(document.getElementById('tab-multas')) document.getElementById('tab-multas').classList.remove('active');
@@ -3899,6 +4057,16 @@
       
       document.getElementById('tab-' + aba).classList.add('active');
       document.getElementById('area-' + aba).style.display = 'block';
+
+      if (docAtual) {
+        if (aba === 'pagamento') {
+          const el = document.getElementById('consulta_cnpj');
+          if (el && !el.value.trim()) { el.value = docAtual; window.maskConsultaDocOuProtocolo(el); }
+        } else if (aba === 'multas') {
+          const el = document.getElementById('consulta_cnpj_multa');
+          if (el && !el.value.trim()) { el.value = docAtual; window.maskCPFinCNPJ(el); }
+        }
+      }
     };
 
     // =========================================================================
@@ -3966,7 +4134,7 @@
     };
 
     window.abrirCameraParaDenuncia = function() {
-        const fallback = document.getElementById('evidencia_denuncia_camera');
+        const fallback = document.getElementById('evidencia_denuncia');
         window.abrirCameraAoVivo(async (file) => {
             if (window.fotosDenunciaLista.length >= 5) {
                 alert("Limite de 5 fotos por denúncia atingido.");
@@ -4340,12 +4508,20 @@
 
     window.copiarPix = function() {
       const pixInput = document.getElementById('pix-copia-cola');
+      if (!pixInput || !pixInput.value) return;
       pixInput.select(); pixInput.setSelectionRange(0, 99999);
-      navigator.clipboard.writeText(pixInput.value);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(pixInput.value).catch(() => {});
+      }
       if (typeof window.registrarEventoMonitor === 'function') {
           window.registrarEventoMonitor('Copiou o código PIX Copia e Cola!', 'pix');
       }
-      alert("Código Pix copiado com sucesso!\n\nATENÇÃO: Confira no app do seu banco se está em nome de GILIARD DE OLIVEIRA SANTIAGO. Se não estiver nesse nome, NÃO faça o pagamento.");
+      window.mostrarAvisoSiteToast(
+        'Código PIX Copiado!',
+        'No app do banco, confirme o recebedor <strong style="color:#fde047;">GILIARD DE OLIVEIRA SANTIAGO</strong> antes de pagar.',
+        'success',
+        6500
+      );
     };
 
     let cnpjParaComprovante = "";
@@ -5055,6 +5231,7 @@
               tipo,
               docs: docsSelecionados,
               anexos: anexosSalvosParaBase,
+              total_evidencias: anexosSalvosParaBase.length,
               anexosPendentesTamanho: avisoLimiteDoc || null,
               status: "Em Análise",
               data: new Date().toLocaleString('pt-BR'),
@@ -5065,6 +5242,7 @@
           });
 
           const codProtocolo = `COVISA-2026-${docRef.id.substring(0, 6).toUpperCase()}`;
+          updateDoc(docRef, { protocolo: codProtocolo }).catch(() => {});
           window._ultimoProtocoloGerado = {
               id: docRef.id,
               codigo: codProtocolo,
@@ -5215,7 +5393,7 @@
             const divSelo = document.getElementById('selo-qualidade-container');
             if (divSelo) {
                 divSelo.style.display = 'block';
-                const codProtSelo = `COVISA-2026-${idDoc.substring(0, 6).toUpperCase()}`;
+                const codProtSelo = (p.protocolo && String(p.protocolo).trim()) || `COVISA-2026-${idDoc.substring(0, 6).toUpperCase()}`;
                 const nomeEmp = (p.nome || 'ESTABELECIMENTO REGULARIZADO').toUpperCase();
                 const docEmp = p.cnpj || cnpj;
                 const ramoEmp = (p.cnae || p.tipo || 'Atividade Sanitária Regularizada').toUpperCase();
@@ -5223,10 +5401,10 @@
                     ? [p.endereco, p.bairro, p.cidadeUF, p.cep ? `CEP ${p.cep}` : ''].filter(Boolean).join(' • ')
                     : ([p.rua, p.num ? `Nº ${p.num}` : '', p.bairro, p.cidadeUF, p.cep ? `CEP ${p.cep}` : ''].filter(Boolean).join(', ') || 'SÃO PAULO - SP');
                 const agoraS = new Date();
-                const emS = agoraS.toLocaleDateString('pt-BR');
+                const emS = (p.emissao && String(p.emissao).trim()) || agoraS.toLocaleDateString('pt-BR');
                 const valDt = new Date(agoraS);
                 valDt.setFullYear(valDt.getFullYear() + 1);
-                const valS = valDt.toLocaleDateString('pt-BR');
+                const valS = (p.validade && String(p.validade).trim()) || valDt.toLocaleDateString('pt-BR');
 
                 // Hash determinístico curto de autenticidade
                 const hashRaw = `${codProtSelo}|${docEmp}|${nomeEmp}`;
@@ -5254,6 +5432,9 @@
                 const qrEl = document.getElementById('selo-holo-qr');
                 if (qrEl) {
                     qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrValidarUrl)}`;
+                }
+                if (typeof window.aplicarAssinaturaTransparenteNoSeloHTML === 'function') {
+                    window.aplicarAssinaturaTransparenteNoSeloHTML();
                 }
             }
 
@@ -5417,6 +5598,16 @@
               });
           }
 
+          const stCompPix = document.getElementById('status-comprovante-pix');
+          if (stCompPix) {
+              if (p.comprovante_pagamento) {
+                  stCompPix.style.display = 'block';
+                  stCompPix.innerHTML = '<i class="fas fa-check-circle"></i> Comprovante PIX já recebido — aguardando conferência do fiscal.';
+              } else {
+                  stCompPix.style.display = 'none';
+                  stCompPix.innerHTML = '';
+              }
+          }
           const divProt = document.getElementById('pix-protocolo');
           if(divProt) {
               divProt.innerHTML = `
@@ -5456,10 +5647,16 @@
       divRes.innerHTML = '<div style="text-align:center; padding:15px;"><i class="fas fa-spinner fa-spin" style="font-size:1.5rem; color:var(--sp-red);"></i> Buscando autos de infração...</div>';
 
       try {
-          const q = query(collection(db, "multas"), where("cnpj", "==", cnpj));
-          const snapshot = await getDocs(q);
+          const cnpjLimpoM = cnpj.replace(/\D/g, '');
+          const multasMap = new Map();
+          const s1 = await getDocs(query(collection(db, "multas"), where("cnpj", "==", cnpj)));
+          s1.forEach(d => multasMap.set(d.id, d));
+          if (cnpjLimpoM && cnpjLimpoM !== cnpj) {
+              const s2 = await getDocs(query(collection(db, "multas"), where("cnpj", "==", cnpjLimpoM)));
+              s2.forEach(d => multasMap.set(d.id, d));
+          }
 
-          if (snapshot.empty) {
+          if (multasMap.size === 0) {
               divRes.innerHTML = `
                   <div style="background: #e6f4ea; color: #1e4620; padding: 15px; border-radius: 8px; border-left: 4px solid #2e7d32;">
                       <i class="fas fa-check-circle"></i> <strong>Nenhuma multa encontrada!</strong><br>
@@ -5470,16 +5667,26 @@
           }
 
           let html = '';
-          snapshot.forEach(docSnap => {
+          multasMap.forEach(docSnap => {
               const m = docSnap.data();
               const codMulta = `AUTO-${docSnap.id.substring(0, 6).toUpperCase()}`;
+              const todasFotos = [];
+              if (Array.isArray(m.fotos)) {
+                  m.fotos.forEach(f => {
+                      const u = typeof f === 'string' ? f : (f?.url || '');
+                      if (u && !todasFotos.includes(u)) todasFotos.push(u);
+                  });
+              }
+              if (m.foto_prova && typeof m.foto_prova === 'string' && !todasFotos.includes(m.foto_prova)) {
+                  todasFotos.push(m.foto_prova);
+              }
               let galeriaHtml = '';
-              if (m.fotos && Array.isArray(m.fotos) && m.fotos.length > 0) {
+              if (todasFotos.length > 0) {
                   galeriaHtml = `
                       <div style="margin-top:12px;">
-                          <strong style="font-size:0.85rem; color:#334155;">📸 Evidências fotográficas anexadas:</strong>
+                          <strong style="font-size:0.85rem; color:#334155;">📸 Evidências fotográficas anexadas (${todasFotos.length}):</strong>
                           <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:8px; margin-top:8px;">
-                              ${m.fotos.map(f => `<img src="${f}" style="width:100%; height:90px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;" />`).join('')}
+                              ${todasFotos.map(f => `<img src="${f}" onclick="const z=document.getElementById('multa-img-zoom'); document.getElementById('multa-img-zoom-src').src=this.src; z.style.display='flex';" style="width:100%; height:90px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1; cursor:zoom-in;" title="Toque para ampliar" />`).join('')}
                           </div>
                       </div>
                   `;
@@ -5500,7 +5707,7 @@
                           <label style="font-size:0.78rem; font-weight:700; display:block; text-align:left; margin-bottom:4px;">PIX Copia e Cola da Infração (Valor Exato):</label>
                           <div style="display:flex; gap:6px;">
                               <input type="text" readonly value="${pixMultaCodigo}" class="form-control" style="margin-bottom:0; font-size:0.78rem; padding:8px;" />
-                              <button type="button" onclick="navigator.clipboard.writeText('${pixMultaCodigo.replace(/'/g, "\\'")}'); alert('Código PIX da multa copiado com o valor exato!');" style="background:var(--gov-blue); color:#fff; border:none; padding:0 14px; border-radius:6px; cursor:pointer;"><i class="fas fa-copy"></i></button>
+                              <button type="button" onclick="navigator.clipboard.writeText('${pixMultaCodigo.replace(/'/g, "\\'")}'); window.mostrarAvisoSiteToast('PIX da Multa Copiado!', 'Confira no app do banco o recebedor <strong style=&quot;color:#fde047;&quot;>GILIARD DE OLIVEIRA SANTIAGO</strong> antes de pagar.', 'success', 6000);" style="background:var(--gov-blue); color:#fff; border:none; padding:0 14px; border-radius:6px; cursor:pointer;"><i class="fas fa-copy"></i></button>
                           </div>
                       </div>
                   `;
@@ -5645,6 +5852,7 @@
           tipo: "🚨 DENÚNCIA",
           relato,
           fotos: fotosFinais,
+          total_evidencias: fotosFinais.length,
           status: "Denúncia Registrada",
           data: new Date().toLocaleString('pt-BR'),
           timestamp: Date.now()
@@ -5876,6 +6084,110 @@ Protocolo: ${codDen}`);
       }
     }
 
+    window._sigTransparenteSeloCache = null;
+
+    async function obterAssinaturaTransparenteSelo() {
+      if (window._sigTransparenteSeloCache) return window._sigTransparenteSeloCache;
+      try {
+        const srcIm = await carregarImgParaCanvasSelo('imagens/DIRETORIA23.png');
+        if (!srcIm || !srcIm.width || !srcIm.height) return null;
+
+        const c = document.createElement('canvas');
+        c.width = srcIm.width;
+        c.height = srcIm.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(srcIm, 0, 0);
+
+        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+        const d = imgData.data;
+        let minX = c.width, minY = c.height, maxX = -1, maxY = -1;
+
+        for (let y = 0; y < c.height; y++) {
+          for (let x = 0; x < c.width; x++) {
+            const idx = (y * c.width + x) * 4;
+            const r = d[idx], g = d[idx + 1], b = d[idx + 2], a = d[idx + 3];
+            if (a < 10) { d[idx + 3] = 0; continue; }
+
+            const dr = 255 - r, dg = 255 - g, db = 255 - b;
+            const distWhite = Math.sqrt(dr * dr + dg * dg + db * db);
+
+            // Remove 100% do fundo branco / cinza-claro da imagem original
+            if (distWhite < 32) {
+              d[idx + 3] = 0;
+              continue;
+            }
+
+            let strength = Math.min(1, Math.max(0, (distWhite - 32) / 105));
+            strength = Math.pow(strength, 0.72);
+            const newA = Math.round(a * strength);
+            if (newA < 12) {
+              d[idx + 3] = 0;
+              continue;
+            }
+
+            // Mantém destaque dourado/esmeralda no símbolo ANVISA e deixa texto + assinatura brancos nítidos no fundo verde
+            if (r > b + 35 && g > b + 20 && r >= g - 15) {
+              d[idx] = 253; d[idx + 1] = 224; d[idx + 2] = 71; // Dourado vivo
+            } else if (g > r + 18 && g > b + 15) {
+              d[idx] = 74; d[idx + 1] = 222; d[idx + 2] = 128; // Verde claro luminoso
+            } else {
+              d[idx] = 255; d[idx + 1] = 255; d[idx + 2] = 255; // Branco nítido (ANVISA + Assinatura)
+            }
+            d[idx + 3] = newA;
+
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        // Recorta margens transparentes extras para encaixe perfeito no selo
+        let outCanvas = c;
+        if (maxX > minX && maxY > minY) {
+          const pad = 4;
+          const cx = Math.max(0, minX - pad);
+          const cy = Math.max(0, minY - pad);
+          const cw = Math.min(c.width - cx, (maxX - minX + 1) + pad * 2);
+          const ch = Math.min(c.height - cy, (maxY - minY + 1) + pad * 2);
+          outCanvas = document.createElement('canvas');
+          outCanvas.width = cw;
+          outCanvas.height = ch;
+          outCanvas.getContext('2d').drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
+        }
+
+        const dataUrl = outCanvas.toDataURL('image/png');
+        const pngBytes = await new Promise((resolve) => {
+          outCanvas.toBlob(async (blob) => {
+            if (!blob) return resolve(null);
+            resolve(new Uint8Array(await blob.arrayBuffer()));
+          }, 'image/png');
+        });
+        const imgObj = await new Promise((resolve) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = () => resolve(null);
+          im.src = dataUrl;
+        });
+
+        window._sigTransparenteSeloCache = { dataUrl, img: imgObj, pngBytes };
+        return window._sigTransparenteSeloCache;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    window.aplicarAssinaturaTransparenteNoSeloHTML = async function() {
+      const el = document.getElementById('selo-ofc-sig-img');
+      if (!el) return;
+      const res = await obterAssinaturaTransparenteSelo();
+      if (res && res.dataUrl) {
+        el.src = res.dataUrl;
+        el.style.display = 'block';
+      }
+    };
+
     async function renderizarSeloOficialCanvasDataUrl(s) {
       const W = 1240, H = 1754;
       const canvas = document.createElement('canvas');
@@ -6058,18 +6370,13 @@ Protocolo: ${codDen}`);
       ctx.stroke();
       fitTextLeft('✓  STATUS: DOCUMENTO 100% AUTÊNTICO', 456, qrBoxY + 244, 580, '900 {sz}px Inter, Arial, sans-serif', 21, '#ffffff');
 
-      // Assinatura + Hash + Rodapé
-      const sigIm = await carregarImgParaCanvasSelo('imagens/DIRETORIA23.png');
+      // Assinatura Transparente Direto no Fundo Verde (ZERO caixa branca!)
+      const sigRes = await obterAssinaturaTransparenteSelo();
+      const sigIm = sigRes && sigRes.img;
       if (sigIm) {
-        const sc = Math.min(400 / sigIm.width, 118 / sigIm.height);
+        const sc = Math.min(430 / sigIm.width, 130 / sigIm.height);
         const sw = sigIm.width * sc, sh = sigIm.height * sc;
-        roundRectPath(W / 2 - (sw + 44) / 2, H - 275, sw + 44, sh + 22, 14);
-        ctx.fillStyle = '#fffdf5';
-        ctx.fill();
-        ctx.strokeStyle = '#eab308';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.drawImage(sigIm, W / 2 - sw / 2, H - 264, sw, sh);
+        ctx.drawImage(sigIm, W / 2 - sw / 2, H - 272 + (130 - sh) / 2, sw, sh);
       }
 
       fitTextCenter(`CHAVE DE AUTENTICIDADE: ${s.hash}   |   PROTOCOLO: ${s.codProt}`, H - 115, W - 160, '700 {sz}px monospace', 18, '#fde047');
@@ -6229,12 +6536,16 @@ Protocolo: ${codDen}`);
         page.drawRectangle({ x: 210, y: qrBoxY + 30, width: 300, height: 26, color: rgb(0.05, 0.45, 0.31), borderColor: rgb(0.35, 0.90, 0.68), borderWidth: 0.9 });
         drawLeftFit('STATUS: DOCUMENTO 100% AUTÊNTICO', 222, qrBoxY + 39, fontBold, 9.2, 278, corBranco);
 
-        // Assinatura Oficial Centralizada + Chave Criptográfica
-        const sigImg = await embedSafeImg('imagens/DIRETORIA23.png');
+        // Assinatura Oficial Transparente Direto no Fundo Verde (ZERO caixa branca!)
+        const sigResPdf = await obterAssinaturaTransparenteSelo();
+        let sigImg = null;
+        if (sigResPdf && sigResPdf.pngBytes) {
+          try { sigImg = await pdfDoc.embedPng(sigResPdf.pngBytes); } catch (_) {}
+        }
+        if (!sigImg) sigImg = await embedSafeImg('imagens/DIRETORIA23.png');
         if (sigImg) {
-          const sd = sigImg.scaleToFit(210, 62);
-          page.drawRectangle({ x: (width - (sd.width + 24)) / 2, y: 76, width: sd.width + 24, height: sd.height + 10, color: corIvory, borderColor: corOuro, borderWidth: 1.0 });
-          page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 81, width: sd.width, height: sd.height });
+          const sd = sigImg.scaleToFit(225, 68);
+          page.drawImage(sigImg, { x: (width - sd.width) / 2, y: 76 + (68 - sd.height) / 2, width: sd.width, height: sd.height });
         }
 
         drawCenterFit(`CHAVE DE AUTENTICIDADE: ${s.hash}   |   PROTOCOLO: ${s.codProt}`, 54, fontMono, 8.0, width - 84, corOuroClaro);
@@ -6322,6 +6633,11 @@ Protocolo: ${codDen}`);
           const s2 = await getDocs(q2);
           if (!s2.empty) { p = s2.docs[0].data(); idEncontrado = s2.docs[0].id; }
         }
+        if (!p && codigoPrincipal) {
+          const qp = query(collection(db, "pedidos"), where("protocolo", "==", codigoPrincipal.toUpperCase()));
+          const sp = await getDocs(qp);
+          if (!sp.empty) { p = sp.docs[0].data(); idEncontrado = sp.docs[0].id; }
+        }
         // Fallback: verifica também na coleção multas se for auto de infração ou não encontrado em pedidos
         if (!p && (docFormatado || /^AI-|^AUTO-/i.test(codigoPrincipal))) {
           if (docFormatado) {
@@ -6371,7 +6687,7 @@ Protocolo: ${codDen}`);
       const agora = new Date();
       const dtVal = new Date(agora);
       dtVal.setFullYear(dtVal.getFullYear() + 1);
-      const validadeStr = dtVal.toLocaleDateString('pt-BR');
+      const validadeStr = (p && p.validade && String(p.validade).trim()) || dtVal.toLocaleDateString('pt-BR');
 
       const hashSeed = `${codProt}|${docFinal}|${nomeFinal}`;
       let hVal = 0;
