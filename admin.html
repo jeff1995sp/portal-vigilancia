@@ -13675,22 +13675,56 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             const b24 = extrairBlocoResponsavel(textoBruto.slice(idx24, end24));
             if (b24) {
                 if (mesmoPessoaMaisCompleto(ext.rt_titular_nome, b24.nome)) ext.rt_titular_nome = b24.nome;
-                if (b24.cpf && !limpo(ext.rt_titular_cpf)) ext.rt_titular_cpf = b24.cpf;
-                if (b24.conselho && !/\b\d{4,7}\b/.test(limpo(ext.rt_titular_conselho))) {
-                    ext.rt_titular_conselho = b24.conselho;
-                }
+                if (b24.cpf) ext.rt_titular_cpf = b24.cpf;
+                if (b24.conselho) ext.rt_titular_conselho = b24.conselho;
             }
         }
         if (idx25 !== -1) {
             const b25 = extrairBlocoResponsavel(textoBruto.slice(idx25, Math.min(textoBruto.length, idx25 + 650)));
             if (b25) {
                 if (mesmoPessoaMaisCompleto(ext.rt_sub_nome, b25.nome)) ext.rt_sub_nome = b25.nome;
-                if (b25.cpf && !limpo(ext.rt_sub_cpf)) ext.rt_sub_cpf = b25.cpf;
-                if (b25.conselho && !/\b\d{4,7}\b/.test(limpo(ext.rt_sub_conselho))) {
-                    ext.rt_sub_conselho = b25.conselho;
-                }
+                if (b25.cpf) ext.rt_sub_cpf = b25.cpf;
+                if (b25.conselho) ext.rt_sub_conselho = b25.conselho;
                 if (b25.cbo && !limpo(ext.rt_sub_espec)) {
                     ext.rt_sub_espec = b25.cbo.replace(/^\d{4}\s*[-–]\s*/, '').trim();
+                }
+            }
+        }
+
+        // Trava definitiva anti-inversão: vincula cada profissional (RT Titular e RT Substituto)
+        // ao CPF e Conselho que aparecem imediatamente abaixo do SEU próprio nome no texto/OCR
+        const localizarPosicaoNomeNoTexto = (nomeAlvo) => {
+            if (!ehPessoa(nomeAlvo)) return -1;
+            const toks = normStr(nomeAlvo).split(' ').filter(t => t.length >= 2);
+            if (toks.length < 2) return -1;
+            const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const normTexto = textoBruto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+            // Tenta nome completo primeiro; depois primeiro + último nome na mesma linha
+            const reFull = new RegExp(toks.map(esc).join('\\s+'));
+            let pos = normTexto.search(reFull);
+            if (pos !== -1) return pos;
+            const reFL = new RegExp(`${esc(toks[0])}[^\\n]{0,45}${esc(toks[toks.length - 1])}`);
+            return normTexto.search(reFL);
+        };
+
+        const posTit = localizarPosicaoNomeNoTexto(ext.rt_titular_nome);
+        const posSub = localizarPosicaoNomeNoTexto(ext.rt_sub_nome);
+        if (posTit !== -1) {
+            const fimTit = (posSub > posTit && posSub - posTit < 650) ? posSub : Math.min(textoBruto.length, posTit + 420);
+            const blocoTit = extrairBlocoResponsavel(textoBruto.slice(posTit, fimTit));
+            if (blocoTit) {
+                if (blocoTit.conselho) ext.rt_titular_conselho = blocoTit.conselho;
+                if (blocoTit.cpf) ext.rt_titular_cpf = blocoTit.cpf;
+            }
+        }
+        if (posSub !== -1) {
+            const fimSub = (posTit > posSub && posTit - posSub < 650) ? posTit : Math.min(textoBruto.length, posSub + 420);
+            const blocoSub = extrairBlocoResponsavel(textoBruto.slice(posSub, fimSub));
+            if (blocoSub) {
+                if (blocoSub.conselho) ext.rt_sub_conselho = blocoSub.conselho;
+                if (blocoSub.cpf) ext.rt_sub_cpf = blocoSub.cpf;
+                if (blocoSub.cbo && !limpo(ext.rt_sub_espec)) {
+                    ext.rt_sub_espec = blocoSub.cbo.replace(/^\d{4}\s*[-–]\s*/, '').trim();
                 }
             }
         }
