@@ -6367,7 +6367,7 @@
             <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:14px; margin-bottom:14px;">
               <div>
                 <label style="font-weight:800; color:#94a3b8; font-size:0.78rem; text-transform:uppercase; display:block; margin-bottom:6px;">Modelo de Licença / Documento *</label>
-                <select class="form-input" id="modal-doc-tipo-select" onchange="window._modalDocTipoEscolhidoManual = true; renderizarChipsLicencaMesclada();" style="padding:14px 16px; font-size:0.95rem; font-weight:700;">
+                <select class="form-input" id="modal-doc-tipo-select" onchange="window._modalDocTipoEscolhidoManual = true; renderizarChipsLicencaMesclada(); atualizarVisibilidadeCamposRtDossie();" style="padding:14px 16px; font-size:0.95rem; font-weight:700;">
                   <optgroup label="⭐ Modelos Dinâmicos &amp; Gerais">
                     <option value="certificado_sivisa">⭐ Certificado de Regularidade Sanitária (SIVISA Dinâmico por CNAE)</option>
                     <option value="alvara_oficial">🛡️ Alvará / Licença de Funcionamento Sanitária (LFS Dinâmico)</option>
@@ -6459,6 +6459,33 @@
               <div id="modal-doc-mesclados-chips" style="display:none; flex-wrap:wrap; gap:7px; margin-top:10px;"></div>
             </div>
 
+            <!-- LEITOR & CORRETOR IA DE ARQUIVOS DO CLIENTE NO DOSSIÊ (CORRIGE O PDF QUE O CLIENTE BAIXA) -->
+            <div style="background:linear-gradient(135deg, rgba(192,132,252,0.12), rgba(4,9,20,0.88)); border:1.5px solid rgba(192,132,252,0.52); border-radius:12px; padding:13px 15px; margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:9px;">
+                <span style="font-size:0.78rem; font-weight:900; color:#e9d5ff; text-transform:uppercase;"><i class="fas fa-magic"></i> Ler &amp; Corrigir PDF do Cliente com IA (Foto / Formulário / PDF)</span>
+                <span style="font-size:0.71rem; color:#cbd5e1;">Lê Form. XI, XIII, Termo RT, CRO, Alvará e corrige todos os campos antes de liberar</span>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <label class="btn btn-gemini" style="padding:9px 14px; font-size:0.81rem; cursor:pointer; flex:1; min-width:200px;">
+                  <i class="fas fa-cloud-upload-alt"></i> 1. Enviar Foto(s)/PDF(s) do Cliente (IA Corrige)
+                  <input type="file" id="modal-dossie-ia-file" accept="image/*,application/pdf" multiple style="display:none;" onchange="lerArquivosIANoDossie(this, false)" />
+                </label>
+                <label class="wa-btn-sm" style="padding:9px 12px; font-size:0.78rem; cursor:pointer; border-color:#38bdf8; color:#bae6fd; margin:0;" title="Enviar arquivo extra para completar campos faltantes sem apagar o resto">
+                  <i class="fas fa-plus-circle"></i> + Completar c/ Arquivo
+                  <input type="file" id="modal-dossie-ia-file-comp" accept="image/*,application/pdf" multiple style="display:none;" onchange="lerArquivosIANoDossie(this, true)" />
+                </label>
+              </div>
+              <div id="modal-dossie-ia-arquivos" style="display:none; margin-top:7px; font-size:0.74rem; color:#bae6fd; background:rgba(14,165,233,0.12); border:1px solid rgba(56,189,248,0.35); border-radius:8px; padding:6px 10px;"></div>
+              <div id="modal-dossie-ia-status" style="display:none; margin-top:6px; font-size:0.79rem; color:#fde68a;"></div>
+              <div id="modal-dossie-ia-faltantes-box" style="display:none; margin-top:7px; background:#1e1b4b; border:1px solid #818cf8; border-radius:9px; padding:9px 12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                  <strong style="color:#fde047; font-size:0.77rem;"><i class="fas fa-clipboard-question"></i> Dados faltantes nos arquivos do cliente:</strong>
+                  <button type="button" class="wa-btn-sm" style="padding:3px 9px; font-size:0.71rem; border-color:#25D366; color:#6ee7b7;" onclick="copiarFaltantesDossieWA()"><i class="fab fa-whatsapp"></i> Copiar Pergunta</button>
+                </div>
+                <ul id="modal-dossie-ia-faltantes-list" style="margin:0; padding-left:18px; color:#e2e8f0; font-size:0.78rem; line-height:1.45;"></ul>
+              </div>
+            </div>
+
             <!-- DADOS COMPLETOS DO DOCUMENTO (PUXADOS DA RECEITA FEDERAL + EDITÁVEIS) -->
             <div style="background:rgba(4,9,20,0.68); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:14px 16px; margin-bottom:14px;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -6514,6 +6541,66 @@
                 <div>
                   <label style="font-size:0.7rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:3px;">Válido Até</label>
                   <input type="text" class="form-input" id="modal-pdf-validade" placeholder="DD/MM/AAAA" style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+              </div>
+
+              <!-- Nº CMVS & DADOS DE RT SUBSTITUTO / EQUIPAMENTO (FORM. XI / XIII) -->
+              <div style="display:grid; grid-template-columns: 1fr 1.2fr; gap:10px; margin-top:8px;">
+                <div>
+                  <label style="font-size:0.7rem; color:#7dd3fc; font-weight:700; display:block; margin-bottom:3px;">Nº CMVS / Registro Sanitário</label>
+                  <input type="text" class="form-input" id="modal-pdf-cmvs" placeholder="Ex: 355030801-863-055550-1-9" style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+                <div>
+                  <label style="font-size:0.7rem; color:#7dd3fc; font-weight:700; display:block; margin-bottom:3px;">Razão Social / Nome (Corrigido p/ PDF)</label>
+                  <input type="text" class="form-input" id="modal-pdf-nome" placeholder="Nome/Razão Social oficial..." style="padding:9px 11px; font-size:0.84rem;">
+                </div>
+              </div>
+
+              <div id="modal-pdf-rt-box" style="display:none; margin-top:10px; padding:11px 12px; border-radius:10px; background:rgba(14,165,233,0.08); border:1px solid rgba(56,189,248,0.4);">
+                <div style="font-size:0.74rem; font-weight:900; color:#7dd3fc; text-transform:uppercase; margin-bottom:8px;">
+                  <i class="fas fa-user-md"></i> Dados Específicos de RT Substituto &amp; Equipamento (Form. XI / XIII)
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">UVIS / Unidade Jurisdicionada</label>
+                    <input type="text" class="form-input" id="modal-pdf-rtsub-uvis" value="UVIS Santa Cecília - CRS Centro" style="padding:8px 10px; font-size:0.82rem;">
+                  </div>
+                  <div>
+                    <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">RT Titular — Nome Completo</label>
+                    <input type="text" class="form-input" id="modal-pdf-rtsub-titular-nome" placeholder="Ex: Ana Cecília Corrêa Aranha" style="padding:8px 10px; font-size:0.82rem;">
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">RT Titular — Conselho</label>
+                    <input type="text" class="form-input" id="modal-pdf-rtsub-titular-cons" placeholder="Ex: CRO-SP 72077" style="padding:8px 10px; font-size:0.82rem;">
+                  </div>
+                  <div>
+                    <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">RT Substituto — Nome Completo *</label>
+                    <input type="text" class="form-input" id="modal-pdf-rtsub-nome" placeholder="Ex: Eduardo Rodrigues Fregnani" style="padding:8px 10px; font-size:0.82rem;">
+                  </div>
+                  <div>
+                    <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">RT Substituto — Conselho *</label>
+                    <input type="text" class="form-input" id="modal-pdf-rtsub-cons" placeholder="Ex: CRO-SP 72092" style="padding:8px 10px; font-size:0.82rem;">
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">CPF do RT Substituto</label>
+                    <input type="text" class="form-input" id="modal-pdf-rtsub-cpf" placeholder="000.000.000-00" style="padding:8px 10px; font-size:0.82rem;">
+                  </div>
+                  <div>
+                    <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">Formação / CBO</label>
+                    <input type="text" class="form-input" id="modal-pdf-rtsub-espec" value="Cirurgião-Dentista" style="padding:8px 10px; font-size:0.82rem;">
+                  </div>
+                  <div>
+                    <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">Cobertura / Turno</label>
+                    <input type="text" class="form-input" id="modal-pdf-rtsub-horario" value="Integral durante ausências do RT Titular" style="padding:8px 10px; font-size:0.82rem;">
+                  </div>
+                </div>
+                <div>
+                  <label style="font-size:0.69rem; color:#94a3b8; font-weight:700; display:block; margin-bottom:2px;">Equipamento Vinculado (Formulário XIII — opcional)</label>
+                  <input type="text" class="form-input" id="modal-pdf-rtsub-equip" placeholder="Ex: Raios-X Odontológico Intra-Oral (Cód. 207) — CMVS 355030801-863-055551-1-6..." style="padding:8px 10px; font-size:0.82rem;">
                 </div>
               </div>
             </div>
@@ -17470,12 +17557,17 @@ REGRAS:
             ? window._modalDocTiposExtras.filter(x => x && x !== tipoDoc)
             : [];
 
+        const cmvsFinal = getInp('modal-pdf-cmvs') || p.cmvs || '';
+        const nomeFinal = getInp('modal-pdf-nome') || p.nome || rec?.razao_social || 'ESTABELECIMENTO REGULARIZADO';
+        const equipTxt = getInp('modal-pdf-rtsub-equip');
+        const corpoEquip = equipTxt ? `Equipamento de interesse à saúde vinculado (Formulário XIII): ${equipTxt}.` : '';
+
         return {
             tipo: tipoDoc,
             tiposExtras: tiposExtrasSel,
             protocolo: codProt,
             cnpj: p.cnpj || '',
-            nome: p.nome || rec?.razao_social || 'ESTABELECIMENTO REGULARIZADO',
+            nome: nomeFinal,
             nomeFantasia: fantFinal,
             naturezaJuridica: rec?.natureza_juridica || '',
             porte: rec?.porte || '',
@@ -17490,6 +17582,7 @@ REGRAS:
             cidade: cidFinal,
             endereco: endFinal,
             ramo: p.tipo || 'Comércio / Serviços',
+            cmvs: cmvsFinal,
             cnae: cnaeFinal,
             cnaeSecundario: rec?.cnae_secundarios || '',
             respLegal: respFinal,
@@ -17498,6 +17591,17 @@ REGRAS:
             emissao: formatarDataBR(agora),
             validade: valFinal,
             telefone: telFinal,
+            rtSubUvis: getInp('modal-pdf-rtsub-uvis') || 'UVIS Santa Cecília - CRS Centro',
+            rtSubRdc: 'RDC ANVISA nº 1.002/2025 (Nova RDC Serviços Odontológicos) • Portaria SMS nº 266/2025',
+            rtSubTitularNome: getInp('modal-pdf-rtsub-titular-nome') || respFinal,
+            rtSubTitularConselho: getInp('modal-pdf-rtsub-titular-cons') || '',
+            rtSubNome: getInp('modal-pdf-rtsub-nome') || '',
+            rtSubConselho: getInp('modal-pdf-rtsub-cons') || '',
+            rtSubCpf: getInp('modal-pdf-rtsub-cpf') || '',
+            rtSubEspec: getInp('modal-pdf-rtsub-espec') || 'Cirurgião-Dentista',
+            rtSubHorario: getInp('modal-pdf-rtsub-horario') || 'Integral durante ausências do RT Titular',
+            rtSubMotivo: 'Substituição automática em férias, licenças, faltas e afastamentos eventuais do RT Titular',
+            corpo: corpoEquip,
             usarAssinaturaFixa: true,
             renderMode: 'oficial',
             marcaAgua: false,
@@ -17541,6 +17645,13 @@ REGRAS:
         if (typeof window.renderizarChipsLicencaMesclada === 'function') {
             window.renderizarChipsLicencaMesclada();
         }
+        if (typeof window.atualizarVisibilidadeCamposRtDossie === 'function') {
+            window.atualizarVisibilidadeCamposRtDossie();
+        }
+        const elNomePdf = document.getElementById('modal-pdf-nome');
+        if (elNomePdf && dadosProc?.nome) elNomePdf.value = dadosProc.nome;
+        const elCmvsPdf = document.getElementById('modal-pdf-cmvs');
+        if (elCmvsPdf) elCmvsPdf.value = dadosProc?.cmvs || '';
         if (document.getElementById('modal-doc-titulo-custom')) {
             document.getElementById('modal-doc-titulo-custom').value = dadosProc?.dossie_licenca_titulo || '';
         }
@@ -17799,6 +17910,8 @@ REGRAS:
             if (dados.emissao) patchPedido.emissao = dados.emissao;
             if (dados.validade) patchPedido.validade = dados.validade;
             if (dados.protocolo) patchPedido.protocolo = dados.protocolo;
+            if (dados.nome) patchPedido.nome = dados.nome;
+            if (dados.cmvs) patchPedido.cmvs = dados.cmvs;
 
             await updateDoc(doc(db, "pedidos", idProcessoAtual), patchPedido);
 
@@ -22316,9 +22429,7 @@ Responda APENAS JSON válido:
                 if (corpoEl) {
                     const eqTxt = `Equipamento de interesse à saúde vinculado (Formulário XIII): ${limpo(ext.equipamento_resumo)}.`;
                     if (!corpoEl.value.includes(limpo(ext.equipamento_resumo))) {
-                        corpoEl.value = corpoEl.value.trim() ? `${corpoEl.value.trim()}
-
-${eqTxt}` : eqTxt;
+                        corpoEl.value = corpoEl.value.trim() ? `${corpoEl.value.trim()}\n\n${eqTxt}` : eqTxt;
                     }
                 }
             }
@@ -22348,6 +22459,180 @@ ${eqTxt}` : eqTxt;
         } finally {
             input.value = '';
         }
+    };
+
+    window._dossieArquivosLidos = [];
+    window._dossieFaltantesIA = [];
+
+    window.atualizarVisibilidadeCamposRtDossie = () => {
+        const sel = document.getElementById('modal-doc-tipo-select');
+        const box = document.getElementById('modal-pdf-rt-box');
+        if (!box || !sel) return;
+        const v = sel.value || '';
+        const temRt = v === 'designacao_rt_substituto' || v === 'clinica_odonto' || Boolean((document.getElementById('modal-pdf-rtsub-nome')?.value || '').trim());
+        box.style.display = temRt ? 'block' : 'none';
+    };
+
+    window.lerArquivosIANoDossie = async (input, modoComplementar = false) => {
+        const files = Array.from(input.files || []).slice(0, 6);
+        if (!files.length) return;
+
+        const stEl = document.getElementById('modal-dossie-ia-status');
+        const arqEl = document.getElementById('modal-dossie-ia-arquivos');
+        const faltBox = document.getElementById('modal-dossie-ia-faltantes-box');
+        const faltList = document.getElementById('modal-dossie-ia-faltantes-list');
+
+        if (!modoComplementar) window._dossieArquivosLidos = [];
+        files.forEach(f => {
+            if (!window._dossieArquivosLidos.includes(f.name)) window._dossieArquivosLidos.push(f.name);
+        });
+        if (arqEl) {
+            arqEl.style.display = 'block';
+            arqEl.innerHTML = `<i class="fas fa-paperclip"></i> <strong>Arquivos lidos (${window._dossieArquivosLidos.length}):</strong> ${window._dossieArquivosLidos.map(n => escaparHtmlWA(n)).join(' • ')}`;
+        }
+        if (stEl) {
+            stEl.style.display = 'block';
+            stEl.innerHTML = `<i class="fas fa-spinner fa-spin"></i> IA lendo ${files.length} arquivo(s) e corrigindo todos os dados para o PDF do cliente...`;
+        }
+        if (faltBox && !modoComplementar) faltBox.style.display = 'none';
+
+        try {
+            const mediaParts = [];
+            for (const f of files) {
+                const b64 = await new Promise((res, rej) => {
+                    const r = new FileReader();
+                    r.onload = () => res(String(r.result || '').split(',')[1]);
+                    r.onerror = rej;
+                    r.readAsDataURL(f);
+                });
+                const mime = f.type || (f.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+                mediaParts.push({ inline_data: { mime_type: mime, data: b64 } });
+            }
+
+            const prompt = `Você é um auditor sênior da Vigilância Sanitária (COVISA SP / SIVISA).
+Analise TODOS os arquivos enviados do cliente (Formulário XI, Formulário XIII, Termo de Designação de RT Substituto, CRO/CRM, Alvará antigo, Cartão CNPJ, fotos) e extraia com 100% de precisão todos os dados reais para gerar o PDF oficial sem nenhum erro.
+REGRAS CRÍTICAS:
+1. NUNCA invente dados nem use textos genéricos como "Conforme Cadastro" ou "Profissional Designado". Se não constar, retorne "".
+2. Se for Formulário XI / XIII ou Termo de Designação de RT Substituto, retorne tipo_sugerido = "designacao_rt_substituto".
+3. Extraia separadamente RT TITULAR (nome + conselho) e RT SUBSTITUTO (nome, conselho, CPF, formação/CBO, cobertura/turno, UVIS).
+4. Se houver Formulário XIII / equipamento (ex: Raios-X Odontológico, código, nº CMVS equipamento, série, marca/modelo, kV/mA), descreva em "equipamento_resumo".
+5. Liste em "campos_faltantes" apenas o que realmente faltou e precisa ser pedido ao cliente.
+
+Responda APENAS JSON válido:
+{
+  "tipo_sugerido": "",
+  "nome": "",
+  "nome_fantasia": "",
+  "cnpj": "",
+  "endereco": "",
+  "bairro": "",
+  "cep": "",
+  "cidade": "",
+  "telefone": "",
+  "cmvs": "",
+  "cnae": "",
+  "risco": "",
+  "validade": "",
+  "responsavel": "",
+  "uvis": "",
+  "rt_titular_nome": "",
+  "rt_titular_conselho": "",
+  "rt_sub_nome": "",
+  "rt_sub_conselho": "",
+  "rt_sub_cpf": "",
+  "rt_sub_espec": "",
+  "rt_sub_horario": "",
+  "equipamento_resumo": "",
+  "campos_faltantes": []
+}`;
+
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }, ...mediaParts] }],
+                    generationConfig: { responseMimeType: 'application/json' }
+                })
+            });
+            const data = await resp.json();
+            const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+            const ext = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+            const limpo = (v) => {
+                const s = String(v || '').trim();
+                if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined)$/i.test(s)) return '';
+                return s;
+            };
+            const setVal = (id, val) => {
+                const v = limpo(val);
+                const el = document.getElementById(id);
+                if (!el || !v) return;
+                if (modoComplementar && el.value && el.value.trim()) return;
+                el.value = v;
+            };
+
+            if (!modoComplementar && limpo(ext.tipo_sugerido)) {
+                const sel = document.getElementById('modal-doc-tipo-select');
+                if (sel && Array.from(sel.options).some(o => o.value === ext.tipo_sugerido)) {
+                    sel.value = ext.tipo_sugerido;
+                    window._modalDocTipoEscolhidoManual = true;
+                }
+            }
+
+            setVal('modal-pdf-nome', ext.nome);
+            setVal('modal-pdf-cnae', ext.cnae);
+            setVal('modal-pdf-cmvs', ext.cmvs);
+            setVal('modal-pdf-resp', ext.responsavel || (ext.rt_titular_nome ? `${ext.rt_titular_nome}${ext.rt_titular_conselho ? ' — ' + ext.rt_titular_conselho : ''}` : ''));
+            setVal('modal-pdf-endereco', ext.endereco);
+            setVal('modal-pdf-bairro', ext.bairro);
+            setVal('modal-pdf-cep', ext.cep);
+            setVal('modal-pdf-cidade', ext.cidade);
+            setVal('modal-pdf-telefone', ext.telefone);
+            setVal('modal-pdf-fantasia', ext.nome_fantasia);
+            setVal('modal-pdf-risco', ext.risco);
+            setVal('modal-pdf-validade', ext.validade);
+
+            setVal('modal-pdf-rtsub-uvis', ext.uvis);
+            setVal('modal-pdf-rtsub-titular-nome', ext.rt_titular_nome);
+            setVal('modal-pdf-rtsub-titular-cons', ext.rt_titular_conselho);
+            setVal('modal-pdf-rtsub-nome', ext.rt_sub_nome);
+            setVal('modal-pdf-rtsub-cons', ext.rt_sub_conselho);
+            setVal('modal-pdf-rtsub-cpf', ext.rt_sub_cpf);
+            setVal('modal-pdf-rtsub-espec', ext.rt_sub_espec);
+            setVal('modal-pdf-rtsub-horario', ext.rt_sub_horario);
+            setVal('modal-pdf-rtsub-equip', ext.equipamento_resumo);
+
+            atualizarVisibilidadeCamposRtDossie();
+
+            const faltantes = Array.isArray(ext.campos_faltantes) ? ext.campos_faltantes.filter(Boolean) : [];
+            window._dossieFaltantesIA = faltantes;
+            if (faltantes.length > 0 && faltBox && faltList) {
+                faltList.innerHTML = faltantes.map(f => `<li>${escaparHtmlWA(f)}</li>`).join('');
+                faltBox.style.display = 'block';
+            } else if (faltBox) {
+                faltBox.style.display = 'none';
+            }
+
+            if (stEl) {
+                stEl.innerHTML = `<span style="color:#6ee7b7;"><i class="fas fa-check-circle"></i> ${modoComplementar ? 'Campos complementados' : 'Dados extraídos e corrigidos'} pela IA! Clique em <strong>Ver Prévia PDF</strong> ou <strong>Gerar e Liberar Licença Agora</strong>.</span>`;
+            }
+            showToast("IA do Dossiê", "Todos os campos do PDF do cliente foram corrigidos com base nos arquivos!", "success");
+        } catch (err) {
+            console.error(err);
+            if (stEl) stEl.innerHTML = `<span style="color:#fca5a5;"><i class="fas fa-exclamation-triangle"></i> Erro ao ler arquivo(s): ${escaparHtmlWA(err.message)}</span>`;
+            showToast("Erro", "Não foi possível ler o(s) arquivo(s) do cliente.", "error");
+        } finally {
+            input.value = '';
+        }
+    };
+
+    window.copiarFaltantesDossieWA = () => {
+        const nome = document.getElementById('modal-pdf-nome')?.value || dadosProcessoAtual?.nome || 'seu estabelecimento';
+        const falt = window._dossieFaltantesIA || [];
+        if (!falt.length) return showToast("Aviso", "Nenhum campo faltante listado.", "warning");
+        const lista = falt.map((f, i) => `${i + 1}. ${f}`).join('\n');
+        const msg = `Olá! Para finalizar e liberar o documento oficial de *${nome}*, precisamos apenas confirmar os seguintes dados:\n\n${lista}\n\nAssim que enviar, já liberamos no portal!`;
+        navigator.clipboard.writeText(msg).then(() => showToast("Copiado!", "Mensagem copiada para o WhatsApp.", "success"));
     };
 
     window._iaUniversalArquivos = { cobranca: [], especiais: [], multas: [] };
@@ -22516,14 +22801,8 @@ Responda APENAS JSON válido:
         const nome = document.getElementById(`${pref}-nome`)?.value || 'seu estabelecimento';
         const falt = window._iaUniversalFaltantes[modulo] || [];
         if (!falt.length) return showToast("Aviso", "Nenhum dado faltante listado.", "warning");
-        const msg = `Olá! Para concluir a documentação de *${nome}*, precisamos apenas confirmar os seguintes dados:
-
-` +
-            falt.map((f, i) => `${i + 1}. ${f}`).join('
-') +
-            `
-
-Assim que enviar, já finalizamos o documento oficial.`;
+        const lista = falt.map((f, i) => `${i + 1}. ${f}`).join('\n');
+        const msg = `Olá! Para concluir a documentação de *${nome}*, precisamos apenas confirmar os seguintes dados:\n\n${lista}\n\nAssim que enviar, já finalizamos o documento oficial.`;
         navigator.clipboard.writeText(msg).then(() => showToast("Copiado!", "Pergunta copiada para o WhatsApp.", "success"));
     };
 
