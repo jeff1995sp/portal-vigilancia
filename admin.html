@@ -4739,18 +4739,24 @@
                     <label id="docgen-nome-label">Razão Social / Nome Completo (ou Nome do Médico / Clínica)</label>
                     <input type="text" id="docgen-nome" placeholder="Ex: DR. JOÃO DA SILVA / CLÍNICA MÉDICA EXEMPLO LTDA" />
                   </div>
-                  <div class="docgen-row-3">
+                  <div class="docgen-row-2" style="grid-template-columns: 2.2fr 0.8fr;">
                     <div class="docgen-field">
                       <label>Endereço (Rua / Av.)</label>
-                      <input type="text" id="docgen-rua" placeholder="Ex: Avenida Rotary (ou Home Office)" />
+                      <input type="text" id="docgen-rua" placeholder="Ex: Avenida Angélica (ou Home Office)" />
                     </div>
                     <div class="docgen-field">
                       <label>Número</label>
-                      <input type="text" id="docgen-num" placeholder="79" />
+                      <input type="text" id="docgen-num" placeholder="2582" />
+                    </div>
+                  </div>
+                  <div class="docgen-row-2">
+                    <div class="docgen-field">
+                      <label>Complemento</label>
+                      <input type="text" id="docgen-complemento" placeholder="Ex: Conj. 12 - Ed. Pedras Altas, Sala 4" />
                     </div>
                     <div class="docgen-field">
                       <label>Bairro</label>
-                      <input type="text" id="docgen-bairro" placeholder="Ex: Serraria" />
+                      <input type="text" id="docgen-bairro" placeholder="Ex: Santa Cecília" />
                     </div>
                   </div>
                   <div class="docgen-row-3">
@@ -13357,7 +13363,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         window._docGenReceitaExtra = null;
         window._docGenTiposExtras = [];
         ['docgen-process-selector', 'docgen-wa-selector', 'docgen-cnpj', 'docgen-protocolo', 'docgen-nome',
-         'docgen-rua', 'docgen-num', 'docgen-bairro', 'docgen-cep', 'docgen-cidade', 'docgen-ramo',
+         'docgen-rua', 'docgen-num', 'docgen-complemento', 'docgen-bairro', 'docgen-cep', 'docgen-cidade', 'docgen-ramo',
          'docgen-valor', 'docgen-artigo', 'docgen-pix-code', 'docgen-corpo', 'docgen-titulo-custom',
          'docgen-crm', 'docgen-especialidade', 'docgen-telefone', 'docgen-rx-paciente', 'docgen-rx-med',
          'docgen-unidade-sus', 'docgen-cmvs', 'docgen-cnae', 'docgen-rt',
@@ -14040,6 +14046,7 @@ ${window._ultimoTextoOcrLocal || ''}`;
             setVal('docgen-telefone', ext.telefone || formatarTelefoneWA(phone));
             setVal('docgen-rua', ext.rua);
             setVal('docgen-num', ext.num);
+            setVal('docgen-complemento', ext.complemento);
             if (limpo(ext.complemento)) window._docGenComplemento = limpo(ext.complemento);
             setVal('docgen-bairro', ext.bairro);
             setVal('docgen-cep', ext.cep);
@@ -14121,7 +14128,8 @@ ${window._ultimoTextoOcrLocal || ''}`;
         setD('docgen-protocolo', protoOficial);
         setD('docgen-nome', p.nome || rec?.razao_social || '');
         setD('docgen-rua', endFinal);
-        setD('docgen-num', '');
+        setD('docgen-num', p.num || rec?.numero || '');
+        setD('docgen-complemento', rec?.complemento || p.complemento || '');
         setD('docgen-bairro', bairroFinal);
         setD('docgen-cep', cepFinal);
         setD('docgen-cidade', cidFinal);
@@ -14221,6 +14229,7 @@ ${window._ultimoTextoOcrLocal || ''}`;
                         nome: d.razao_social || d.nome_fantasia || '',
                         rua: [d.descricao_tipo_de_logradouro, d.logradouro].filter(Boolean).join(' ').trim(),
                         num: d.numero || '',
+                        complemento: d.complemento || '',
                         bairro: d.bairro || '',
                         cep: (d.cep || '').replace(/\D/g, ''),
                         cidade: [d.municipio, d.uf].filter(Boolean).join(' - '),
@@ -14240,6 +14249,7 @@ ${window._ultimoTextoOcrLocal || ''}`;
                         nome: d.razao_social || est.nome_fantasia || '',
                         rua: [est.tipo_logradouro, est.logradouro].filter(Boolean).join(' ').trim(),
                         num: est.numero || '',
+                        complemento: est.complemento || '',
                         bairro: est.bairro || '',
                         cep: (est.cep || '').replace(/\D/g, ''),
                         cidade: [est.cidade?.nome, est.estado?.sigla].filter(Boolean).join(' - '),
@@ -14255,6 +14265,7 @@ ${window._ultimoTextoOcrLocal || ''}`;
             document.getElementById('docgen-nome').value = dados.nome;
             document.getElementById('docgen-rua').value = dados.rua;
             document.getElementById('docgen-num').value = dados.num;
+                if (document.getElementById('docgen-complemento')) document.getElementById('docgen-complemento').value = dados.complemento || '';
             document.getElementById('docgen-bairro').value = dados.bairro;
             document.getElementById('docgen-cep').value = dados.cep ? dados.cep.replace(/^(\d{5})(\d{3})$/, '$1-$2') : '';
             document.getElementById('docgen-cidade').value = dados.cidade;
@@ -19880,7 +19891,7 @@ REGRAS:
         const recCacheFallback = (!rxMeta && cnpjDigits.length === 14 && window._receitaCacheDossie) ? (window._receitaCacheDossie[cnpjDigits] || null) : null;
         const ruaVal = (document.getElementById('docgen-rua')?.value || '').trim();
         const numVal = (document.getElementById('docgen-num')?.value || '').trim();
-        const compVal = (window._docGenComplemento || rxMeta?.complemento || recCacheFallback?.complemento || '').trim();
+        const compVal = (document.getElementById('docgen-complemento')?.value || window._docGenComplemento || rxMeta?.complemento || recCacheFallback?.complemento || '').trim();
         const endBaseDoc = numVal ? `${ruaVal}${ruaVal ? ', Nº ' : ''}${numVal}` : (ruaVal || rxMeta?.endereco || '');
         const endCompletoDoc = (compVal && endBaseDoc && !endBaseDoc.toLowerCase().includes(compVal.toLowerCase()))
             ? `${endBaseDoc}, ${compVal}`
@@ -23982,6 +23993,7 @@ Responda APENAS JSON válido:
             setVal('docgen-cnpj', ext.cnpj);
             setVal('docgen-rua', ext.rua);
             setVal('docgen-num', ext.num);
+            setVal('docgen-complemento', ext.complemento);
             if (limpo(ext.complemento)) window._docGenComplemento = limpo(ext.complemento);
             setVal('docgen-bairro', ext.bairro);
             setVal('docgen-cep', ext.cep);
