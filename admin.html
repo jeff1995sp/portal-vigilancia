@@ -4722,6 +4722,11 @@
                   </div>
 
                   <div class="docgen-field">
+                    <label>Equipamento de Interesse à Saúde Vinculado (Formulário XIII — Opcional)</label>
+                    <input type="text" id="docgen-rtsub-equip" placeholder="Ex: Cód. 207 Raios X Odontológico Intra-Oral — Micro Imagem DIOX-602, Série 4901117814, 60 kV/2 mA, CMVS 355030801-863-055551-1-6" />
+                  </div>
+
+                  <div class="docgen-field">
                     <label>Abrangência / Motivo da Designação</label>
                     <select id="docgen-rtsub-motivo">
                       <option value="Substituição automática em férias, licenças, faltas e afastamentos eventuais do RT Titular">Férias, licenças e ausências eventuais do RT Titular (Permanente)</option>
@@ -13325,6 +13330,7 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             setVal('docgen-rtsub-conselho', ext.rt_sub_conselho);
             setVal('docgen-rtsub-cpf', ext.rt_sub_cpf);
             setVal('docgen-rtsub-espec', ext.rt_sub_espec);
+            setVal('docgen-rtsub-equip', ext.equipamento_resumo);
             setVal('docgen-telefone', ext.telefone || formatarTelefoneWA(phone));
             setVal('docgen-rua', ext.rua);
             setVal('docgen-num', ext.num);
@@ -18120,6 +18126,7 @@ REGRAS:
         const fontMono = await pdfDoc.embedFont(StandardFonts.Courier);
 
         const corGovAzul = rgb(0.05, 0.23, 0.52);
+        const corGovSub = rgb(0.08, 0.34, 0.56);
         const corVermelho = rgb(0.80, 0.12, 0.10);
         const corEscuro = rgb(0.11, 0.15, 0.22);
         const corCinza = rgb(0.38, 0.44, 0.52);
@@ -18133,135 +18140,184 @@ REGRAS:
         const cidadeAuto = (dados.cidade || 'São Paulo - SP').trim();
         const proto = dados.protocolo || `COVISA-2026-${Date.now().toString().slice(-6)}`;
 
-        const uvisTxt = dados.rtSubUvis || 'UVIS Santa Cecília - CRS Centro';
-        const rdcTxt = dados.rtSubRdc || 'RDC ANVISA nº 1.002/2025 (Nova RDC) • Portaria SMS nº 266/2025';
-        const rtTitularNome = dados.rtSubTitularNome || dados.rt || dados.respLegal || 'Conforme Cadastro';
-        const rtTitularCons = dados.rtSubTitularConselho || 'Registro Ativo no Conselho';
-        const rtSubNome = dados.rtSubNome || 'Profissional Designado (RT Substituto)';
-        const rtSubCons = dados.rtSubConselho || dados.crm || 'CRO / CRM / CRF Ativo';
-        const rtSubCpf = dados.rtSubCpf || 'Conforme Cadastro';
-        const rtSubEspec = dados.rtSubEspec || dados.especialidade || 'Cirurgião-Dentista';
-        const rtSubHorario = dados.rtSubHorario || 'Integral durante ausências do RT Titular';
-        const rtSubMotivo = dados.rtSubMotivo || 'Substituição automática em férias, licenças, faltas e afastamentos eventuais do RT Titular';
+        const uvisTxt = (dados.rtSubUvis || 'UVIS Santa Cecília - CRS Centro').trim();
+        const rdcTxt = (dados.rtSubRdc || 'RDC ANVISA nº 1.002/2025 (Nova RDC) e Portaria SMS nº 266/2025').trim();
+        const rtTitularNome = (dados.rtSubTitularNome || dados.rt || dados.respLegal || 'Conforme Cadastro').trim();
+        const rtTitularCons = (dados.rtSubTitularConselho || 'Registro Ativo no Conselho').trim();
+        const rtSubNome = (dados.rtSubNome || 'Profissional Designado (RT Substituto)').trim();
+        const rtSubCons = (dados.rtSubConselho || dados.crm || 'CRO / CRM / CRF Ativo').trim();
+        const rtSubCpf = (dados.rtSubCpf || 'Conforme Cadastro').trim();
+        const rtSubEspec = (dados.rtSubEspec || dados.especialidade || 'Cirurgião-Dentista').trim();
+        const rtSubHorario = (dados.rtSubHorario || 'Integral durante ausências do RT Titular').trim();
+        const rtSubMotivo = (dados.rtSubMotivo || 'Substituição automática em férias, licenças, faltas e afastamentos eventuais do RT Titular').trim();
+
+        const equipResumo = (dados.equipamentoResumo || '').trim() ||
+            ((dados.corpo && /Equipamento de interesse/i.test(dados.corpo))
+                ? dados.corpo.replace(/^.*Equipamento de interesse[^:]*:\s*/i, '').trim()
+                : '');
 
         const brasaoImg = await carregarImagemEmbedPDF(pdfDoc, 'imagens/5.png');
 
-        // 1. MOLDURA E CABEÇALHO INSTITUCIONAL IDÊNTICO AO DESPACHO OFICIAL COVISA
-        page.drawRectangle({ x: 24, y: 24, width: width - 48, height: height - 48, borderColor: corBorda, borderWidth: 1.2 });
-        page.drawRectangle({ x: 24, y: height - 104, width: width - 48, height: 80, color: rgb(0.97, 0.98, 1) });
-        page.drawRectangle({ x: 24, y: height - 107, width: width - 48, height: 3, color: corGovAzul });
-
-        let textStartX = 44;
-        if (brasaoImg) {
-            const dims = brasaoImg.scaleToFit(54, 54);
-            page.drawImage(brasaoImg, { x: 40, y: height - 92 + (54 - dims.height) / 2, width: dims.width, height: dims.height });
-            textStartX = 108;
-        }
-        const maxHdrW = width - textStartX - 36;
-        drawTextFitPDF(page, 'PREFEITURA DO MUNICÍPIO DE SÃO PAULO', textStartX, height - 50, fontBold, 12, maxHdrW, corEscuro);
-        drawTextFitPDF(page, 'SECRETARIA MUNICIPAL DA SAÚDE - COVISA', textStartX, height - 65, fontBold, 9.4, maxHdrW, corVermelho);
-        drawTextFitPDF(page, 'Coordenação de Vigilância em Saúde | Portal COVISA Digital 2026', textStartX, height - 79, fontReg, 8.5, maxHdrW, corCinza);
-        drawTextFitPDF(page, `Protocolo: ${proto}  |  Local e Data: ${cidadeAuto}, ${dataAuto}`, textStartX, height - 93, fontBold, 8.4, maxHdrW, corGovAzul);
-
-        // 2. FAIXA AZUL DE TÍTULO (MESMO PADRÃO DO DESPACHO DE ASSUNÇÃO / BAIXA DE RT)
-        let y = height - 142;
-        page.drawRectangle({ x: 38, y: y - 10, width: width - 76, height: 40, color: corGovAzul });
-        drawTextFitPDF(page, 'DESPACHO DE DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO', 50, y + 13, fontBold, 11.2, width - 100, rgb(1, 1, 1));
-        drawTextFitPDF(page, `Registro Sanitário de RT Substituto - ${uvisTxt} - COVISA / SIVISA`, 50, y - 1, fontReg, 7.9, width - 100, rgb(0.92, 0.95, 1));
-        y -= 28;
-
-        const drawKv = (label, val, x, yPos, maxW = 240) => {
-            page.drawText(sanitizarTextoPDF(label), { x, y: yPos, size: 7.0, font: fontBold, color: corCinza });
-            drawTextFitPDF(page, val || 'Não informado', x, yPos - 11.5, fontBold, 8.8, maxW, corEscuro, 6.4);
+        // Helper que NUNCA corta texto com "..." em campos de tabela: reduz fonte ou quebra em 2 linhas
+        const drawKvSmart = (label, val, x, yPos, maxW, maxLines = 2) => {
+            page.drawText(sanitizarTextoPDF(label), { x, y: yPos, size: 6.7, font: fontBold, color: corCinza });
+            const txt = sanitizarTextoPDF(val || 'Não informado').replace(/\s+/g, ' ').trim();
+            let sz = 8.4;
+            if (fontBold.widthOfTextAtSize(txt, sz) <= maxW) {
+                page.drawText(txt, { x, y: yPos - 10.5, size: sz, font: fontBold, color: corEscuro });
+                return;
+            }
+            while (sz > 6.8 && fontBold.widthOfTextAtSize(txt, sz) > maxW) sz -= 0.2;
+            if (fontBold.widthOfTextAtSize(txt, sz) <= maxW || maxLines <= 1) {
+                drawTextFitPDF(page, txt, x, yPos - 10.5, fontBold, sz, maxW, corEscuro, 5.6);
+                return;
+            }
+            const lns = quebrarLinhasPDF(txt, fontBold, 7.4, maxW).slice(0, maxLines);
+            lns.forEach((ln, idx) => {
+                drawTextFitPDF(page, ln, x, yPos - 10.2 - (idx * 8.8), fontBold, 7.4, maxW, corEscuro, 5.8);
+            });
         };
 
-        // 3. BOX 1: IDENTIFICAÇÃO DO ESTABELECIMENTO / PROFISSIONAL (IDÊNTICO AO DESPACHO)
-        const boxH = 114;
-        page.drawRectangle({ x: 38, y: y - boxH, width: width - 76, height: boxH, color: corFundoBox, borderColor: corBorda, borderWidth: 1 });
-        drawTextFitPDF(page, 'IDENTIFICAÇÃO DO ESTABELECIMENTO / PROFISSIONAL', 50, y - 15, fontBold, 8.0, width - 100, corGovAzul);
+        // 1. MOLDURA E CABEÇALHO INSTITUCIONAL OFICIAL COVISA
+        page.drawRectangle({ x: 24, y: 24, width: width - 48, height: height - 48, borderColor: corBorda, borderWidth: 1.2 });
+        page.drawRectangle({ x: 24, y: height - 100, width: width - 48, height: 76, color: rgb(0.97, 0.98, 1) });
+        page.drawRectangle({ x: 24, y: height - 103, width: width - 48, height: 3, color: corGovAzul });
+
+        let textStartX = 42;
+        if (brasaoImg) {
+            const dims = brasaoImg.scaleToFit(50, 50);
+            page.drawImage(brasaoImg, { x: 38, y: height - 88 + (50 - dims.height) / 2, width: dims.width, height: dims.height });
+            textStartX = 100;
+        }
+        const maxHdrW = width - textStartX - 36;
+        drawTextFitPDF(page, 'PREFEITURA DO MUNICÍPIO DE SÃO PAULO', textStartX, height - 47, fontBold, 11.8, maxHdrW, corEscuro);
+        drawTextFitPDF(page, 'SECRETARIA MUNICIPAL DA SAÚDE - COVISA', textStartX, height - 61, fontBold, 9.2, maxHdrW, corVermelho);
+        drawTextFitPDF(page, 'Coordenação de Vigilância em Saúde | Portal COVISA Digital 2026', textStartX, height - 74, fontReg, 8.2, maxHdrW, corCinza);
+        drawTextFitPDF(page, `Protocolo: ${proto}  |  Local e Data: ${cidadeAuto}, ${dataAuto}`, textStartX, height - 88, fontBold, 8.2, maxHdrW, corGovAzul);
+
+        // 2. FAIXA AZUL DE TÍTULO
+        let y = height - 112;
+        page.drawRectangle({ x: 36, y: y - 34, width: width - 72, height: 34, color: corGovAzul });
+        drawTextFitPDF(page, 'DESPACHO DE DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO', 46, y - 14, fontBold, 10.8, width - 92, rgb(1, 1, 1));
+        drawTextFitPDF(page, `Registro Sanitário de RT Substituto — ${uvisTxt} — COVISA / SIVISA`, 46, y - 27, fontReg, 7.7, width - 92, rgb(0.92, 0.95, 1));
+        y -= 44;
+
+        // 3. BOX 1: IDENTIFICAÇÃO DO ESTABELECIMENTO (LARGURAS AMPLAS SEM CORTE)
+        const box1H = 104;
+        page.drawRectangle({ x: 36, y: y - box1H, width: width - 72, height: box1H, color: corFundoBox, borderColor: corBorda, borderWidth: 1 });
+        page.drawRectangle({ x: 36, y: y - 17, width: width - 72, height: 17, color: corGovAzul });
+        drawTextFitPDF(page, '1. IDENTIFICAÇÃO DO ESTABELECIMENTO / PROFISSIONAL', 46, y - 12, fontBold, 7.8, width - 92, rgb(1, 1, 1));
 
         const digits = (dados.cnpj || '').replace(/\D/g, '');
         const docRotulo = digits.length === 11 ? 'CPF' : 'CNPJ';
         const endFull = (dados.endereco && !/conforme/i.test(dados.endereco))
-            ? dados.endereco
+            ? [dados.endereco, dados.bairro && !dados.endereco.toLowerCase().includes(dados.bairro.toLowerCase()) ? dados.bairro : ''].filter(Boolean).join(' — ')
             : ([dados.rua, dados.num ? `nº ${dados.num}` : '', dados.bairro].filter(Boolean).join(', ') || 'Não informado');
+        const cnaeFull = (dados.cnae || dados.ramo || 'Serviços de Saúde').trim();
 
-        drawKv('RAZÃO SOCIAL / NOME', nomeLimpo, 50, y - 32, 330);
-        drawKv(docRotulo, dados.cnpj || 'Não informado', 402, y - 32, 145);
-        drawKv('ENDEREÇO COMPLETO', endFull, 50, y - 62, 330);
-        drawKv('CEP', dados.cep || 'Não informado', 402, y - 62, 145);
-        drawKv('MUNICÍPIO / UF', cidadeAuto, 50, y - 92, 170);
-        drawKv('RAMO DE ATIVIDADE', dados.ramo || 'Saúde / Odontologia', 232, y - 92, 160);
-        drawKv('EMISSÃO / PRAZO', `${dataAuto} | ${validadeAuto}`, 402, y - 92, 148);
+        drawKvSmart('RAZÃO SOCIAL / NOME', nomeLimpo, 46, y - 28, 355, 2);
+        drawKvSmart(docRotulo, dados.cnpj || 'Não informado', 412, y - 28, 138, 1);
 
-        y = y - boxH - 14;
+        drawKvSmart('ENDEREÇO COMPLETO', endFull, 46, y - 57, 355, 2);
+        drawKvSmart('CEP / MUNICÍPIO', `${dados.cep || 'S/CEP'} • ${cidadeAuto}`, 412, y - 57, 138, 2);
 
-        // 4. BOX 2: DADOS DA DESIGNAÇÃO DE RT SUBSTITUTO (MESMA PALETA AZUL CLARO + BORDA AZUL)
-        const rtBoxH = 114;
-        page.drawRectangle({ x: 38, y: y - rtBoxH, width: width - 76, height: rtBoxH, color: rgb(0.95, 0.97, 1), borderColor: corGovAzul, borderWidth: 1.2 });
-        drawTextFitPDF(page, 'DADOS DA DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO', 50, y - 15, fontBold, 8.0, width - 100, corGovAzul);
+        drawKvSmart('CNAE PRINCIPAL / ATIVIDADE', cnaeFull, 46, y - 84, 355, 1);
+        drawKvSmart('EMISSÃO / VALIDADE', `${dataAuto} | ${validadeAuto}`, 412, y - 84, 138, 1);
+
+        y = y - box1H - 10;
+
+        // 4. BOX 2: DADOS DA DESIGNAÇÃO DE RT SUBSTITUTO (COLUNAS EQUILIBRADAS SEM CORTE)
+        const box2H = 114;
+        page.drawRectangle({ x: 36, y: y - box2H, width: width - 72, height: box2H, color: rgb(0.95, 0.97, 1), borderColor: corGovAzul, borderWidth: 1.1 });
+        page.drawRectangle({ x: 36, y: y - 17, width: width - 72, height: 17, color: corGovAzul });
+        drawTextFitPDF(page, '2. DADOS DA DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO', 46, y - 12, fontBold, 7.8, width - 92, rgb(1, 1, 1));
 
         const cmvsFinal = dados.cmvs || `355030801-${(digits.slice(-6) || '202601').padStart(6, '0')}-1-9`;
-        drawKv('UVIS / UNIDADE JURISDICIONADA', uvisTxt, 50, y - 32, 225);
-        drawKv('Nº CMVS / REGISTRO', cmvsFinal, 286, y - 32, 130);
-        drawKv('CNAE / ESCOPO', dados.cnae || dados.ramo || 'Serviços de Saúde', 424, y - 32, 126);
 
-        drawKv('RT TITULAR', rtTitularNome.toUpperCase(), 50, y - 62, 225);
-        drawKv('CONSELHO RT TITULAR', rtTitularCons.toUpperCase(), 286, y - 62, 130);
-        drawKv('COBERTURA / TURNO', rtSubHorario, 424, y - 62, 126);
+        // Linha 1: UVIS + CMVS
+        drawKvSmart('UVIS / UNIDADE JURISDICIONADA', uvisTxt, 46, y - 28, 290, 1);
+        drawKvSmart('Nº CMVS / REGISTRO SANITÁRIO', cmvsFinal, 348, y - 28, 202, 1);
+        page.drawLine({ start: { x: 42, y: y - 47 }, end: { x: width - 42, y: y - 47 }, thickness: 0.5, color: corBorda });
 
-        drawKv('RT SUBSTITUTO DESIGNADO', rtSubNome.toUpperCase(), 50, y - 92, 225);
-        drawKv('CONSELHO RT SUBSTITUTO', rtSubCons.toUpperCase(), 286, y - 92, 130);
-        drawKv('CPF / FORMAÇÃO', `${rtSubCpf} • ${rtSubEspec}`, 424, y - 92, 126);
+        // Linha 2: RT TITULAR + CONSELHO + COBERTURA
+        drawKvSmart('RT TITULAR (RESPONSÁVEL TÉCNICO)', rtTitularNome.toUpperCase(), 46, y - 56, 215, 2);
+        drawKvSmart('CONSELHO RT TITULAR', rtTitularCons.toUpperCase(), 270, y - 56, 125, 2);
+        drawKvSmart('COBERTURA / TURNO', rtSubHorario, 404, y - 56, 146, 2);
+        page.drawLine({ start: { x: 42, y: y - 80 }, end: { x: width - 42, y: y - 80 }, thickness: 0.5, color: corBorda });
 
-        y = y - rtBoxH - 16;
+        // Linha 3: RT SUBSTITUTO + CONSELHO + CPF/FORMAÇÃO
+        drawKvSmart('RT SUBSTITUTO DESIGNADO', rtSubNome.toUpperCase(), 46, y - 89, 215, 2);
+        drawKvSmart('CONSELHO RT SUBSTITUTO', rtSubCons.toUpperCase(), 270, y - 89, 125, 2);
+        drawKvSmart('CPF / FORMAÇÃO', `${rtSubCpf} • ${rtSubEspec}`, 404, y - 89, 146, 2);
 
-        // 5. DESCRIÇÃO / DISPOSIÇÕES OFICIAIS (MESMO ESTILO TIPÓGRÁFICO DO DESPACHO)
-        page.drawText(sanitizarTextoPDF('DESCRIÇÃO / DISPOSIÇÕES OFICIAIS'), { x: 42, y, size: 8.6, font: fontBold, color: corGovAzul });
-        y -= 15;
+        y = y - box2H - 10;
+
+        // 4B. BOX 3 OPCIONAL: EQUIPAMENTO VINCULADO (FORMULÁRIO XIII)
+        if (equipResumo) {
+            const equipLines = quebrarLinhasPDF(equipResumo, fontBold, 7.9, width - 96).slice(0, 2);
+            const box3H = 26 + (equipLines.length * 11);
+            page.drawRectangle({ x: 36, y: y - box3H, width: width - 72, height: box3H, color: corFundoBox, borderColor: corBorda, borderWidth: 0.9 });
+            page.drawRectangle({ x: 36, y: y - 16, width: width - 72, height: 16, color: corGovSub });
+            drawTextFitPDF(page, '3. EQUIPAMENTO DE INTERESSE À SAÚDE VINCULADO (FORMULÁRIO XIII)', 46, y - 11.5, fontBold, 7.4, width - 92, rgb(1, 1, 1));
+            equipLines.forEach((ln, idx) => {
+                drawTextFitPDF(page, ln, 46, y - 27 - (idx * 10.5), fontBold, 7.9, width - 92, corEscuro, 6.2);
+            });
+            y = y - box3H - 10;
+        }
+
+        // 5. DESCRIÇÃO / DISPOSIÇÕES OFICIAIS (AUTO-AJUSTE PARA NUNCA CORTAR PARÁGRAFOS)
+        const secNum = equipResumo ? '4.' : '3.';
+        page.drawText(sanitizarTextoPDF(`${secNum} DESCRIÇÃO / DISPOSIÇÕES OFICIAIS`), { x: 40, y, size: 8.4, font: fontBold, color: corGovAzul });
+        y -= 13;
 
         const corpoPadrao =
-            `Formalizamos, para os devidos fins de regularização sanitária junto à ${uvisTxt} e à Coordenação de Vigilância em Saúde (COVISA / SIVISA), o registro de DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO(A) do(a) profissional ${rtSubNome.toUpperCase()} (${rtSubCons.toUpperCase()}, CPF ${rtSubCpf}, ${rtSubEspec}), atuando no estabelecimento ${nomeLimpo}, inscrito sob ${docRotulo} ${dados.cnpj || 'constante em cadastro'}, em conformidade com a ${rdcTxt}.
-
-` +
-            `Abrangência do vínculo: ${rtSubMotivo}. O(A) RT Substituto(a) declara encontrar-se regularmente inscrito(a) e ativo(a) em seu respectivo Conselho Regional de Classe, assumindo integralmente as atribuições técnicas e sanitárias durante as ausências, férias, licenças ou impedimentos do(a) RT Titular (${rtTitularNome.toUpperCase()} - ${rtTitularCons.toUpperCase()}).
-
-` +
+            `Formalizamos, para os devidos fins de regularização sanitária junto à ${uvisTxt} e à Coordenação de Vigilância em Saúde (COVISA / SIVISA), o registro de DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO(A) do(a) profissional ${rtSubNome.toUpperCase()} (${rtSubCons.toUpperCase()}, CPF ${rtSubCpf}, ${rtSubEspec}), atuando no estabelecimento ${nomeLimpo}, inscrito sob ${docRotulo} ${dados.cnpj || 'constante em cadastro'}, CMVS nº ${cmvsFinal}, CNAE ${cnaeFull}, em conformidade com a ${rdcTxt}.\n\n` +
+            `Abrangência do vínculo: ${rtSubMotivo}. O(A) RT Substituto(a) declara encontrar-se regularmente inscrito(a) e ativo(a) em seu respectivo Conselho Regional de Classe, assumindo integralmente as atribuições técnicas e sanitárias durante as ausências, férias, licenças ou impedimentos do(a) RT Titular (${rtTitularNome.toUpperCase()} — ${rtTitularCons.toUpperCase()}).\n\n` +
             `Qualquer alteração, substituição ou baixa deste vínculo deverá ser comunicada à autoridade sanitária, nos termos da Lei Municipal nº 13.725/2004, Lei Estadual nº 10.083/1998 e Portaria SMS nº 266/2025.`;
 
-        const textoCorpo = (dados.corpo && dados.corpo.trim())
-            ? (/Equipamento de interesse/i.test(dados.corpo) ? `${corpoPadrao}\n\n${dados.corpo.trim()}` : dados.corpo.trim())
+        const textoCorpo = (dados.corpo && dados.corpo.trim() && !/Equipamento de interesse/i.test(dados.corpo))
+            ? dados.corpo.trim()
             : corpoPadrao;
-        const linhasCorpo = quebrarLinhasPDF(textoCorpo, fontReg, 9.2, width - 88);
-        linhasCorpo.slice(0, 14).forEach((ln) => {
-            if (y < 205) return;
-            if (ln) page.drawText(ln, { x: 42, y, size: 9.2, font: fontReg, color: corEscuro });
-            y -= 13;
+
+        const sigLineY = 152;
+        const espacoDisponivel = Math.max(80, y - (sigLineY + 18));
+        let bodySize = 8.7;
+        let lineH = 11.8;
+        let linhasCorpo = quebrarLinhasPDF(textoCorpo, fontReg, bodySize, width - 84);
+        while (linhasCorpo.length * lineH > espacoDisponivel && bodySize > 7.2) {
+            bodySize -= 0.25;
+            lineH = bodySize + 2.7;
+            linhasCorpo = quebrarLinhasPDF(textoCorpo, fontReg, bodySize, width - 84);
+        }
+        linhasCorpo.forEach((ln) => {
+            if (y < sigLineY + 14) return;
+            if (ln) page.drawText(ln, { x: 40, y, size: bodySize, font: fontReg, color: corEscuro });
+            y -= lineH;
         });
 
-        // 6. CAMPOS DE ASSINATURA DOS PROFISSIONAIS (TITULAR E SUBSTITUTO) ACIMA DO RODAPÉ
-        const sigLineY = 158;
+        // 6. CAMPOS DE ASSINATURA DOS PROFISSIONAIS (TITULAR E SUBSTITUTO)
         const halfLine = (width - 116) / 2;
         page.drawLine({ start: { x: 44, y: sigLineY }, end: { x: 44 + halfLine, y: sigLineY }, thickness: 0.75, color: corCinza });
-        drawTextFitPDF(page, rtTitularNome.toUpperCase(), 44, sigLineY - 11, fontBold, 7.2, halfLine, corEscuro);
-        drawTextFitPDF(page, `RT Titular • ${rtTitularCons}`, 44, sigLineY - 21, fontReg, 6.8, halfLine, corCinza);
+        drawTextFitPDF(page, rtTitularNome.toUpperCase(), 44, sigLineY - 11, fontBold, 7.6, halfLine, corEscuro, 6.0);
+        drawTextFitPDF(page, `RT Titular — ${rtTitularCons}`, 44, sigLineY - 21, fontReg, 6.9, halfLine, corCinza, 5.8);
 
         const xDir = 72 + halfLine;
         page.drawLine({ start: { x: xDir, y: sigLineY }, end: { x: xDir + halfLine, y: sigLineY }, thickness: 0.75, color: corCinza });
-        drawTextFitPDF(page, rtSubNome.toUpperCase(), xDir, sigLineY - 11, fontBold, 7.2, halfLine, corEscuro);
-        drawTextFitPDF(page, `RT Substituto Designado • ${rtSubCons}`, xDir, sigLineY - 21, fontReg, 6.8, halfLine, corCinza);
+        drawTextFitPDF(page, rtSubNome.toUpperCase(), xDir, sigLineY - 11, fontBold, 7.6, halfLine, corEscuro, 6.0);
+        drawTextFitPDF(page, `RT Substituto Designado — ${rtSubCons}`, xDir, sigLineY - 21, fontReg, 6.9, halfLine, corCinza, 5.8);
 
-        // 7. RODAPÉ OFICIAL IDÊNTICO AO DESPACHO COVISA (ASSINATURA FIXA + QR CODE + CHAVE)
+        // 7. RODAPÉ OFICIAL COVISA (SEM SOBREPOSIÇÃO ENTRE ASSINATURA E CHAVE)
         const sigImg = dados.usarAssinaturaFixa !== false ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
-        desenharBlocoAssinaturaFixa(page, sigImg, dados, fontBold, fontReg, corEscuro, corCinza, width / 2, 50, 220, 76);
+        desenharBlocoAssinaturaFixa(page, sigImg, dados, fontBold, fontReg, corEscuro, corCinza, width / 2, 54, 210, 66);
 
         const qrValUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&format=png&data=${encodeURIComponent('https://vigilanciasp-gov.org/?protocolo=' + proto)}`;
         const qrVal = await carregarImagemEmbedPDF(pdfDoc, qrValUrl);
-        if (qrVal) page.drawImage(qrVal, { x: width - 92, y: 48, width: 52, height: 52 });
+        if (qrVal) page.drawImage(qrVal, { x: width - 92, y: 50, width: 52, height: 52 });
 
+        page.drawLine({ start: { x: 36, y: 46 }, end: { x: width - 36, y: 46 }, thickness: 0.5, color: corBorda });
         const hashInst = gerarHashAutenticidadePDF(`${proto}|${dados.cnpj}|${dados.nome}|designacao_rt_substituto`);
-        drawTextFitPDF(page, `Chave de Autenticidade: ${hashInst}`, 40, 44, fontMono, 6.8, width - 140, corGovAzul);
-        drawTextFitPDF(page, `Documento emitido eletronicamente em ${cidadeAuto}, ${dataAuto} • vigilanciasp-gov.org`, 40, 32, fontReg, 7.0, width - 140, corCinza);
+        drawTextFitPDF(page, `Chave de Autenticidade: ${hashInst}  |  Protocolo: ${proto}`, 38, 36, fontMono, 6.7, width - 76, corGovAzul);
+        drawTextFitPDF(page, `Documento emitido eletronicamente em ${cidadeAuto}, ${dataAuto} • vigilanciasp-gov.org`, 38, 27, fontReg, 6.8, width - 76, corCinza);
 
         return await pdfDoc.save();
     }
@@ -18355,6 +18411,7 @@ REGRAS:
             rtSubEspec: getInp('modal-pdf-rtsub-espec') || 'Cirurgião-Dentista',
             rtSubHorario: getInp('modal-pdf-rtsub-horario') || 'Integral durante ausências do RT Titular',
             rtSubMotivo: 'Substituição automática em férias, licenças, faltas e afastamentos eventuais do RT Titular',
+            equipamentoResumo: equipTxt || '',
             corpo: corpoEquip,
             usarAssinaturaFixa: true,
             renderMode: 'oficial',
@@ -19125,6 +19182,7 @@ REGRAS:
             rtSubEspec: (document.getElementById('docgen-rtsub-espec')?.value || '').trim(),
             rtSubHorario: (document.getElementById('docgen-rtsub-horario')?.value || '').trim(),
             rtSubMotivo: (document.getElementById('docgen-rtsub-motivo')?.value || '').trim(),
+            equipamentoResumo: (document.getElementById('docgen-rtsub-equip')?.value || '').trim(),
             risco: (document.getElementById('docgen-risco')?.value || '').trim(),
             rua: (document.getElementById('docgen-rua')?.value || '').trim(),
             num: (document.getElementById('docgen-num')?.value || '').trim(),
@@ -23180,6 +23238,7 @@ Responda APENAS JSON válido:
             setVal('docgen-rtsub-conselho', ext.rt_sub_conselho);
             setVal('docgen-rtsub-cpf', ext.rt_sub_cpf);
             setVal('docgen-rtsub-espec', ext.rt_sub_espec);
+            setVal('docgen-rtsub-equip', ext.equipamento_resumo);
             setVal('docgen-rtsub-horario', ext.rt_sub_horario);
 
             // Campos adicionais para Receituários, Clínicos, Guias e Documentos Gerais (todos os 100 modelos)
