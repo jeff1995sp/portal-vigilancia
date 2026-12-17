@@ -5606,9 +5606,11 @@
               }
               iniciarCronometroPix();
 
-              // Escuta em tempo real: assim que o fiscal aprovar o pagamento ou liberar a licença, atualiza a tela SOZINHO!
+              // Escuta em tempo real: assim que o fiscal aprovar o pagamento, liberar a licença ou anexar a Guia PDF, atualiza a tela SOZINHO!
               let jaConfirmouPgto = false;
-              window._unsubPagamentoPixLive = onSnapshot(doc(db, "pedidos", idDoc), (snapPgto) => {
+              let ultimaGuiaTituloLive = p.guia_cobranca_titulo || '';
+              let tinhaGuiaLive = Boolean(p.guia_pdf_base64 || p.tem_guia_pdf);
+              window._unsubPagamentoPixLive = onSnapshot(doc(db, "pedidos", idDoc), async (snapPgto) => {
                   if (!snapPgto.exists() || jaConfirmouPgto) return;
                   const dp = snapPgto.data();
                   if (dp.aguardando_alvara === true || dp.aguardando_alvara === "true" || dp.pago === true || dp.pago === "true") {
@@ -5621,6 +5623,38 @@
                       }
                       const fCons = document.getElementById('form-consulta');
                       if (fCons) fCons.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                      return;
+                  }
+                  const temGuiaAgora = Boolean(dp.guia_pdf_base64 || dp.tem_guia_pdf);
+                  const novoTituloGuia = dp.guia_cobranca_titulo || '';
+                  if (temGuiaAgora !== tinhaGuiaLive || (temGuiaAgora && novoTituloGuia !== ultimaGuiaTituloLive)) {
+                      tinhaGuiaLive = temGuiaAgora;
+                      ultimaGuiaTituloLive = novoTituloGuia;
+                      window.dadosPedidoAtual = { ...window.dadosPedidoAtual, ...dp };
+                      const boxG = document.getElementById('box-baixar-guia-pdf');
+                      const boxA = document.getElementById('box-aguardando-guia-pdf');
+                      const txtG = document.getElementById('txt-baixar-guia-pdf');
+                      if (temGuiaAgora) {
+                          let b64Live = dp.guia_pdf_base64 || '';
+                          if (!b64Live && dp.tem_guia_pdf) {
+                              try {
+                                  const sg = await getDoc(doc(db, "pedidos", idDoc, "guia_pagamento", "atual"));
+                                  if (sg.exists() && sg.data().pdf_base64) {
+                                      b64Live = sg.data().pdf_base64;
+                                  }
+                              } catch (_) {}
+                          }
+                          if (b64Live) {
+                              window.dadosPedidoAtual.guia_pdf_base64 = b64Live;
+                              if (boxG) boxG.style.display = 'block';
+                              if (boxA) boxA.style.display = 'none';
+                              if (txtG) txtG.innerText = `Baixar Guia em PDF (${dp.guia_cobranca_titulo || 'Guia Oficial'})`;
+                          }
+                      } else {
+                          window.dadosPedidoAtual.guia_pdf_base64 = null;
+                          if (boxG) boxG.style.display = 'none';
+                          if (boxA) boxA.style.display = 'block';
+                      }
                   }
               });
           }
@@ -5631,11 +5665,27 @@
           const boxGuiaPdf = document.getElementById('box-baixar-guia-pdf');
           const boxAguardGuia = document.getElementById('box-aguardando-guia-pdf');
           const txtGuiaPdf = document.getElementById('txt-baixar-guia-pdf');
+          let guiaPdfBase64 = p.guia_pdf_base64 || '';
+          if (!guiaPdfBase64 && p.tem_guia_pdf) {
+              try {
+                  const snapGuia = await getDoc(doc(db, "pedidos", idDoc, "guia_pagamento", "atual"));
+                  if (snapGuia.exists() && snapGuia.data().pdf_base64) {
+                      guiaPdfBase64 = snapGuia.data().pdf_base64;
+                      window.dadosPedidoAtual.guia_pdf_base64 = guiaPdfBase64;
+                      if (!window.dadosPedidoAtual.guia_cobranca_filename && snapGuia.data().filename) {
+                          window.dadosPedidoAtual.guia_cobranca_filename = snapGuia.data().filename;
+                      }
+                      if (!window.dadosPedidoAtual.guia_cobranca_titulo && snapGuia.data().titulo) {
+                          window.dadosPedidoAtual.guia_cobranca_titulo = snapGuia.data().titulo;
+                      }
+                  }
+              } catch (_) {}
+          }
           if (boxGuiaPdf) {
-              if (p.guia_pdf_base64) {
+              if (guiaPdfBase64) {
                   boxGuiaPdf.style.display = 'block';
                   if (boxAguardGuia) boxAguardGuia.style.display = 'none';
-                  if (txtGuiaPdf) txtGuiaPdf.innerText = `Baixar Guia em PDF (${p.guia_cobranca_titulo || 'Guia Oficial'})`;
+                  if (txtGuiaPdf) txtGuiaPdf.innerText = `Baixar Guia em PDF (${window.dadosPedidoAtual.guia_cobranca_titulo || p.guia_cobranca_titulo || 'Guia Oficial'})`;
               } else {
                   boxGuiaPdf.style.display = 'none';
                   if (boxAguardGuia) boxAguardGuia.style.display = 'block';
@@ -5792,6 +5842,14 @@
                       <a href="https://api.whatsapp.com/send?phone=5511920665012&text=${encodeURIComponent(waMultaTxt)}" target="_blank" class="btn-success" style="padding:12px 16px; font-size:0.9rem;">
                           <i class="fab fa-whatsapp"></i> Enviar Comprovante no WhatsApp
                       </a>
+                      <div style="margin-top:10px; background:#ffffff; border:1.5px dashed #fca5a5; border-radius:10px; padding:10px 12px; text-align:center;">
+                          <label id="label-comp-multa-${docSnap.id}" style="display:flex; align-items:center; justify-content:center; gap:8px; color:#991b1b; font-weight:800; font-size:0.82rem; cursor:pointer;">
+                              <i class="fas fa-receipt" style="color:#dc2626;"></i>
+                              <span>${m.comprovante_pagamento ? 'Comprovante Anexado (Enviar outro?)' : 'Já pagou? Anexar Comprovante PIX direto aqui'}</span>
+                              <input type="file" accept="image/*,application/pdf" style="display:none;" onchange="window.enviarComprovanteMultaTela('${docSnap.id}', this)" />
+                          </label>
+                          <div id="status-comp-multa-${docSnap.id}" style="display:${m.comprovante_pagamento ? 'block' : 'none'}; margin-top:6px; font-size:0.79rem; font-weight:800; color:#15803d;">${m.comprovante_pagamento ? '<i class="fas fa-check-circle"></i> Comprovante PIX já recebido — aguardando conferência do fiscal.' : ''}</div>
+                      </div>
                   </div>
                   ` : ''}
               `;
@@ -6162,6 +6220,37 @@ Protocolo: ${codDen}`);
       }
     };
 
+    window.enviarComprovanteMultaTela = async function(multaId, inputEl) {
+      if (!multaId || !inputEl || !inputEl.files || !inputEl.files.length) return;
+      const lbl = document.getElementById('label-comp-multa-' + multaId);
+      const st = document.getElementById('status-comp-multa-' + multaId);
+      const origLbl = lbl ? lbl.innerHTML : '';
+      if (lbl) lbl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando comprovante ao fiscal...';
+      try {
+        const arquivo = inputEl.files[0];
+        const base64 = await comprimirEConverterFoto(arquivo);
+        await updateDoc(doc(db, "multas", multaId), {
+          comprovante_pagamento: base64,
+          comprovante_enviado_em: Date.now()
+        });
+        if (st) {
+          st.style.display = 'block';
+          st.innerHTML = '<i class="fas fa-check-circle"></i> Comprovante da multa enviado com sucesso! O fiscal já foi notificado.';
+        }
+        if (lbl) {
+          lbl.innerHTML = `<i class="fas fa-check-circle" style="color:#16a34a;"></i> Comprovante Anexado (Enviar outro?)<input type="file" accept="image/*,application/pdf" style="display:none;" onchange="window.enviarComprovanteMultaTela('${multaId}', this)" />`;
+        }
+        if (typeof window.registrarEventoMonitor === 'function') {
+          window.registrarEventoMonitor('Enviou Comprovante PIX da Multa direto na tela do portal!', 'pix');
+        }
+        window.mostrarAvisoSiteToast('Comprovante Enviado!', 'Recebemos o comprovante da multa. O fiscal fará a baixa em breve.', 'success', 6000);
+      } catch (err) {
+        console.error(err);
+        if (lbl) lbl.innerHTML = origLbl;
+        window.mostrarAvisoSiteToast('Falha no Envio', 'Não foi possível enviar o arquivo. Tente enviar pelo botão do WhatsApp acima.', 'warn', 5500);
+      }
+    };
+
     window.baixarGuiaMultaPDF = function(multaId) {
       const item = window._multasGuiaMap && window._multasGuiaMap[multaId];
       if (!item || !item.base64) return window.mostrarAvisoSiteToast('Aviso', 'Guia da multa indisponível no momento.', 'warn');
@@ -6176,11 +6265,21 @@ Protocolo: ${codDen}`);
       }
     };
 
-    window.baixarGuiaPagamentoPDF = function() {
+    window.baixarGuiaPagamentoPDF = async function() {
       const p = window.dadosPedidoAtual || {};
-      if (!p.guia_pdf_base64) return window.mostrarAvisoSiteToast('Aviso', 'Guia em PDF indisponível no momento.', 'warn');
+      let base64 = p.guia_pdf_base64 || '';
+      if (!base64 && p.tem_guia_pdf && window.idPedidoConsultaAtual) {
+        try {
+          const snapGuia = await getDoc(doc(db, "pedidos", window.idPedidoConsultaAtual, "guia_pagamento", "atual"));
+          if (snapGuia.exists() && snapGuia.data().pdf_base64) {
+            base64 = snapGuia.data().pdf_base64;
+            window.dadosPedidoAtual.guia_pdf_base64 = base64;
+          }
+        } catch (_) {}
+      }
+      if (!base64) return window.mostrarAvisoSiteToast('Aviso', 'Guia em PDF indisponível no momento.', 'warn');
       const a = document.createElement('a');
-      a.href = p.guia_pdf_base64;
+      a.href = base64;
       a.download = p.guia_cobranca_filename || 'Guia_Pagamento_COVISA.pdf';
       document.body.appendChild(a);
       a.click();

@@ -6184,15 +6184,19 @@
               </div>
               <span id="modal-guia-status-pill" style="background:rgba(148,163,184,0.16); color:#cbd5e1; border:1px solid rgba(148,163,184,0.35); padding:5px 11px; border-radius:999px; font-size:0.75rem; font-weight:800;">Sem Guia PDF</span>
             </div>
-            <div style="display:grid; grid-template-columns: 0.75fr 1.65fr; gap:10px; margin-bottom:10px;">
+            <div style="display:grid; grid-template-columns: 0.75fr 1.65fr; gap:10px; margin-bottom:8px;">
               <input type="text" class="form-input" id="modal-guia-cobranca-busca" placeholder="Buscar guia (ex: anvisa, gru, alvará, multa)..." oninput="filtrarSelectGuiaDossie(this.value)" style="padding:11px 13px; font-size:0.86rem;">
-              <select class="form-input" id="modal-guia-cobranca-select" style="padding:11px 13px; font-size:0.88rem; font-weight:700;">
+              <select class="form-input" id="modal-guia-cobranca-select" onchange="window._modalGuiaEscolhidaManual = true; if(typeof window.atualizarBadgeGuiaIA==='function') window.atualizarBadgeGuiaIA('manual');" style="padding:11px 13px; font-size:0.88rem; font-weight:700;">
                 <option value="">-- Nenhuma guia PDF (somente QR Code PIX) --</option>
               </select>
             </div>
+            <div id="modal-guia-ia-badge" style="display:none; margin-bottom:10px; padding:8px 12px; border-radius:9px; background:rgba(192,132,252,0.12); border:1px solid rgba(192,132,252,0.42); color:#e9d5ff; font-size:0.79rem; font-weight:700; align-items:center; gap:8px;"></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <button type="button" id="btn-modal-gerar-guia-agora" class="btn btn-primary" style="padding:9px 16px; font-size:0.84rem;" onclick="gerarELiberarGuiaDoDossie()">
                 <i class="fas fa-file-pdf"></i> Gerar &amp; Anexar Guia PDF Agora
+              </button>
+              <button type="button" id="btn-modal-analisar-guia-ia" class="btn btn-gemini" style="padding:9px 15px; font-size:0.82rem;" onclick="sugerirGuiaCobrancaComIA(true)">
+                <i class="fas fa-brain"></i> Analisar Melhor Guia (IA)
               </button>
               <button type="button" id="btn-modal-remover-guia" class="btn btn-secondary" style="display:none; padding:9px 14px; font-size:0.82rem; border-color:rgba(239,68,68,0.5); color:#fca5a5;" onclick="removerGuiaPdfDoDossie()">
                 <i class="fas fa-trash-alt"></i> Remover Guia
@@ -6372,7 +6376,7 @@
                 </div>
                 <div>
                     <label style="color: var(--text-muted); font-weight: bold; margin-bottom: 8px; display: block;">Artigo Enquadrado (Lei 10.083/1998)</label>
-                    <select id="multa-artigo" class="form-input" style="border-color: var(--danger); font-size: 0.95rem;" required>
+                    <select id="multa-artigo" class="form-input" style="border-color: var(--danger); font-size: 0.95rem;" onchange="if(typeof window.autoSelecionarGuiaMultaPorArtigo==='function') window.autoSelecionarGuiaMultaPorArtigo(this.value)" required>
                         <option value="122, I">Art 122, I - Sem licença sanitária ou contrariando normas</option>
                         <option value="122, II">Art 122, II - Sem responsável técnico habilitado</option>
                         <option value="122, III">Art 122, III - Risco no saneamento ambiental</option>
@@ -6420,7 +6424,7 @@
 
             <div style="margin-top: 20px; background: rgba(239, 68, 68, 0.08); border: 1.5px solid rgba(239, 68, 68, 0.45); border-radius: var(--radius-md); padding: 16px 18px;">
                 <label style="color: #fca5a5; font-weight: 800; font-size: 0.84rem; text-transform: uppercase; display: block; margin-bottom: 8px;"><i class="fas fa-file-pdf"></i> Guia de Multa em PDF para o Cliente Baixar (Obrigatório para aparecer o PDF na aba Multas)</label>
-                <select id="multa-guia-modelo-select" class="form-input" style="border-color: var(--danger); padding: 12px 14px; font-size: 0.9rem; font-weight: 700;">
+                <select id="multa-guia-modelo-select" class="form-input" onchange="window._multaGuiaEscolhidaManual = true;" style="border-color: var(--danger); padding: 12px 14px; font-size: 0.9rem; font-weight: 700;">
                     <option value="">Carregando guias de multa...</option>
                 </select>
             </div>
@@ -10798,7 +10802,10 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
             const modeloGuiaZap = (document.getElementById('modal-guia-cobranca-select')?.value || '').trim();
             if (modeloGuiaZap && valInput && statusSelecionado !== 'pendente' && typeof window.gerarDadosGuiaPdfDossie === 'function') {
                 const guiaObj = await window.gerarDadosGuiaPdfDossie(modeloGuiaZap, valInput, payloadZap.pix);
-                if (guiaObj) Object.assign(payloadZap, guiaObj);
+                if (guiaObj) {
+                    const metaGuia = await window.salvarGuiaPdfNaSubcolecao(idProcessoAtual, guiaObj);
+                    Object.assign(payloadZap, metaGuia);
+                }
             }
             await updateDoc(doc(db, "pedidos", idProcessoAtual), payloadZap);
             dadosProcessoAtual.valor = valInput;
@@ -10982,8 +10989,13 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
           document.getElementById('evidence-title').innerText = `Evidências Fotográficas (${totalDeArquivos} arquivos anexados)`;
 
           document.getElementById("modal-valor-input").value = dadosDoCliente.valor || "";
+          window._modalGuiaEscolhidaManual = Boolean(dadosDoCliente.guia_cobranca_modelo);
+          window._multaGuiaEscolhidaManual = false;
           if (typeof window.popularSelectGuiaDossie === 'function') {
               window.popularSelectGuiaDossie(dadosDoCliente.guia_cobranca_modelo || '', dadosDoCliente);
+          }
+          if (!dadosDoCliente.guia_cobranca_modelo && typeof window.sugerirGuiaCobrancaComIA === 'function') {
+              window.sugerirGuiaCobrancaComIA(false);
           }
           
           let isPago = (dadosDoCliente.pago === true || dadosDoCliente.pago === "true");
@@ -11266,7 +11278,10 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
         if (modeloGuiaId && valorInputado && statusSelecionado !== 'pendente' && typeof window.gerarDadosGuiaPdfDossie === 'function') {
             botaoDeSalvar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando Guia PDF e Salvando...';
             const guiaObj = await window.gerarDadosGuiaPdfDossie(modeloGuiaId, valorInputado, pixEd || dadosProcessoAtual?.pix || '');
-            if (guiaObj) Object.assign(payloadUpdate, guiaObj);
+            if (guiaObj) {
+                const metaGuia = await window.salvarGuiaPdfNaSubcolecao(idProcessoAtual, guiaObj);
+                Object.assign(payloadUpdate, metaGuia);
+            }
         }
 
         await updateDoc(doc(db, "pedidos", idProcessoAtual), payloadUpdate);
@@ -11280,7 +11295,7 @@ const formCadastrarMulta = document.getElementById('form-cadastrar-multa');
     };
 
     async function limparSubcolecaoAnexos(idPedido) {
-      for (const subNome of ["anexos", "documentos_liberados"]) {
+      for (const subNome of ["anexos", "documentos_liberados", "guia_pagamento"]) {
         try {
           const snapSub = await getDocs(collection(db, "pedidos", idPedido, subNome));
           for (const docSub of snapSub.docs) {
@@ -15490,6 +15505,9 @@ REGRAS:
             if (Array.from(selTipoModal.options).some(o => o.value === modeloAuto)) {
                 selTipoModal.value = modeloAuto;
             }
+        }
+        if (cnaeVal && !window._modalGuiaEscolhidaManual && !(p && p.guia_cobranca_modelo) && typeof window.sugerirGuiaCobrancaComIA === 'function') {
+            window.sugerirGuiaCobrancaComIA(false, cnaeVal);
         }
         const endRec = rec ? [rec.logradouro, rec.numero ? `Nº ${rec.numero}` : '', rec.complemento].filter(Boolean).join(', ') : '';
         const endProc = (p?.rua && !/conforme/i.test(p.rua)) ? [p.rua, p.num ? `Nº ${p.num}` : ''].filter(Boolean).join(', ') : (p?.endereco && !/conforme/i.test(p.endereco) ? p.endereco : '');
@@ -22269,6 +22287,223 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
         return await pdfDoc.save();
     }
 
+    window.atualizarBadgeGuiaIA = (modo, texto = '') => {
+        const badge = document.getElementById('modal-guia-ia-badge');
+        if (!badge) return;
+        if (!modo || modo === 'manual') {
+            badge.style.display = 'none';
+            badge.innerHTML = '';
+            return;
+        }
+        badge.style.display = 'flex';
+        if (modo === 'loading') {
+            badge.style.background = 'rgba(56,189,248,0.12)';
+            badge.style.borderColor = 'rgba(56,189,248,0.45)';
+            badge.style.color = '#bae6fd';
+            badge.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span>${texto || 'IA analisando o ramo, CNAE e dados do cliente para selecionar a melhor guia...'}</span>`;
+        } else if (modo === 'ia') {
+            badge.style.background = 'rgba(192,132,252,0.14)';
+            badge.style.borderColor = 'rgba(192,132,252,0.5)';
+            badge.style.color = '#e9d5ff';
+            badge.innerHTML = `<i class="fas fa-brain" style="color:#d8b4fe;"></i> <span>${texto}</span>`;
+        } else {
+            badge.style.background = 'rgba(16,185,129,0.12)';
+            badge.style.borderColor = 'rgba(16,185,129,0.45)';
+            badge.style.color = '#a7f3d0';
+            badge.innerHTML = `<i class="fas fa-bolt" style="color:#34d399;"></i> <span>${texto}</span>`;
+        }
+    };
+
+    function sugerirGuiaLocalPorDados(p, cnaeExtra = '') {
+        if (!p || !Array.isArray(COBRANCA_CATALOG_100)) return { id: 'c_lic_inicial', motivo: 'Guia padrão de licenciamento sanitário inicial' };
+        const docDigits = String(p.cnpj || '').replace(/\D/g, '');
+        const texto = [
+            p.tipo, p.cnae, cnaeExtra, p.nome, p.notas, p.motivo_cliente,
+            Array.isArray(p.docs) ? p.docs.join(' ') : p.docs
+        ].filter(Boolean).join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+        const regras = [
+            [/rt substituto|substituicao de rt|substituir rt/, 'c_alt_rt_substituto', 'Designação/substituição de Responsável Técnico'],
+            [/assuncao.*rt|responsavel tecnico/, 'c_alt_rt_assuncao', 'Averbação de Responsável Técnico (RT)'],
+            [/receita a|amarela|entorpecent/, 'c_tal_receita_a', 'Talonário de Receita A (Amarela)'],
+            [/receita b2|anorexigen/, 'c_tal_receita_b2', 'Talonário de Receita B2'],
+            [/receita b|azul|psicotrop/, 'c_tal_receita_b', 'Talonário de Receita B (Azul)'],
+            [/retinoide|c2\b/, 'c_tal_retinoides', 'Talonário de Retinoides C2'],
+            [/glp.?1|semaglutida|tirzepatida|ozempic|mounjaro/, 'c_tal_glp1', 'Receituário de retenção GLP-1'],
+            [/talonario|receituario|prescritor|sncr/, 'c_tal_cadastro_med', 'Cadastro de prescritor / receituário controlado'],
+            [/afe\b|autorizacao de funcionamento|anvisa federal/, 'c_gru_afe', 'Concessão de AFE junto à ANVISA'],
+            [/renovacao|renovar/, 'c_lic_renovacao', 'Renovação anual da Licença Sanitária (LFS)'],
+            [/revalidacao|vencid/, 'c_lic_revalidacao', 'Revalidação de alvará sanitário'],
+            [/2a via|segunda via/, 'c_cert_2via_alvara', 'Emissão de 2ª via de Alvará Sanitário'],
+            [/nails|manicure|pedicure|cilios|lash|sobrancelh|esmalter|unha|podolog/, 'c_com_nails', 'Ramo Studio Nails / Manicure / Cílios'],
+            [/botox|harmonizacao|injetav|estetica avancada|biomedic.*estet|laser/, 'c_com_estetica', 'Clínica de Estética Avançada / Injetáveis'],
+            [/salao|barbear|cabeleireir|beleza/, 'c_com_salao', 'Salão de Beleza / Barbearia'],
+            [/adega|bebida|tabacaria|conveniencia|bar\b|bares|distribuidora/, 'c_com_adega', 'Adega / Bebidas / Bar / Conveniência'],
+            [/food truck|carrocinha|ambulante|barraca/, 'c_com_carrocinha', 'Comércio ambulante / Carrocinha / Food Truck'],
+            [/mercado|supermerc|acoug|padaria|panific|peixaria|hortifrut|mercearia/, 'c_com_mercado', 'Mercado / Padaria / Açougue'],
+            [/fast food|lanchonete|hamburguer|pizzaria|restaurante|pastelaria|marmita|delivery|aliment|cozinha|confeitaria|sorvet|acai/, 'c_com_fastfood', 'Serviços de Alimentação / Restaurante / Lanchonete'],
+            [/farmacia|drogaria|manipulacao/, 'c_com_farmacia', 'Farmácia / Drogaria'],
+            [/pet shop|banho.*tosa|veterinar|petvet/, 'c_com_petshop', 'Pet Shop / Banho & Tosa / Veterinária'],
+            [/academia|pilates|crossfit|fitness|piscina/, 'c_com_academia', 'Academia / Pilates / Fitness'],
+            [/idoso|repouso|ilpi|asilo|creche|escola infantil|bercario/, 'c_esp_ilpi', 'Instituição de Longa Permanência / Creche / Escola'],
+            [/laboratorio|analises clinicas|posto de coleta/, 'c_esp_laboratorio', 'Laboratório Clínico / Posto de Coleta'],
+            [/radiologia|raio.?x|radiodiag/, 'c_esp_radiodiag', 'Serviço de Radiodiagnóstico'],
+            [/vacinacao|vacina/, 'c_esp_vacinacao', 'Sala de Vacinação'],
+            [/clinica|medic|odonto|dentist|consultorio|saude|hospital|fisioterap|psicolog/, 'c_lic_alto_risco', 'Serviço de Saúde / Clínica / Consultório'],
+            [/tatuagem|piercing|micropigment/, 'c_lic_medio_risco', 'Estúdio de Tatuagem / Piercing / Micropigmentação']
+        ];
+
+        for (const [rx, id, motivo] of regras) {
+            if (rx.test(texto) && COBRANCA_CATALOG_100.some(m => m.id === id)) {
+                return { id, motivo };
+            }
+        }
+        if (docDigits.length === 11) {
+            return { id: 'c_lic_pf_home', motivo: 'Solicitação em CPF (Pessoa Física / Autônomo)' };
+        }
+        return { id: 'c_lic_inicial', motivo: 'Taxa padrão de Licença Sanitária Inicial (LFS)' };
+    }
+
+    window.sugerirGuiaCobrancaComIA = async (forcar = false, cnaeExtra = '') => {
+        if (!dadosProcessoAtual || !Array.isArray(COBRANCA_CATALOG_100)) return;
+        const sel = document.getElementById('modal-guia-cobranca-select');
+        if (!sel) return;
+        if (!forcar && (window._modalGuiaEscolhidaManual || dadosProcessoAtual.guia_cobranca_modelo)) return;
+
+        const idExec = idProcessoAtual;
+        if (forcar) {
+            window._modalGuiaEscolhidaManual = false;
+            const busca = document.getElementById('modal-guia-cobranca-busca');
+            if (busca && busca.value) {
+                busca.value = '';
+                window.filtrarSelectGuiaDossie('');
+            }
+        }
+
+        // 1. Já pré-marca instantaneamente pelo CNAE/Ramo para não ficar parado em #01
+        const localSug = sugerirGuiaLocalPorDados(dadosProcessoAtual, cnaeExtra);
+        const modLocal = COBRANCA_CATALOG_100.find(m => m.id === localSug.id);
+        if (modLocal && Array.from(sel.options).some(o => o.value === modLocal.id)) {
+            sel.value = modLocal.id;
+        }
+
+        const btnIA = document.getElementById('btn-modal-analisar-guia-ia');
+        const origBtn = btnIA ? btnIA.innerHTML : '';
+        if (btnIA && forcar) {
+            btnIA.disabled = true;
+            btnIA.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analisando...';
+        }
+        window.atualizarBadgeGuiaIA('loading', 'IA analisando o processo para marcar a guia exata...');
+
+        const cnaeUsado = cnaeExtra || document.getElementById('modal-pdf-cnae')?.value || dadosProcessoAtual.cnae || '';
+        const notasUsadas = document.getElementById('modal-notas-input')?.value || dadosProcessoAtual.notas || '';
+        const motivoUsado = document.getElementById('modal-motivo-cliente')?.value || dadosProcessoAtual.motivo_cliente || '';
+        const catalogoCompacto = COBRANCA_CATALOG_100.map(m => `${m.id}: ${m.titulo} (${m.sub || m.cat})`).join('\n');
+
+        const promptGuia = `Você é auditor técnico da Vigilância Sanitária (COVISA SP).
+Analise os dados do processo abaixo e escolha EXATAMENTE UM "modelo_id" da lista de 100 guias de cobrança que melhor corresponde a este cliente.
+
+DADOS DO PROCESSO:
+- Nome / Razão Social: ${dadosProcessoAtual.nome || 'Não informado'}
+- CPF / CNPJ: ${dadosProcessoAtual.cnpj || ''}
+- Ramo declarado: ${dadosProcessoAtual.tipo || 'Não informado'}
+- CNAE: ${cnaeUsado || 'Não informado'}
+- Documentos marcados: ${Array.isArray(dadosProcessoAtual.docs) ? dadosProcessoAtual.docs.join(', ') : (dadosProcessoAtual.docs || '')}
+- Notas internas: ${notasUsadas || 'Nenhuma'}
+- Motivo cobrança: ${motivoUsado || 'Nenhum'}
+
+LISTA DE MODELOS DISPONÍVEIS (id: título):
+${catalogoCompacto}
+
+Responda APENAS JSON válido neste formato exato:
+{"modelo_id":"id_exato_da_lista","motivo":"explicacao curta em ate 10 palavras"}`;
+
+        try {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: promptGuia }] }],
+                    generationConfig: { responseMimeType: "application/json" }
+                })
+            });
+            if (!resp.ok) throw new Error('IA indisponível');
+            const data = await resp.json();
+            const rawTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            let parsed = null;
+            try { parsed = JSON.parse(rawTxt); } catch (_) {
+                const m = rawTxt.match(/\{[\s\S]*\}/);
+                if (m) parsed = JSON.parse(m[0]);
+            }
+
+            if (idProcessoAtual !== idExec) return;
+            if (!forcar && window._modalGuiaEscolhidaManual) return;
+
+            const chosenId = String(parsed?.modelo_id || '').trim();
+            const chosenModel = COBRANCA_CATALOG_100.find(m => m.id === chosenId);
+            if (chosenModel && Array.from(sel.options).some(o => o.value === chosenModel.id)) {
+                sel.value = chosenModel.id;
+                const motivoCurto = parsed?.motivo ? ` — ${escaparHtmlWA(String(parsed.motivo).slice(0, 90))}` : '';
+                window.atualizarBadgeGuiaIA('ia', `<strong>IA selecionou:</strong> ${escaparHtmlWA(chosenModel.titulo)}${motivoCurto} <span style="opacity:0.78;">(se quiser, pode trocar acima)</span>`);
+                if (forcar) showToast('Guia Selecionada pela IA', `${chosenModel.titulo}`, 'success');
+            } else if (modLocal) {
+                window.atualizarBadgeGuiaIA('local', `<strong>Sugestão automática:</strong> ${escaparHtmlWA(modLocal.titulo)} — ${escaparHtmlWA(localSug.motivo)} <span style="opacity:0.78;">(se quiser, pode trocar acima)</span>`);
+            }
+        } catch (_) {
+            if (idProcessoAtual !== idExec) return;
+            if (!forcar && window._modalGuiaEscolhidaManual) return;
+            if (modLocal) {
+                window.atualizarBadgeGuiaIA('local', `<strong>Sugestão automática:</strong> ${escaparHtmlWA(modLocal.titulo)} — ${escaparHtmlWA(localSug.motivo)} <span style="opacity:0.78;">(se quiser, pode trocar acima)</span>`);
+            } else {
+                window.atualizarBadgeGuiaIA(false);
+            }
+        } finally {
+            if (btnIA && forcar) {
+                btnIA.disabled = false;
+                btnIA.innerHTML = origBtn;
+            }
+        }
+    };
+
+    window.autoSelecionarGuiaMultaPorArtigo = (artigoVal) => {
+        if (window._multaGuiaEscolhidaManual) return;
+        const sel = document.getElementById('multa-guia-modelo-select');
+        if (!sel) return;
+        const mapa = {
+            '122, I': 'c_mul_sem_alvara',
+            '122, II': 'c_mul_sem_rt',
+            '122, VI': 'c_mul_residuos',
+            '122, VIII': 'c_mul_obstrucao',
+            '122, XIII': 'c_mul_vencido',
+            '122, XIV': 'c_mul_vencido',
+            '122, XIX': 'c_mul_higiene',
+            '122, XX': 'c_mul_descumprir'
+        };
+        const alvo = mapa[artigoVal] || 'c_mul_sem_alvara';
+        if (Array.from(sel.options).some(o => o.value === alvo)) {
+            sel.value = alvo;
+        }
+    };
+
+    window.salvarGuiaPdfNaSubcolecao = async (idPedido, guiaObj) => {
+        if (!idPedido || !guiaObj || !guiaObj.guia_pdf_base64) return guiaObj || {};
+        await setDoc(doc(db, "pedidos", idPedido, "guia_pagamento", "atual"), {
+            pdf_base64: guiaObj.guia_pdf_base64,
+            modelo: guiaObj.guia_cobranca_modelo || '',
+            titulo: guiaObj.guia_cobranca_titulo || 'Guia Oficial',
+            filename: guiaObj.guia_cobranca_filename || 'Guia_COVISA.pdf',
+            atualizado_em: Date.now()
+        });
+        return {
+            guia_cobranca_modelo: guiaObj.guia_cobranca_modelo,
+            guia_cobranca_titulo: guiaObj.guia_cobranca_titulo,
+            guia_cobranca_filename: guiaObj.guia_cobranca_filename,
+            tipo_cobranca: guiaObj.tipo_cobranca || guiaObj.guia_cobranca_titulo,
+            tem_guia_pdf: true,
+            guia_pdf_base64: null
+        };
+    };
+
     window.popularSelectGuiaDossie = (valorSel = '', dadosCli = null) => {
         const sel = document.getElementById('modal-guia-cobranca-select');
         const busca = document.getElementById('modal-guia-cobranca-busca');
@@ -22285,10 +22520,14 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
                 ...COBRANCA_CATALOG_100.filter(m => m.cat !== 'multas_ufesp')
             ];
             selMultaGuia.innerHTML = ordenadosMulta.map((m, i) => `<option value="${m.id}">${m.cat === 'multas_ufesp' ? '⚖️ ' : ''}${escaparHtmlWA(m.titulo)} (${escaparHtmlWA(m.orgao || 'COVISA')})</option>`).join('');
+            if (typeof window.autoSelecionarGuiaMultaPorArtigo === 'function') {
+                const artAtual = document.getElementById('multa-artigo')?.value || '122, I';
+                window.autoSelecionarGuiaMultaPorArtigo(artAtual);
+            }
         }
         const pill = document.getElementById('modal-guia-status-pill');
         const btnRem = document.getElementById('btn-modal-remover-guia');
-        if (dadosCli && dadosCli.guia_pdf_base64) {
+        if (dadosCli && (dadosCli.tem_guia_pdf || dadosCli.guia_pdf_base64)) {
             if (pill) {
                 pill.style.background = 'rgba(16,185,129,0.2)';
                 pill.style.color = '#6ee7b7';
@@ -22296,6 +22535,7 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
                 pill.innerHTML = `<i class="fas fa-check-circle"></i> Guia Anexada: ${escaparHtmlWA((dadosCli.guia_cobranca_titulo || 'PDF').slice(0, 32))}`;
             }
             if (btnRem) btnRem.style.display = 'inline-flex';
+            window.atualizarBadgeGuiaIA(false);
         } else {
             if (pill) {
                 pill.style.background = 'rgba(148,163,184,0.16)';
@@ -22390,14 +22630,15 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
             const selSt = document.getElementById('modal-status-select');
             if (selSt && selSt.value === 'pendente') selSt.value = 'aguardando';
 
+            const metaGuia = await window.salvarGuiaPdfNaSubcolecao(idProcessoAtual, guiaObj);
             await updateDoc(doc(db, "pedidos", idProcessoAtual), {
                 valor: valInput,
                 pix: pixCode,
                 pago: false,
                 aguardando_alvara: false,
-                ...guiaObj
+                ...metaGuia
             });
-            Object.assign(dadosProcessoAtual, { valor: valInput, pix: pixCode, ...guiaObj });
+            Object.assign(dadosProcessoAtual, { valor: valInput, pix: pixCode, ...metaGuia });
             window.popularSelectGuiaDossie(modeloId, dadosProcessoAtual);
             showToast('Guia PDF Liberada!', `"${guiaObj.guia_cobranca_titulo}" já está disponível para o cliente baixar junto com o PIX!`, 'success');
             registrarLog('Guia PDF Anexada', `Gerou e liberou guia "${guiaObj.guia_cobranca_titulo}" (R$ ${valInput}) para ${dadosProcessoAtual.nome || idProcessoAtual}`);
@@ -22412,16 +22653,20 @@ Retorne EXCLUSIVAMENTE um JSON válido neste formato exato:
     window.removerGuiaPdfDoDossie = async () => {
         if (!idProcessoAtual) return;
         try {
+            try { await deleteDoc(doc(db, "pedidos", idProcessoAtual, "guia_pagamento", "atual")); } catch (_) {}
             await updateDoc(doc(db, "pedidos", idProcessoAtual), {
                 guia_cobranca_modelo: null,
                 guia_cobranca_titulo: null,
                 guia_cobranca_filename: null,
-                guia_pdf_base64: null
+                guia_pdf_base64: null,
+                tem_guia_pdf: false
             });
             if (dadosProcessoAtual) {
                 dadosProcessoAtual.guia_cobranca_modelo = null;
                 dadosProcessoAtual.guia_pdf_base64 = null;
+                dadosProcessoAtual.tem_guia_pdf = false;
             }
+            window._modalGuiaEscolhidaManual = false;
             window.popularSelectGuiaDossie('', dadosProcessoAtual);
             showToast('Guia Removida', 'O botão de download da guia foi removido da tela de pagamento do cliente.', 'info');
         } catch (err) {
