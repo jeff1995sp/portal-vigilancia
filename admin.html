@@ -4356,15 +4356,7 @@
                   </div>
                   <div id="docgen-arquivos-lidos" style="display:none; font-size:0.75rem; color:#bae6fd; background:rgba(14,165,233,0.1); border:1px solid rgba(56,189,248,0.35); border-radius:8px; padding:6px 10px;"></div>
                   <div id="docgen-renovador-status" style="display:none; font-size:0.8rem; color:#fde68a;"></div>
-                  <div id="docgen-faltantes-box" style="display:none; background:#1e1b4b; border:1px solid #818cf8; border-radius:10px; padding:11px 13px; margin-top:4px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-                      <strong style="color:#fde047; font-size:0.8rem;"><i class="fas fa-clipboard-question"></i> Falta isso — Perguntar ao cliente ou enviar arquivo complementar:</strong>
-                      <button type="button" class="wa-btn-sm" style="padding:4px 10px; font-size:0.72rem; border-color:#25D366; color:#6ee7b7;" onclick="copiarPerguntaFaltantesWA()">
-                        <i class="fab fa-whatsapp"></i> Copiar Pergunta p/ Cliente
-                      </button>
-                    </div>
-                    <ul id="docgen-faltantes-list" style="margin:0; padding-left:18px; color:#e2e8f0; font-size:0.8rem; line-height:1.5;"></ul>
-                  </div>
+
                 </div>
 
                 <!-- 2. AUTO-PREENCHIMENTO PELO WHATSAPP (IA) OU FIREBASE / CNPJ -->
@@ -7376,8 +7368,8 @@
           });
         }
 
-        // CONVERSOR UNIVERSAL DE PDF -> IMAGENS JPEG + TEXTO + OCR LOCAL RÁPIDO (PDF.js + Tesseract.js)
-        // Reutiliza 1 único worker OCR (evita travar em PDFs de 5 páginas) + timeout por página + status ao vivo!
+        // CONVERSOR UNIVERSAL DE PDF -> IMAGENS JPEG HD + TEXTO ESPACIAL + ACROFORM + OCR LOCAL
+        // Lê 100% de formulários SIVISA/COVISA (caixas separadas, campos preenchíveis e páginas escaneadas)!
         function atualizarStatusLeituraGlobal(msg) {
           try {
             const st = document.getElementById('docgen-renovador-status');
@@ -7389,6 +7381,59 @@
               btnWa.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${msg}`;
             }
           } catch (_) {}
+        }
+
+        async function extrairTextoEstruturadoPaginaPDF(pg) {
+          const linhasTexto = [];
+          try {
+            const tc = await pg.getTextContent();
+            const items = (tc.items || []).filter(it => it && it.str && it.str.trim());
+            const rows = [];
+            for (const it of items) {
+              const x = Array.isArray(it.transform) ? Number(it.transform[4] || 0) : 0;
+              const y = Array.isArray(it.transform) ? Number(it.transform[5] || 0) : 0;
+              const w = Number(it.width || 0);
+              let row = rows.find(r => Math.abs(r.y - y) <= 4.5);
+              if (!row) {
+                row = { y, items: [] };
+                rows.push(row);
+              }
+              row.items.push({ x, w, str: it.str.trim() });
+            }
+            rows.sort((a, b) => b.y - a.y);
+            for (const row of rows) {
+              row.items.sort((a, b) => a.x - b.x);
+              let line = '';
+              let prevEnd = null;
+              for (const cell of row.items) {
+                if (prevEnd !== null) {
+                  const gap = cell.x - prevEnd;
+                  line += gap > 18 ? ' | ' : ' ';
+                }
+                line += cell.str;
+                prevEnd = cell.x + (cell.w || cell.str.length * 4.5);
+              }
+              if (line.trim()) linhasTexto.push(line.trim());
+            }
+          } catch (_) {}
+
+          // Extrai também campos preenchíveis (AcroForm / Widget Annotations)
+          try {
+            const annots = await pg.getAnnotations();
+            const camposForm = [];
+            for (const an of (annots || [])) {
+              const val = Array.isArray(an?.fieldValue) ? an.fieldValue.join(', ') : String(an?.fieldValue || '').trim();
+              if (!val || /^(off|false)$/i.test(val)) continue;
+              const nome = String(an?.fieldName || an?.alternativeText || '').trim();
+              camposForm.push(nome ? `${nome}: ${val}` : val);
+            }
+            if (camposForm.length) {
+              linhasTexto.push('[CAMPOS DE FORMULÁRIO PDF]:');
+              linhasTexto.push(...camposForm);
+            }
+          } catch (_) {}
+
+          return linhasTexto.join('\n').trim();
         }
 
         async function obterWorkerOcrCache() {
@@ -7419,7 +7464,7 @@
             if (!worker) return '';
             const res = await Promise.race([
               worker.recognize(sourceCanvasOrDataUrl),
-              new Promise((r) => setTimeout(() => r(null), 12000))
+              new Promise((r) => setTimeout(() => r(null), 14000))
             ]);
             return String(res?.data?.text || '').replace(/\n{3,}/g, '\n\n').trim();
           } catch (ocrErr) {
@@ -7432,7 +7477,7 @@
           const out = [];
           const ocrBlocos = [];
           let imagensAnexadas = 0;
-          const MAX_IMAGENS_WORKER = 3; // Evita estourar limite de tamanho/tempo do Cloudflare Worker
+          const MAX_IMAGENS_WORKER = 6;
 
           for (const p of rawParts) {
             const inl = p && (p.inline_data || p.inlineData);
@@ -7449,16 +7494,14 @@
                 const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
                 const maxPages = Math.min(pdf.numPages, 6);
                 let textoPdf = '';
+                const jpegQuality = maxPages <= 2 ? 0.85 : 0.76;
                 for (let pn = 1; pn <= maxPages; pn++) {
                   atualizarStatusLeituraGlobal(`Lendo página ${pn}/${maxPages} do PDF...`);
                   const pg = await pdf.getPage(pn);
-                  let pgTxt = '';
-                  try {
-                    const tc = await pg.getTextContent();
-                    pgTxt = (tc.items || []).map(it => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
-                  } catch (_) {}
+                  let pgTxt = await extrairTextoEstruturadoPaginaPDF(pg);
                   const vp1 = pg.getViewport({ scale: 1 });
-                  const scale = Math.min(1.4, 1150 / Math.max(vp1.width, 1));
+                  const targetW = pgTxt.length < 120 ? 1550 : 1380;
+                  const scale = Math.min(1.9, targetW / Math.max(vp1.width, 1));
                   const vp = pg.getViewport({ scale });
                   const canvas = document.createElement('canvas');
                   canvas.width = Math.round(vp.width);
@@ -7469,7 +7512,7 @@
                   await pg.render({ canvasContext: ctx, viewport: vp }).promise;
 
                   if (imagensAnexadas < MAX_IMAGENS_WORKER) {
-                    const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                    const jpgDataUrl = canvas.toDataURL('image/jpeg', jpegQuality);
                     out.push({
                       inline_data: {
                         mime_type: 'image/jpeg',
@@ -7479,17 +7522,17 @@
                     imagensAnexadas++;
                   }
 
-                  if (pgTxt.length < 60) {
-                    atualizarStatusLeituraGlobal(`OCR na pág. ${pn}/${maxPages}...`);
+                  if (pgTxt.length < 120) {
+                    atualizarStatusLeituraGlobal(`OCR HD na pág. ${pn}/${maxPages}...`);
                     const ocrTxt = await rodarOcrLocalSeguro(canvas);
-                    if (ocrTxt) pgTxt = ocrTxt;
+                    if (ocrTxt) pgTxt = pgTxt ? `${pgTxt}\n${ocrTxt}` : ocrTxt;
                   }
                   if (pgTxt) {
                     textoPdf += `\n--- PÁGINA ${pn} DO PDF ---\n${pgTxt}\n`;
                   }
                 }
                 if (textoPdf.trim()) {
-                  ocrBlocos.push(`[CONTEÚDO EXTRAÍDO DO PDF (${maxPages} pág. — TEXTO/OCR)]:\n${textoPdf.trim()}`);
+                  ocrBlocos.push(`[CONTEÚDO EXTRAÍDO DO PDF (${maxPages} pág. — TEXTO ESTRUTURADO/OCR)]:\n${textoPdf.trim()}`);
                 }
                 continue;
               } catch (pdfConvErr) {
@@ -7498,12 +7541,12 @@
             } else if (mime.startsWith('image/')) {
               const dataUrlImg = `data:${mime};base64,${inl.data}`;
               if (imagensAnexadas < MAX_IMAGENS_WORKER) {
-                if (inl.data.length > 700000) {
+                if (inl.data.length > 900000) {
                   try {
                     const resized = await new Promise((resolve) => {
                       const im = new Image();
                       im.onload = () => {
-                        const maxS = 1150;
+                        const maxS = 1480;
                         let w = im.width, h = im.height;
                         if (w > maxS || h > maxS) {
                           if (w >= h) { h = Math.round((h * maxS) / w); w = maxS; }
@@ -7515,7 +7558,7 @@
                         cx.fillStyle = '#ffffff';
                         cx.fillRect(0, 0, w, h);
                         cx.drawImage(im, 0, 0, w, h);
-                        resolve(cv.toDataURL('image/jpeg', 0.75).split(',')[1]);
+                        resolve(cv.toDataURL('image/jpeg', 0.84).split(',')[1]);
                       };
                       im.onerror = () => resolve(null);
                       im.src = dataUrlImg;
@@ -7529,7 +7572,7 @@
                 }
                 imagensAnexadas++;
               }
-              atualizarStatusLeituraGlobal('Lendo texto da imagem (OCR)...');
+              atualizarStatusLeituraGlobal('Lendo texto da imagem (OCR HD)...');
               const ocrImg = await rodarOcrLocalSeguro(dataUrlImg);
               if (ocrImg) {
                 ocrBlocos.push(`[CONTEÚDO EXTRAÍDO DA IMAGEM VIA OCR]:\n${ocrImg}`);
@@ -7539,9 +7582,9 @@
             out.push(p);
           }
           if (ocrBlocos.length) {
-            const blocoFinalOcr = ocrBlocos.join('\n\n').slice(0, 16000);
+            const blocoFinalOcr = ocrBlocos.join('\n\n').slice(0, 28000);
             window._ultimoTextoOcrLocal = blocoFinalOcr;
-            const anexoTxt = `\n\n=== DADOS LIDOS DOS DOCUMENTOS ANEXADOS (USE ESTES DADOS PARA PREENCHER O JSON) ===\n${blocoFinalOcr}`;
+            const anexoTxt = `\n\n=== DADOS LITERALMENTE EXTRAÍDOS DOS DOCUMENTOS ANEXADOS (COPIE NOMES COMPLETOS SEM DR./DRA. E NÚMEROS EXATOS DAQUI!) ===\n${blocoFinalOcr}`;
             const firstTxt = out.find(item => item && typeof item.text === 'string');
             if (firstTxt) {
               firstTxt.text = firstTxt.text + anexoTxt;
@@ -7551,7 +7594,7 @@
           } else {
             window._ultimoTextoOcrLocal = '';
           }
-          atualizarStatusLeituraGlobal('Enviando para IA extrair os dados...');
+          atualizarStatusLeituraGlobal('Analisando e preenchendo os campos...');
           return out;
         }
 
@@ -13377,6 +13420,263 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
         throw new Error('O provedor de IA atual (modo texto) não conseguiu ler o PDF/imagem escaneado. Aguarde alguns segundos para o Gemini voltar ou envie uma foto/print mais leve.');
     }
 
+    // =========================================================================
+    // AUDITOR DETERMINÍSTICO UNIVERSAL DE EXTRAÇÃO (TODOS OS DOCUMENTOS)
+    // - Remove "Dr." / "Dra." / "Dr(a)." (apenas nome completo limpo!)
+    // - Expande nomes abreviados pelo nome completo literal do PDF/foto
+    // - Junta caixas separadas (Sigla: CRO | UF: SP | Nº INSCRIÇÃO: 72077 -> "CRO-SP 72077")
+    // - Nunca substitui um dado completo por um incompleto; preenche o que faltou!
+    // =========================================================================
+    window.limparValorExtraidoIA = (v) => {
+        const s = String(v || '').replace(/\s+/g, ' ').trim();
+        if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined|profissional designado|-|--)$/i.test(s)) return '';
+        return s;
+    };
+
+    window.limparNomeSemTitulo = (v) => {
+        let s = window.limparValorExtraidoIA(v);
+        if (!s) return '';
+        s = s.replace(/^(?:dr(?:\(a\))?|dra|doutor(?:a)?|sr(?:\(a\))?|sra|prof(?:\(a\))?)\.?\s+/i, '').trim();
+        return s;
+    };
+
+    window.formatarNomeTituloLimpo = (v) => {
+        const s = window.limparNomeSemTitulo(v);
+        if (!s) return '';
+        const minusculas = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+        return s.toLowerCase().split(/\s+/).map((w, idx) => {
+            if (idx > 0 && minusculas.has(w)) return w;
+            return w.charAt(0).toUpperCase() + w.slice(1);
+        }).join(' ');
+    };
+
+    window.aplicarCampoInteligente = (id, novoVal, modoComplementar = false, tipo = 'texto') => {
+        const el = document.getElementById(id);
+        let novo = (tipo === 'pessoa')
+            ? window.limparNomeSemTitulo(novoVal)
+            : window.limparValorExtraidoIA(novoVal);
+        if (!el || !novo) return false;
+        const atual = String(el.value || '').trim();
+        const atualGenerico = !atual || /^(conforme|profissional designado|nao informado|não informado|a definir)/i.test(atual);
+
+        // Sempre preserva o dado mais completo (nunca regride nome completo -> abreviado ou "CRO-SP 72077" -> "CRO-SP")
+        if (!atualGenerico && (tipo === 'pessoa' || tipo === 'nome')) {
+            const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+            const aTokens = norm(atual).split(' ').filter(Boolean);
+            const nTokens = norm(novo).split(' ').filter(Boolean);
+            if (aTokens.length > nTokens.length && aTokens[0] === nTokens[0]) {
+                return false;
+            }
+            if (modoComplementar) {
+                if (nTokens.length > aTokens.length && aTokens.length >= 2 && nTokens[0] === aTokens[0]) {
+                    el.value = novo;
+                    return true;
+                }
+                return false;
+            }
+            el.value = novo;
+            return true;
+        }
+
+        if (!atualGenerico && tipo === 'conselho') {
+            const semCpfA = atual.replace(/CPF\s*:?\s*\d{3}\.?\d{3}\.?\d{3}-?\d{2}/gi, '').replace(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, '');
+            const semCpfN = novo.replace(/CPF\s*:?\s*\d{3}\.?\d{3}\.?\d{3}-?\d{2}/gi, '').replace(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, '');
+            const temNumA = /\b\d{3,7}\b/.test(semCpfA);
+            const temNumN = /\b\d{3,7}\b/.test(semCpfN);
+            if (temNumA && !temNumN) return false;
+            if (!temNumA && temNumN) {
+                el.value = novo;
+                return true;
+            }
+            if (modoComplementar && temNumA && novo.length <= atual.length) return false;
+            el.value = novo;
+            return true;
+        }
+
+        if (!atualGenerico && tipo === 'cnae') {
+            const temCodA = /\d{4}-\d\/\d{2}/.test(atual);
+            const temCodN = /\d{4}-\d\/\d{2}/.test(novo);
+            if (temCodA && !temCodN) return false;
+            if (modoComplementar && temCodA && novo.length <= atual.length + 4) return false;
+            el.value = novo;
+            return true;
+        }
+
+        if (modoComplementar && !atualGenerico) return false;
+        el.value = novo;
+        return true;
+    };
+
+    window.enriquecerExtracaoComTextoReal = (extObj, textoFonteExtra = '') => {
+        const ext = Object.assign({}, extObj || {});
+        const limpo = window.limparValorExtraidoIA;
+        const semDr = window.limparNomeSemTitulo;
+
+        // Remove Dr./Dra. de todos os nomes de pessoas extraídos
+        ['rt_titular_nome', 'rt_sub_nome', 'responsavel', 'paciente'].forEach(k => {
+            if (ext[k]) ext[k] = semDr(ext[k]);
+        });
+        // Limpa "CPF ..." que a IA às vezes cola dentro do campo de conselho
+        ['rt_titular_conselho', 'rt_sub_conselho', 'crm'].forEach(k => {
+            if (ext[k]) {
+                ext[k] = String(ext[k])
+                    .replace(/[\s•\-–|]*CPF[\s:]*\d{3}\.?\d{3}\.?\d{3}-?\d{2}/gi, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
+        });
+
+        const textoBruto = [String(window._ultimoTextoOcrLocal || ''), String(textoFonteExtra || '')].filter(Boolean).join('\n');
+        if (!textoBruto.trim()) return ext;
+
+        const normStr = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+        const SIGLAS_CONSELHO = 'CRO|CRM|CRF|COREN|CRMV|CRBM|CRN|CRP|CREFITO|CREA|CRQ|CRBIO|CRFA|CREF|CRTR';
+
+        const extrairBlocoResponsavel = (bloco) => {
+            if (!bloco) return null;
+            const linhas = bloco.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let nome = '';
+            for (const ln of linhas) {
+                if (/^(23|24|25)\.|\b(nome do respons|cpf|sigla do conselho|uf:|n[º°o]\s*inscri|c[óo]digo e descri|cbo|respons[áa]vel)/i.test(ln)) continue;
+                const cand = semDr(ln.replace(/^[^:]{0,40}:\s*/, '').split('|')[0].trim());
+                if (/^[A-ZÀ-Ú][A-ZÀ-Úa-zà-ú'\-\s]{5,75}$/.test(cand) && cand.split(/\s+/).length >= 2 && !/\d/.test(cand) && !/^(CIRURGI|MEDICO|DENTISTA|ENFERMEIR|FARMACEUT|BIOMEDIC|FISIOTERAP)/i.test(normStr(cand))) {
+                    nome = cand;
+                    break;
+                }
+            }
+            const mCpf = bloco.match(/\b(\d{3}\.\d{3}\.\d{3}-\d{2})\b/);
+            const cpf = mCpf ? mCpf[1] : '';
+
+            let conselho = '';
+            const reInline = new RegExp(`\\b(${SIGLAS_CONSELHO})[\\s\\/\\-]*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)[\\s\\/\\-]*(\\d{3,7})\\b`, 'i');
+            const mInl = bloco.match(reInline);
+            if (mInl) {
+                conselho = `${mInl[1].toUpperCase()}-${mInl[2].toUpperCase()} ${mInl[3]}`;
+            } else {
+                const reBoxes = new RegExp(`\\b(${SIGLAS_CONSELHO})\\b[\\s\\S]{0,70}?\\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\\b[\\s\\S]{0,70}?\\b(\\d{4,7})\\b`, 'i');
+                const mBox = bloco.match(reBoxes);
+                if (mBox) {
+                    conselho = `${mBox[1].toUpperCase()}-${mBox[2].toUpperCase()} ${mBox[3]}`;
+                } else {
+                    const mSig = bloco.match(new RegExp(`\\b(${SIGLAS_CONSELHO})\\b`, 'i'));
+                    const mUf = bloco.match(/\b(SP|RJ|MG|PR|SC|RS|BA|CE|PE|DF|GO|ES|PA|AM|MA|MT|MS|PB|RN|PI|AL|SE|RO|TO|AC|AP|RR)\b/);
+                    const semCpfCbo = bloco
+                        .replace(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, ' ')
+                        .replace(/\b\d{4}\s*[-–]\s*[A-ZÀ-Ú]{3,}/gi, ' ');
+                    const mNum = semCpfCbo.match(/\b(\d{4,7})\b/);
+                    if (mSig && mNum) {
+                        conselho = `${mSig[1].toUpperCase()}-${(mUf ? mUf[1] : 'SP').toUpperCase()} ${mNum[1]}`;
+                    }
+                }
+            }
+
+            let cbo = '';
+            const mCbo = bloco.match(/\b(\d{4}\s*[-–]\s*[^\n|]{4,70})/);
+            if (mCbo) cbo = mCbo[1].replace(/\s+/g, ' ').trim();
+
+            return { nome, cpf, conselho, cbo };
+        };
+
+        // Extração estruturada da Seção V (Item 24 = RT Titular, Item 25 = RT Substituto 1)
+        const idx24 = textoBruto.search(/(?:>\s*)?Respons[áa]vel\s+T[ée]cnico\b(?!\s*[-–]\s*Substituto)|\b24\.\s*Nome\s+do\s+respons[áa]vel\s+t[ée]cnico/i);
+        const idx25 = textoBruto.search(/(?:>\s*)?Respons[áa]vel\s+T[ée]cnico\s*[-–]\s*Substituto|\b25\.\s*Nome\s+do\s+respons[áa]vel\s+t[ée]cnico/i);
+
+        if (idx24 !== -1) {
+            const end24 = idx25 > idx24 ? idx25 : Math.min(textoBruto.length, idx24 + 800);
+            const b24 = extrairBlocoResponsavel(textoBruto.slice(idx24, end24));
+            if (b24) {
+                if (b24.nome && (!limpo(ext.rt_titular_nome) || b24.nome.split(/\s+/).length > limpo(ext.rt_titular_nome).split(/\s+/).length)) {
+                    ext.rt_titular_nome = b24.nome;
+                }
+                if (b24.cpf && !limpo(ext.rt_titular_cpf)) ext.rt_titular_cpf = b24.cpf;
+                if (b24.conselho && !/\b\d{4,7}\b/.test(limpo(ext.rt_titular_conselho))) {
+                    ext.rt_titular_conselho = b24.conselho;
+                }
+            }
+        }
+        if (idx25 !== -1) {
+            const b25 = extrairBlocoResponsavel(textoBruto.slice(idx25, Math.min(textoBruto.length, idx25 + 800)));
+            if (b25) {
+                if (b25.nome && (!limpo(ext.rt_sub_nome) || b25.nome.split(/\s+/).length > limpo(ext.rt_sub_nome).split(/\s+/).length)) {
+                    ext.rt_sub_nome = b25.nome;
+                }
+                if (b25.cpf && !limpo(ext.rt_sub_cpf)) ext.rt_sub_cpf = b25.cpf;
+                if (b25.conselho && !/\b\d{4,7}\b/.test(limpo(ext.rt_sub_conselho))) {
+                    ext.rt_sub_conselho = b25.conselho;
+                }
+                if (b25.cbo && !limpo(ext.rt_sub_espec)) {
+                    ext.rt_sub_espec = b25.cbo.replace(/^\d{4}\s*[-–]\s*/, '').trim();
+                }
+            }
+        }
+
+        // Guard universal anti-abreviação de nomes (expande "ANA CECÍLIA ARANHA" -> "ANA CECÍLIA CORRÊA ARANHA" em qualquer documento)
+        const linhasCandidatasNome = textoBruto
+            .split(/\r?\n|\|/)
+            .map(l => semDr(l.replace(/^[^:]{0,40}:\s*/, '').trim()))
+            .filter(l => l.length >= 8 && l.length <= 85 && !/\d/.test(l) && l.split(/\s+/).length >= 3);
+
+        const expandirNomeCompleto = (nomeCurto) => {
+            const s = semDr(nomeCurto);
+            if (!s) return s;
+            const toks = normStr(s).split(' ').filter(t => t.length >= 2);
+            if (toks.length < 2) return s;
+            const primeiro = toks[0];
+            const ultimo = toks[toks.length - 1];
+            let melhor = s;
+            for (const cand of linhasCandidatasNome) {
+                const cToks = normStr(cand).split(' ').filter(t => t.length >= 2);
+                if (cToks.length > toks.length && cToks.length <= 7 && cToks[0] === primeiro && cToks[cToks.length - 1] === ultimo) {
+                    if (cand.length > melhor.length) melhor = cand;
+                }
+            }
+            return melhor;
+        };
+
+        ['rt_titular_nome', 'rt_sub_nome', 'responsavel', 'paciente'].forEach(k => {
+            if (ext[k]) ext[k] = expandirNomeCompleto(ext[k]);
+        });
+
+        // Reforço universal de números exatos (CNPJ, CMVS, CEP, CNAE, CPFs, Conselhos)
+        if (!limpo(ext.cnpj) && !limpo(ext.cnpj_cpf)) {
+            const mCnpj = textoBruto.match(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/);
+            if (mCnpj) { ext.cnpj = mCnpj[0]; ext.cnpj_cpf = mCnpj[0]; }
+        }
+        if (!limpo(ext.cmvs)) {
+            const mCmvs = textoBruto.match(/\b355030801-\d{3}-\d{6}-\d-\d\b/);
+            if (mCmvs) ext.cmvs = mCmvs[0];
+        }
+        if (!limpo(ext.cep)) {
+            const mCep = textoBruto.match(/\b\d{5}-\d{3}\b/);
+            if (mCep) ext.cep = mCep[0];
+        }
+        if (!limpo(ext.cnae)) {
+            const mCnae = textoBruto.match(/\b\d{4}-\d\/\d{2}(?:\s*[-–]\s*[^\n|]{4,70})?/);
+            if (mCnae) ext.cnae = mCnae[0].trim();
+        }
+        const cpfsDoc = [...new Set(textoBruto.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g) || [])];
+        if (!limpo(ext.rt_sub_cpf) && cpfsDoc.length) ext.rt_sub_cpf = cpfsDoc[cpfsDoc.length - 1];
+        if (!limpo(ext.rt_titular_cpf) && cpfsDoc.length > 1) ext.rt_titular_cpf = cpfsDoc[0];
+
+        const reAllCons = new RegExp(`\\b(${SIGLAS_CONSELHO})[\\s\\/\\-]*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)[\\s\\/\\-]*(\\d{3,7})\\b`, 'gi');
+        const todosCons = [];
+        let mC;
+        while ((mC = reAllCons.exec(textoBruto)) !== null) {
+            const fmt = `${mC[1].toUpperCase()}-${mC[2].toUpperCase()} ${mC[3]}`;
+            if (!todosCons.includes(fmt)) todosCons.push(fmt);
+        }
+        if (todosCons.length) {
+            if (!/\b\d{4,7}\b/.test(limpo(ext.rt_titular_conselho))) ext.rt_titular_conselho = todosCons[0];
+            if (!/\b\d{4,7}\b/.test(limpo(ext.rt_sub_conselho))) ext.rt_sub_conselho = todosCons[todosCons.length - 1];
+            if (!limpo(ext.crm) || !/\b\d{4,7}\b/.test(limpo(ext.crm))) ext.crm = todosCons[0];
+        }
+
+        if (limpo(ext.rt_titular_nome)) {
+            ext.rt = `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}`;
+        }
+        return ext;
+    };
+
     window.puxarDadosWhatsAppParaDocGen = async () => {
         const phone = document.getElementById('docgen-wa-selector')?.value;
         if (!phone) {
@@ -13422,8 +13722,13 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
                 return `${idx + 1}. ${quem}: ${m.content || ''}`;
             }).join('\n');
 
-            const promptExtract = `Você é o extrator de dados do Gerador de Documentos da COVISA.
-Analise a conversa do WhatsApp (${formatarTelefoneWA(phone)}) e TODOS os documentos/fotos anexados (CRM, CRO, Cartão CNPJ, Comprovante de Endereço, RG/CPF) e extraia os dados exatos para preencher o documento do cliente.
+            const promptExtract = `Você é um auditor sênior da COVISA SP / SIVISA.
+Analise a conversa do WhatsApp (${formatarTelefoneWA(phone)}) e TODOS os documentos/fotos anexados (Formulários XI, XIII, CRM, CRO, Cartão CNPJ, Comprovante de Endereço, RG/CPF) e extraia com 100% de exatidão TODOS os dados reais.
+REGRAS ABSOLUTAS (PROIBIDO ERRAR):
+1. NUNCA abrevie nomes do meio e NUNCA coloque "Dr." ou "Dra." — retorne APENAS o NOME COMPLETO exato (ex: "ANA CECÍLIA CORRÊA ARANHA", "EDUARDO RODRIGUES FREGNANI"). O documento oficial prevalece sobre apelidos/nomes curtos do chat!
+2. NUNCA retorne conselho sem o número de inscrição ("CRO-SP" sozinho está ERRADO!). Em formulários com caixas separadas (Sigla: CRO | UF: SP | Nº INSCRIÇÃO: 72077), JUNTE no formato exato "CRO-SP 72077" (sem misturar CPF no campo de conselho).
+3. Separe corretamente RT TITULAR (Item 24) e RT SUBSTITUTO (Item 25), com nome completo, CPF completo e Conselho+UF+Número de cada um.
+4. NUNCA invente valores. Se realmente não existir, retorne "".
 
 CONVERSA:
 ${transcricao}
@@ -13476,46 +13781,8 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
             if (!rIA.ok) throw new Error(`Erro HTTP ${rIA.status} na IA`);
             const jIA = await rIA.json();
             const raw = jIA.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const ext = extrairJsonSeguroIA(raw);
-
-            const limpo = (v) => {
-                const s = String(v || '').trim();
-                if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined|profissional designado)$/i.test(s)) return '';
-                return s;
-            };
-
-            // Reforço local via Regex sobre a conversa + OCR dos anexos (garante CNPJ, CMVS, CPF, CRO, CEP, CNAE)
-            const textoCombinadoWa = `${transcricao}\n${window._ultimoTextoOcrLocal || ''}`;
-            if (!limpo(ext.cnpj_cpf)) {
-                const mCnpj = textoCombinadoWa.match(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/);
-                if (mCnpj) ext.cnpj_cpf = mCnpj[0];
-            }
-            if (!limpo(ext.cmvs)) {
-                const mCmvs = textoCombinadoWa.match(/\b355030801-\d{3}-\d{6}-\d-\d\b/);
-                if (mCmvs) ext.cmvs = mCmvs[0];
-            }
-            if (!limpo(ext.cep)) {
-                const mCep = textoCombinadoWa.match(/\b\d{5}-\d{3}\b/);
-                if (mCep) ext.cep = mCep[0];
-            }
-            if (!limpo(ext.cnae)) {
-                const mCnae = textoCombinadoWa.match(/\b\d{4}-\d\/\d{2}\b/);
-                if (mCnae) ext.cnae = mCnae[0];
-            }
-            const cpfsWa = [...new Set(textoCombinadoWa.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g) || [])];
-            if (!limpo(ext.rt_sub_cpf) && cpfsWa.length) {
-                ext.rt_sub_cpf = cpfsWa[cpfsWa.length - 1];
-            }
-            if (!limpo(ext.rt_titular_cpf) && cpfsWa.length > 1) {
-                ext.rt_titular_cpf = cpfsWa[0];
-            }
-            const crosWa = [...new Set((textoCombinadoWa.match(/\b(?:CRO|CRM|CRF)[\s-]*SP[\s-]*\d{4,7}\b/gi) || []).map(x => x.replace(/\s+/g, ' ').toUpperCase()))];
-            if (!limpo(ext.rt_sub_conselho) && crosWa.length) {
-                ext.rt_sub_conselho = crosWa[crosWa.length - 1];
-            }
-            if (!limpo(ext.rt_titular_conselho) && crosWa.length > 1) {
-                ext.rt_titular_conselho = crosWa[0];
-            }
+            const ext = window.enriquecerExtracaoComTextoReal(extrairJsonSeguroIA(raw), transcricao);
+            const limpo = window.limparValorExtraidoIA;
 
             // NUNCA troca o modelo que você já escolheu! Apenas mostra os botões sugeridos para clicar se quiser.
             if (ext.tipo_documento) {
@@ -13540,29 +13807,20 @@ Retorne APENAS JSON válido neste formato (use string vazia "" se não encontrar
                 } catch (_) {}
             }
 
-            const setVal = (id, v) => {
-                const s = limpo(v);
-                const el = document.getElementById(id);
-                if (el && s) el.value = s;
-            };
-            setVal('docgen-nome', ext.nome);
-            setVal('docgen-cnpj', ext.cnpj_cpf);
-            setVal('docgen-crm', ext.crm || ext.rt_sub_conselho || ext.rt_titular_conselho);
+            const setVal = (id, v, tipo = 'texto') => window.aplicarCampoInteligente(id, v, false, tipo);
+            setVal('docgen-nome', ext.nome, 'nome');
+            setVal('docgen-cnpj', ext.cnpj_cpf || ext.cnpj);
+            setVal('docgen-crm', ext.crm || ext.rt_sub_conselho || ext.rt_titular_conselho, 'conselho');
             setVal('docgen-especialidade', ext.especialidade || ext.rt_sub_espec);
             setVal('docgen-cmvs', ext.cmvs);
-            setVal('docgen-cnae', ext.cnae);
-            setVal('docgen-rt', ext.rt || (limpo(ext.rt_titular_nome) ? `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}` : ''));
+            setVal('docgen-cnae', ext.cnae, 'cnae');
+            setVal('docgen-rt', ext.rt || (limpo(ext.rt_titular_nome) ? `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}` : ''), 'pessoa');
             setVal('docgen-rtsub-uvis', ext.uvis);
-            setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome);
+            setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome, 'pessoa');
             window._docGenRtTitularCpf = limpo(ext.rt_titular_cpf) || window._docGenRtTitularCpf || '';
-            const consTitFull = limpo(ext.rt_titular_conselho)
-                ? (limpo(ext.rt_titular_cpf) && !String(ext.rt_titular_conselho).includes(limpo(ext.rt_titular_cpf))
-                    ? `${limpo(ext.rt_titular_conselho)} • CPF ${limpo(ext.rt_titular_cpf)}`
-                    : limpo(ext.rt_titular_conselho))
-                : '';
-            setVal('docgen-rtsub-titular-conselho', consTitFull || ext.rt_titular_conselho);
-            setVal('docgen-rtsub-nome', ext.rt_sub_nome);
-            setVal('docgen-rtsub-conselho', ext.rt_sub_conselho);
+            setVal('docgen-rtsub-titular-conselho', ext.rt_titular_conselho, 'conselho');
+            setVal('docgen-rtsub-nome', ext.rt_sub_nome, 'pessoa');
+            setVal('docgen-rtsub-conselho', ext.rt_sub_conselho, 'conselho');
             setVal('docgen-rtsub-cpf', ext.rt_sub_cpf);
             setVal('docgen-rtsub-espec', ext.rt_sub_espec);
             setVal('docgen-rtsub-equip', ext.equipamento_resumo);
@@ -18378,10 +18636,18 @@ REGRAS:
 
         const uvisTxt = (dados.rtSubUvis || 'UVIS Santa Cecília - CRS Centro').trim();
         const rdcTxt = (dados.rtSubRdc || 'RDC ANVISA nº 1.002/2025 (Nova RDC) e Portaria SMS nº 266/2025').trim();
-        const rtTitularNome = (dados.rtSubTitularNome || dados.rt || dados.respLegal || 'Conforme Cadastro').trim();
-        const rtTitularCons = (dados.rtSubTitularConselho || 'Registro Ativo no Conselho').trim();
-        const rtSubNome = (dados.rtSubNome || 'Profissional Designado (RT Substituto)').trim();
-        const rtSubCons = (dados.rtSubConselho || dados.crm || 'CRO / CRM / CRF Ativo').trim();
+        const limparNomePdfRt = (s) => String(s || '').replace(/^(?:dr(?:\(a\))?|dra|doutor(?:a)?)\.?\s+/i, '').replace(/\s+/g, ' ').trim();
+        const limparConsPdfRt = (s) => String(s || '').replace(/[\s•\-–|]*CPF[\s:]*\d{3}\.?\d{3}\.?\d{3}-?\d{2}/gi, '').replace(/\s+/g, ' ').trim();
+        const formatarNomeEstiloAssinatura = (s) => {
+            const base = limparNomePdfRt(s);
+            if (!base) return '';
+            const minusc = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+            return base.toLowerCase().split(/\s+/).map((w, idx) => (idx > 0 && minusc.has(w)) ? w : (w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+        };
+        const rtTitularNome = limparNomePdfRt(dados.rtSubTitularNome || dados.rt || dados.respLegal || 'Conforme Cadastro');
+        const rtTitularCons = limparConsPdfRt(dados.rtSubTitularConselho || 'Registro Ativo no Conselho');
+        const rtSubNome = limparNomePdfRt(dados.rtSubNome || 'Profissional Designado (RT Substituto)');
+        const rtSubCons = limparConsPdfRt(dados.rtSubConselho || dados.crm || 'CRO / CRM / CRF Ativo');
         const rtSubCpf = (dados.rtSubCpf || 'Conforme Cadastro').trim();
         const rtSubEspec = (dados.rtSubEspec || dados.especialidade || 'Cirurgião-Dentista').trim();
         const rtSubHorario = (dados.rtSubHorario || 'Integral durante ausências do RT Titular').trim();
@@ -18531,16 +18797,27 @@ REGRAS:
             y -= lineH;
         });
 
-        // 6. CAMPOS DE ASSINATURA DOS PROFISSIONAIS (TITULAR E SUBSTITUTO)
+        // 6. CAMPOS DE ASSINATURA DOS PROFISSIONAIS (ESTILO LIMPO CENTRALIZADO — APENAS NOME COMPLETO, SEM DR./DRA.)
+        const drawCenteredSigPDF = (txt, centerX, yPos, font, size, maxW, color) => {
+            const clean = sanitizarTextoPDF(txt || '').replace(/\s+/g, ' ').trim();
+            if (!clean) return;
+            let sz = size;
+            while (sz > 6.0 && font.widthOfTextAtSize(clean, sz) > maxW) sz -= 0.2;
+            const tw = font.widthOfTextAtSize(clean, sz);
+            page.drawText(clean, { x: centerX - (tw / 2), y: yPos, size: sz, font, color });
+        };
         const halfLine = (width - 116) / 2;
-        page.drawLine({ start: { x: 44, y: sigLineY }, end: { x: 44 + halfLine, y: sigLineY }, thickness: 0.75, color: corCinza });
-        drawTextFitPDF(page, rtTitularNome.toUpperCase(), 44, sigLineY - 11, fontBold, 7.6, halfLine, corEscuro, 6.0);
-        drawTextFitPDF(page, `RT Titular — ${rtTitularCons}`, 44, sigLineY - 21, fontReg, 6.9, halfLine, corCinza, 5.8);
-
+        const leftCenterX = 44 + (halfLine / 2);
         const xDir = 72 + halfLine;
+        const rightCenterX = xDir + (halfLine / 2);
+
+        page.drawLine({ start: { x: 44, y: sigLineY }, end: { x: 44 + halfLine, y: sigLineY }, thickness: 0.75, color: corCinza });
+        drawCenteredSigPDF(formatarNomeEstiloAssinatura(rtTitularNome), leftCenterX, sigLineY - 12, fontBold, 9.2, halfLine, corEscuro);
+        drawCenteredSigPDF(`Responsável Legal — ${rtTitularCons}`, leftCenterX, sigLineY - 23, fontReg, 7.9, halfLine, corEscuro);
+
         page.drawLine({ start: { x: xDir, y: sigLineY }, end: { x: xDir + halfLine, y: sigLineY }, thickness: 0.75, color: corCinza });
-        drawTextFitPDF(page, rtSubNome.toUpperCase(), xDir, sigLineY - 11, fontBold, 7.6, halfLine, corEscuro, 6.0);
-        drawTextFitPDF(page, `RT Substituto Designado — ${rtSubCons}`, xDir, sigLineY - 21, fontReg, 6.9, halfLine, corCinza, 5.8);
+        drawCenteredSigPDF(formatarNomeEstiloAssinatura(rtSubNome), rightCenterX, sigLineY - 12, fontBold, 9.2, halfLine, corEscuro);
+        drawCenteredSigPDF(`Responsável Técnico Substituto — ${rtSubCons}`, rightCenterX, sigLineY - 23, fontReg, 7.9, halfLine, corEscuro);
 
         // 7. RODAPÉ OFICIAL COVISA (SEM SOBREPOSIÇÃO ENTRE ASSINATURA E CHAVE)
         const sigImg = dados.usarAssinaturaFixa !== false ? await carregarAssinaturaDiretoriaPDF(pdfDoc) : null;
@@ -23375,10 +23652,11 @@ Responda em HTML limpo (use <b>, <br>, <ul><li>, sem markdown *) com:
 
             const prompt = `Você é um auditor sênior da Vigilância Sanitária (COVISA SP / SIVISA).
 Analise TODOS os arquivos enviados (PDFs, formulários XI, XIII, termos de designação de RT substituto, alvarás, cartões de conselho, fotos) e extraia com 100% de precisão TODOS os dados reais que aparecem neles.
-REGRAS CRÍTICAS:
-1. NUNCA invente ou use textos genéricos como "Conforme Cadastro" ou "Profissional Designado". Se um campo não estiver no documento, retorne "".
-2. Se for Formulário XI / XIII ou Termo de Designação de RT Substituto, escolha tipo_sugerido = "designacao_rt_substituto".
-3. Leia TODAS as páginas das imagens enviadas com máxima atenção (cada quadrinho de formulário!). Extraia o MÁXIMO de dados reais existentes: CNPJ, CMVS do estabelecimento, CNAE completo (código + descrição), endereço, número, complemento, bairro, CEP, telefone, e-mail, RT TITULAR (nome completo, CPF e conselho+UF+número, ex: CRO-SP 72077) e RT SUBSTITUTO DESIGNADO (nome completo, CPF completo com pontuação, conselho+UF+número ex: CRO-SP 72092, formação/CBO, horário/cobertura, UVIS).
+REGRAS ABSOLUTAS (PRECISÃO 100% — PROIBIDO ERRAR OU ABREVIAR):
+1. NUNCA abrevie nomes do meio e NUNCA coloque "Dr." ou "Dra." — retorne APENAS o NOME COMPLETO exato como está no documento (ex: "ANA CECÍLIA CORRÊA ARANHA" e "EDUARDO RODRIGUES FREGNANI").
+2. NUNCA retorne conselho profissional sem o número de inscrição ("CRO-SP" sozinho está ERRADO!). Em formulários com caixas separadas (Sigla: CRO | UF: SP | Nº INSCRIÇÃO: 72077), JUNTE sempre os 3 quadrinhos no formato "CRO-SP 72077" (sem misturar CPF no campo de conselho).
+3. Leia TODAS as páginas do início ao fim (especialmente Seção V: item 23 Responsável Legal, item 24 RT Titular, item 25 RT Substituto 1). Extraia TODOS os dados reais existentes: Razão Social, CNPJ, CMVS, CNAE completo, endereço, número, bairro, CEP, cidade, telefone, RT TITULAR (nome completo, CPF, conselho+UF+número) e RT SUBSTITUTO DESIGNADO (nome completo, CPF, conselho+UF+número, formação/CBO, cobertura/turno, UVIS).
+4. NUNCA invente ou use textos genéricos como "Conforme Cadastro" ou "Profissional Designado". Se realmente não constar em nenhuma página, retorne "".
 3B. NUNCA escreva underlines como "____________" ou "CPF nº _____" no corpo_texto! Só deixe um campo vazio "" quando realmente NÃO existir em nenhuma página enviada.
 4. Se houver Formulário XIII ou equipamento de saúde (ex: Raios-X Odontológico, código, nº CMVS do equipamento, nº série, marca/modelo, kV/mA), descreva tudo em "equipamento_resumo".
 5. Identifique tipo_sugerido entre: designacao_rt_substituto, certificado_sivisa, alvara_oficial, licenca, licenca_pf_home, renovacao_licenca, cmvs_rt, assuncao_rt, atestado_upa, atestado_medico, receita_sus, carrocinha_rua, fast_food, adega_tabacaria, studio_nails, salao_barbearia, mercado_padaria, pet_shop, academia_fitness, dedetizacao_caixa, plano_pgrss, procuracao_sanitaria, notificacao, infracao, declaracao.
@@ -23441,49 +23719,12 @@ Responda APENAS JSON válido:
                 throw new Error('O provedor de IA que respondeu não suportou visão nesta tentativa. Clique novamente para ler com provedor de visão.');
             }
 
-            const limpo = (v) => {
-                const s = String(v || '').trim();
-                if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined)$/i.test(s)) return '';
-                return s;
-            };
-            const setVal = (id, val) => {
-                const v = limpo(val);
-                const el = document.getElementById(id);
-                if (!el || !v) return;
-                if (modoComplementar && el.value && el.value.trim() && !/^(conforme|profissional designado)/i.test(el.value.trim())) return;
-                el.value = v;
-            };
+            const extEnr = window.enriquecerExtracaoComTextoReal(ext);
+            Object.assign(ext, extEnr);
+            const limpo = window.limparValorExtraidoIA;
+            const setVal = (id, val, tipo = 'texto') => window.aplicarCampoInteligente(id, val, modoComplementar, tipo);
 
-            // Mantém SEMPRE o modelo que o usuário escolheu (nunca troca sozinho para outro alvará!)
-            // Reforço local via Regex sobre o texto/OCR extraído do PDF caso a IA deixe algum número em branco
-            const ocrRef = String(window._ultimoTextoOcrLocal || '');
-            if (ocrRef) {
-                if (!limpo(ext.cnpj)) {
-                    const mCnpj = ocrRef.match(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/);
-                    if (mCnpj) ext.cnpj = mCnpj[0];
-                }
-                if (!limpo(ext.cmvs)) {
-                    const mCmvs = ocrRef.match(/\b355030801-\d{3}-\d{6}-\d-\d\b/);
-                    if (mCmvs) ext.cmvs = mCmvs[0];
-                }
-                if (!limpo(ext.cep)) {
-                    const mCep = ocrRef.match(/\b\d{5}-\d{3}\b/);
-                    if (mCep) ext.cep = mCep[0];
-                }
-                if (!limpo(ext.cnae)) {
-                    const mCnae = ocrRef.match(/\b\d{4}-\d\/\d{2}\b/);
-                    if (mCnae) ext.cnae = mCnae[0];
-                }
-                const cpfsOcr = [...new Set(ocrRef.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g) || [])];
-                if (!limpo(ext.rt_sub_cpf) && cpfsOcr.length) {
-                    ext.rt_sub_cpf = cpfsOcr[cpfsOcr.length - 1];
-                }
-                if (!limpo(ext.rt_titular_cpf) && cpfsOcr.length > 1) {
-                    ext.rt_titular_cpf = cpfsOcr[0];
-                }
-            }
-
-            setVal('docgen-nome', ext.nome);
+            setVal('docgen-nome', ext.nome, 'nome');
             setVal('docgen-cnpj', ext.cnpj);
             setVal('docgen-rua', ext.rua);
             setVal('docgen-num', ext.num);
@@ -23492,27 +23733,19 @@ Responda APENAS JSON válido:
             setVal('docgen-cidade', ext.cidade);
             setVal('docgen-ramo', ext.ramo);
             setVal('docgen-cmvs', ext.cmvs);
-            setVal('docgen-cnae', ext.cnae);
-            setVal('docgen-rt', ext.rt || (ext.rt_titular_nome ? `${ext.rt_titular_nome}${ext.rt_titular_conselho ? ' — ' + ext.rt_titular_conselho : ''}` : ''));
-            setVal('docgen-crm', ext.crm || ext.rt_sub_conselho || ext.rt_titular_conselho);
+            setVal('docgen-cnae', ext.cnae, 'cnae');
+            setVal('docgen-rt', ext.rt || (limpo(ext.rt_titular_nome) ? `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}` : ''), 'pessoa');
+            setVal('docgen-crm', ext.crm || ext.rt_sub_conselho || ext.rt_titular_conselho, 'conselho');
             setVal('docgen-especialidade', ext.especialidade || ext.rt_sub_espec);
             setVal('docgen-telefone', ext.telefone);
 
-            // Campos específicos de Designação de RT Substituto
+            // Campos específicos de Designação de RT Substituto (sem Dr./Dra. e com nº do conselho limpo)
             setVal('docgen-rtsub-uvis', ext.uvis);
-            setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome);
-            const crosOcrRen = [...new Set((ocrRef.match(/\b(?:CRO|CRM|CRF)[\s-]*SP[\s-]*\d{4,7}\b/gi) || []).map(x => x.replace(/\s+/g, ' ').toUpperCase()))];
-            if (!limpo(ext.rt_sub_conselho) && crosOcrRen.length) ext.rt_sub_conselho = crosOcrRen[crosOcrRen.length - 1];
-            if (!limpo(ext.rt_titular_conselho) && crosOcrRen.length > 1) ext.rt_titular_conselho = crosOcrRen[0];
+            setVal('docgen-rtsub-titular-nome', ext.rt_titular_nome, 'pessoa');
             window._docGenRtTitularCpf = limpo(ext.rt_titular_cpf) || (modoComplementar ? window._docGenRtTitularCpf : '');
-            const consTitRen = limpo(ext.rt_titular_conselho)
-                ? (limpo(ext.rt_titular_cpf) && !String(ext.rt_titular_conselho).includes(limpo(ext.rt_titular_cpf))
-                    ? `${limpo(ext.rt_titular_conselho)} • CPF ${limpo(ext.rt_titular_cpf)}`
-                    : limpo(ext.rt_titular_conselho))
-                : '';
-            setVal('docgen-rtsub-titular-conselho', consTitRen || ext.rt_titular_conselho);
-            setVal('docgen-rtsub-nome', ext.rt_sub_nome);
-            setVal('docgen-rtsub-conselho', ext.rt_sub_conselho);
+            setVal('docgen-rtsub-titular-conselho', ext.rt_titular_conselho, 'conselho');
+            setVal('docgen-rtsub-nome', ext.rt_sub_nome, 'pessoa');
+            setVal('docgen-rtsub-conselho', ext.rt_sub_conselho, 'conselho');
             setVal('docgen-rtsub-cpf', ext.rt_sub_cpf);
             setVal('docgen-rtsub-espec', ext.rt_sub_espec);
             setVal('docgen-rtsub-equip', ext.equipamento_resumo);
@@ -23618,10 +23851,11 @@ Responda APENAS JSON válido:
 
             const prompt = `Você é um auditor sênior da Vigilância Sanitária (COVISA SP / SIVISA).
 Analise TODOS os arquivos enviados do cliente (Formulário XI, Formulário XIII, Termo de Designação de RT Substituto, CRO/CRM, Alvará antigo, Cartão CNPJ, fotos) e extraia com 100% de precisão todos os dados reais para gerar o PDF oficial sem nenhum erro.
-REGRAS CRÍTICAS:
-1. NUNCA invente dados nem use textos genéricos como "Conforme Cadastro" ou "Profissional Designado". Se não constar, retorne "".
-2. Se for Formulário XI / XIII ou Termo de Designação de RT Substituto, retorne tipo_sugerido = "designacao_rt_substituto".
-3. Extraia separadamente RT TITULAR (nome + conselho) e RT SUBSTITUTO (nome, conselho, CPF, formação/CBO, cobertura/turno, UVIS).
+REGRAS ABSOLUTAS (PRECISÃO 100% — PROIBIDO ERRAR OU ABREVIAR):
+1. NUNCA abrevie nomes do meio e NUNCA coloque "Dr." ou "Dra." — retorne APENAS o NOME COMPLETO exato como está no documento.
+2. NUNCA retorne conselho sem número de inscrição ("CRO-SP" sozinho está ERRADO!). Em caixas separadas (Sigla: CRO | UF: SP | Nº INSCRIÇÃO: 72077), JUNTE no formato "CRO-SP 72077" (sem misturar CPF).
+3. Leia TODAS as páginas do início ao fim. Extraia separadamente RT TITULAR (nome completo, CPF e conselho+UF+número) e RT SUBSTITUTO (nome completo, conselho+UF+número, CPF, formação/CBO, cobertura/turno, UVIS).
+4. NUNCA invente dados nem use textos genéricos como "Conforme Cadastro" ou "Profissional Designado". Se não constar, retorne "".
 4. Se houver Formulário XIII / equipamento (ex: Raios-X Odontológico, código, nº CMVS equipamento, série, marca/modelo, kV/mA), descreva em "equipamento_resumo".
 5. Liste em "campos_faltantes" apenas o que realmente faltou e precisa ser pedido ao cliente.
 
@@ -23664,33 +23898,22 @@ Responda APENAS JSON válido:
             });
             const data = await resp.json();
             const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            const ext = extrairJsonSeguroIA(raw);
+            const ext = window.enriquecerExtracaoComTextoReal(extrairJsonSeguroIA(raw));
+            const limpo = window.limparValorExtraidoIA;
+            const setVal = (id, val, tipo = 'texto') => window.aplicarCampoInteligente(id, val, modoComplementar, tipo);
 
-            const limpo = (v) => {
-                const s = String(v || '').trim();
-                if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined)$/i.test(s)) return '';
-                return s;
-            };
-            const setVal = (id, val) => {
-                const v = limpo(val);
-                const el = document.getElementById(id);
-                if (!el || !v) return;
-                if (modoComplementar && el.value && el.value.trim()) return;
-                el.value = v;
-            };
-
-            if (!modoComplementar && limpo(ext.tipo_sugerido)) {
+            // Mantém o modelo escolhido manualmente no Dossiê
+            if (!modoComplementar && !window._modalDocTipoEscolhidoManual && limpo(ext.tipo_sugerido)) {
                 const sel = document.getElementById('modal-doc-tipo-select');
                 if (sel && Array.from(sel.options).some(o => o.value === ext.tipo_sugerido)) {
                     sel.value = ext.tipo_sugerido;
-                    window._modalDocTipoEscolhidoManual = true;
                 }
             }
 
-            setVal('modal-pdf-nome', ext.nome);
-            setVal('modal-pdf-cnae', ext.cnae);
+            setVal('modal-pdf-nome', ext.nome, 'nome');
+            setVal('modal-pdf-cnae', ext.cnae, 'cnae');
             setVal('modal-pdf-cmvs', ext.cmvs);
-            setVal('modal-pdf-resp', ext.responsavel || (ext.rt_titular_nome ? `${ext.rt_titular_nome}${ext.rt_titular_conselho ? ' — ' + ext.rt_titular_conselho : ''}` : ''));
+            setVal('modal-pdf-resp', ext.responsavel || (limpo(ext.rt_titular_nome) ? `${limpo(ext.rt_titular_nome)}${limpo(ext.rt_titular_conselho) ? ' — ' + limpo(ext.rt_titular_conselho) : ''}` : ''), 'pessoa');
             setVal('modal-pdf-endereco', ext.endereco);
             setVal('modal-pdf-bairro', ext.bairro);
             setVal('modal-pdf-cep', ext.cep);
@@ -23701,10 +23924,10 @@ Responda APENAS JSON válido:
             setVal('modal-pdf-validade', ext.validade);
 
             setVal('modal-pdf-rtsub-uvis', ext.uvis);
-            setVal('modal-pdf-rtsub-titular-nome', ext.rt_titular_nome);
-            setVal('modal-pdf-rtsub-titular-cons', ext.rt_titular_conselho);
-            setVal('modal-pdf-rtsub-nome', ext.rt_sub_nome);
-            setVal('modal-pdf-rtsub-cons', ext.rt_sub_conselho);
+            setVal('modal-pdf-rtsub-titular-nome', ext.rt_titular_nome, 'pessoa');
+            setVal('modal-pdf-rtsub-titular-cons', ext.rt_titular_conselho, 'conselho');
+            setVal('modal-pdf-rtsub-nome', ext.rt_sub_nome, 'pessoa');
+            setVal('modal-pdf-rtsub-cons', ext.rt_sub_conselho, 'conselho');
             setVal('modal-pdf-rtsub-cpf', ext.rt_sub_cpf);
             setVal('modal-pdf-rtsub-espec', ext.rt_sub_espec);
             setVal('modal-pdf-rtsub-horario', ext.rt_sub_horario);
@@ -23785,10 +24008,11 @@ Responda APENAS JSON válido:
 
             const prompt = `Você é um auditor sênior da Vigilância Sanitária (COVISA SP / ANVISA / Prefeitura).
 Analise TODOS os arquivos enviados (PDFs, fotos, formulários, cartões CNPJ, contratos, guias, denúncias, alvarás) e extraia com 100% de precisão todos os dados reais encontrados.
-REGRAS CRÍTICAS:
-1. NUNCA invente dados nem use textos genéricos como "Conforme Cadastro" ou "Não informado". Se não estiver nos arquivos, retorne "".
-2. Liste em "campos_faltantes" apenas o que realmente faltou nos arquivos e precisa ser perguntado ao cliente.
-3. Extraia os campos adequados ao módulo "${modulo}".
+REGRAS ABSOLUTAS (PRECISÃO 100% — PROIBIDO ERRAR OU ABREVIAR):
+1. NUNCA abrevie nomes completos (de pessoas ou empresas), NUNCA adicione "Dr."/"Dra." e NUNCA omita números de inscrição de conselho (junte Sigla + UF + Número, ex: CRO-SP 72077).
+2. Leia TODAS as páginas do início ao fim com atenção total a cada número (CNPJ, CPF, CEP, valores, datas, códigos, CNAE, CMVS).
+3. NUNCA invente dados nem use textos genéricos como "Conforme Cadastro" ou "Não informado". Se realmente não estiver nos arquivos, retorne "".
+4. Extraia os campos adequados ao módulo "${modulo}".
 
 Responda APENAS JSON válido:
 {
@@ -23825,20 +24049,9 @@ Responda APENAS JSON válido:
             });
             const data = await resp.json();
             const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            const ext = extrairJsonSeguroIA(raw);
-
-            const limpo = (v) => {
-                const s = String(v || '').trim();
-                if (!s || /^(conforme cadastro|nao informado|não informado|n\/a|null|undefined)$/i.test(s)) return '';
-                return s;
-            };
-            const setVal = (id, val) => {
-                const v = limpo(val);
-                const el = document.getElementById(id);
-                if (!el || !v) return;
-                if (modoComplementar && el.value && el.value.trim()) return;
-                el.value = v;
-            };
+            const ext = window.enriquecerExtracaoComTextoReal(extrairJsonSeguroIA(raw));
+            const limpo = window.limparValorExtraidoIA;
+            const setVal = (id, val, tipo = 'texto') => window.aplicarCampoInteligente(id, val, modoComplementar, tipo);
 
             if (modulo === 'cobranca') {
                 setVal('cobr-nome', ext.nome);
