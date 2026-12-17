@@ -7477,7 +7477,7 @@
           const out = [];
           const ocrBlocos = [];
           let imagensAnexadas = 0;
-          const MAX_IMAGENS_WORKER = 6;
+          const MAX_IMAGENS_WORKER = 3;
 
           for (const p of rawParts) {
             const inl = p && (p.inline_data || p.inlineData);
@@ -7494,14 +7494,14 @@
                 const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
                 const maxPages = Math.min(pdf.numPages, 6);
                 let textoPdf = '';
-                const jpegQuality = maxPages <= 2 ? 0.85 : 0.76;
+                const jpegQuality = maxPages <= 2 ? 0.76 : 0.68;
                 for (let pn = 1; pn <= maxPages; pn++) {
                   atualizarStatusLeituraGlobal(`Lendo página ${pn}/${maxPages} do PDF...`);
                   const pg = await pdf.getPage(pn);
                   let pgTxt = await extrairTextoEstruturadoPaginaPDF(pg);
                   const vp1 = pg.getViewport({ scale: 1 });
-                  const targetW = pgTxt.length < 120 ? 1550 : 1380;
-                  const scale = Math.min(1.9, targetW / Math.max(vp1.width, 1));
+                  const targetW = pgTxt.length < 120 ? 1320 : 1150;
+                  const scale = Math.min(1.6, targetW / Math.max(vp1.width, 1));
                   const vp = pg.getViewport({ scale });
                   const canvas = document.createElement('canvas');
                   canvas.width = Math.round(vp.width);
@@ -7582,7 +7582,7 @@
             out.push(p);
           }
           if (ocrBlocos.length) {
-            const blocoFinalOcr = ocrBlocos.join('\n\n').slice(0, 28000);
+            const blocoFinalOcr = ocrBlocos.join('\n\n').slice(0, 18000);
             window._ultimoTextoOcrLocal = blocoFinalOcr;
             const anexoTxt = `\n\n=== DADOS LITERALMENTE EXTRAÍDOS DOS DOCUMENTOS ANEXADOS (COPIE NOMES COMPLETOS SEM DR./DRA. E NÚMEROS EXATOS DAQUI!) ===\n${blocoFinalOcr}`;
             const firstTxt = out.find(item => item && typeof item.text === 'string');
@@ -13410,14 +13410,27 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
 
     function extrairJsonSeguroIA(rawText) {
         const s = String(rawText || '').replace(/```json|```/gi, '').trim();
-        if (!s) throw new Error('A IA retornou resposta vazia. Tente novamente.');
-        try { return JSON.parse(s); } catch (_) {}
-        const i1 = s.indexOf('{');
-        const i2 = s.lastIndexOf('}');
-        if (i1 !== -1 && i2 > i1) {
-            try { return JSON.parse(s.slice(i1, i2 + 1)); } catch (_) {}
+        if (s) {
+            try { return JSON.parse(s); } catch (_) {}
+            const i1 = s.indexOf('{');
+            const i2 = s.lastIndexOf('}');
+            if (i1 !== -1 && i2 > i1) {
+                const sub = s.slice(i1, i2 + 1);
+                try { return JSON.parse(sub); } catch (_) {}
+                // Reparo leve de vírgula sobrando antes de } ou ]
+                try {
+                    return JSON.parse(sub.replace(/,\s*([}\]])/g, '$1'));
+                } catch (_) {}
+            }
         }
-        throw new Error('O provedor de IA atual (modo texto) não conseguiu ler o PDF/imagem escaneado. Aguarde alguns segundos para o Gemini voltar ou envie uma foto/print mais leve.');
+        // Se a IA falhou ou respondeu texto solto, mas já temos o texto/OCR extraído localmente do PDF/imagem,
+        // NÃO trava com erro: retorna objeto vazio para o auditor determinístico preencher tudo pelo texto real!
+        if (String(window._ultimoTextoOcrLocal || '').trim().length >= 30) {
+            console.warn('IA não retornou JSON válido — usando extração direta do texto/OCR do PDF.');
+            return { _fallback_ocr_local: true };
+        }
+        if (!s) throw new Error('A IA retornou resposta vazia. Tente novamente.');
+        throw new Error('Não foi possível extrair os dados do arquivo. Tente enviar um PDF ou foto mais nítida.');
     }
 
     // =========================================================================
@@ -23701,16 +23714,22 @@ Responda APENAS JSON válido:
   "campos_faltantes": []
 }`;
 
-            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }, ...mediaParts] }],
-                    generationConfig: { responseMimeType: 'application/json' }
-                })
-            });
-            const data = await resp.json();
-            const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+            let raw = '{}';
+            try {
+                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }, ...mediaParts] }],
+                        generationConfig: { responseMimeType: 'application/json' }
+                    })
+                });
+                const data = await resp.json();
+                raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+            } catch (iaNetErr) {
+                if (String(window._ultimoTextoOcrLocal || '').trim().length < 30) throw iaNetErr;
+                console.warn('Fallback local ativado após erro na IA:', iaNetErr);
+            }
             const ext = extrairJsonSeguroIA(raw);
             const camposExtraidosCount = ['nome', 'cnpj', 'cmvs', 'cnae', 'rt_titular_nome', 'rt_sub_nome', 'rt_sub_cpf', 'rt_sub_conselho', 'paciente', 'valor']
                 .filter(k => ext[k] && String(ext[k]).trim().length > 1).length;
