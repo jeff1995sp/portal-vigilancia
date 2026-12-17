@@ -1960,9 +1960,10 @@
                 <div class="selo-ofc-grid">
                   <div><strong>CNPJ / CPF</strong><span id="selo-ofc-doc">--</span></div>
                   <div><strong>Protocolo Oficial</strong><span id="selo-ofc-proto">COVISA-2026-ATIVO</span></div>
-                  <div><strong>Atividade / Ramo</strong><span id="selo-ofc-ramo">Regularizado</span></div>
                   <div><strong>Vigência / Validade</strong><span id="selo-ofc-validade">Válido 2026/2027</span></div>
-                  <div style="grid-column: 1 / -1;"><strong>Endereço Licenciado</strong><span id="selo-ofc-endereco">Conforme cadastro oficial COVISA</span></div>
+                  <div><strong>Situação Sanitária</strong><span id="selo-ofc-situacao" style="color:#047857;">REGULAR / ATIVO</span></div>
+                  <div style="grid-column: 1 / -1;"><strong>Atividade / Ramo</strong><span id="selo-ofc-ramo" style="word-break:break-word;">Regularizado</span></div>
+                  <div style="grid-column: 1 / -1;"><strong>Endereço Licenciado</strong><span id="selo-ofc-endereco" style="word-break:break-word;">Conforme cadastro oficial COVISA</span></div>
                 </div>
               </div>
 
@@ -5588,7 +5589,7 @@
                 setTxt('selo-holo-empresa', nomeEmp);
                 setTxt('selo-ofc-doc', docEmp);
                 setTxt('selo-ofc-proto', codProtSelo);
-                setTxt('selo-ofc-ramo', ramoEmp.slice(0, 62));
+                setTxt('selo-ofc-ramo', ramoEmp);
                 setTxt('selo-ofc-validade', `${emS} a ${valS}`);
                 setTxt('selo-ofc-endereco', endEmp.toUpperCase());
                 setTxt('selo-holo-meta', `CHAVE DE AUTENTICIDADE: ${hashFinal} • PROTOCOLO ${codProtSelo}`);
@@ -6702,17 +6703,59 @@ Protocolo: ${codDen}`);
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(126, plateY + 84); ctx.lineTo(W - 126, plateY + 84); ctx.stroke();
 
-      const drawKvCanvas = (lbl, val, xP, yP, maxW) => {
-        fitTextLeft(lbl, xP, yP, maxW, '800 {sz}px Inter, Arial, sans-serif', 15, '#64748b');
-        fitTextLeft(val, xP, yP + 26, maxW, '800 {sz}px Inter, Arial, sans-serif', 21, '#0f172a');
+      const wrapLinesCanvas = (txt, maxW, fontSpec, sz) => {
+        const words = String(txt || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+        ctx.font = fontSpec.replace('{sz}', sz);
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+          const test = cur ? `${cur} ${w}` : w;
+          if (ctx.measureText(test).width <= maxW || !cur) {
+            cur = test;
+          } else {
+            lines.push(cur);
+            cur = w;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
       };
-      drawKvCanvas('CNPJ / CPF', s.doc, 140, plateY + 112, 460);
-      drawKvCanvas('PROTOCOLO OFICIAL COVISA', s.codProt, 640, plateY + 112, 460);
-      drawKvCanvas('ATIVIDADE / RAMO LICENCIADO', s.ramo, 140, plateY + 188, W - 280);
-      drawKvCanvas('ENDEREÇO LICENCIADO', s.endereco, 140, plateY + 262, W - 280);
-      drawKvCanvas('DATA DE EMISSÃO', s.emissao, 140, plateY + 332, 280);
-      drawKvCanvas('VÁLIDO ATÉ', s.validade, 470, plateY + 332, 280);
-      drawKvCanvas('SITUAÇÃO SANITÁRIA', 'REGULAR / ATIVO', 800, plateY + 332, 300);
+      const drawKvCanvas = (lbl, val, xP, yP, maxW, allowTwoLines = false) => {
+        fitTextLeft(lbl, xP, yP, maxW, '800 {sz}px Inter, Arial, sans-serif', 15, '#64748b');
+        if (!allowTwoLines) {
+          fitTextLeft(val, xP, yP + 26, maxW, '800 {sz}px Inter, Arial, sans-serif', 21, '#0f172a');
+          return;
+        }
+        const fontSpec = '800 {sz}px Inter, Arial, sans-serif';
+        const cleanVal = String(val || '').replace(/\s+/g, ' ').trim();
+        ctx.font = fontSpec.replace('{sz}', 20);
+        if (ctx.measureText(cleanVal).width <= maxW) {
+          fitTextLeft(cleanVal, xP, yP + 26, maxW, fontSpec, 20, '#0f172a');
+          return;
+        }
+        let sz = 18;
+        let linhas = wrapLinesCanvas(cleanVal, maxW, fontSpec, sz);
+        while (linhas.length > 2 && sz > 12) {
+          sz -= 1;
+          linhas = wrapLinesCanvas(cleanVal, maxW, fontSpec, sz);
+        }
+        if (linhas.length > 2) {
+          linhas = [linhas[0], linhas.slice(1).join(' ')];
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        linhas.forEach((ln, idxL) => {
+          fitTextLeft(ln, xP, yP + 22 + idxL * (sz + 4), maxW, fontSpec, sz, '#0f172a');
+        });
+      };
+      drawKvCanvas('CNPJ / CPF', s.doc, 140, plateY + 108, 460);
+      drawKvCanvas('PROTOCOLO OFICIAL COVISA', s.codProt, 640, plateY + 108, 460);
+      drawKvCanvas('ATIVIDADE / RAMO LICENCIADO', s.ramo, 140, plateY + 178, W - 280, true);
+      drawKvCanvas('ENDEREÇO LICENCIADO', s.endereco, 140, plateY + 258, W - 280, true);
+      drawKvCanvas('DATA DE EMISSÃO', s.emissao, 140, plateY + 336, 280);
+      drawKvCanvas('VÁLIDO ATÉ', s.validade, 470, plateY + 336, 280);
+      drawKvCanvas('SITUAÇÃO SANITÁRIA', 'REGULAR / ATIVO', 800, plateY + 336, 300);
 
       // Bloco QR Code
       const qrBoxY = plateY + plateH + 34;
@@ -6884,14 +6927,46 @@ Protocolo: ${codDen}`);
         drawCenterFit(s.nome, plateTop - 24, fontBold, 12.2, width - 118, corVerdeEscuro);
         page.drawLine({ start: { x: 60, y: plateTop - 39 }, end: { x: width - 60, y: plateTop - 39 }, thickness: 1, color: corOuro });
 
-        const drawKv = (lbl, val, xP, yP, maxW) => {
-          page.drawText(safe(lbl), { x: xP, y: yP, size: 7.2, font: fontBold, color: corCinza });
-          drawLeftFit(val, xP, yP - 13, fontBold, 9.6, maxW, corTextoEsc);
+        const wrapLinesPdf = (txt, maxW, font, sz) => {
+          const words = safe(txt).replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+          const lines = [];
+          let cur = '';
+          for (const w of words) {
+            const test = cur ? `${cur} ${w}` : w;
+            if (font.widthOfTextAtSize(test, sz) <= maxW || !cur) {
+              cur = test;
+            } else {
+              lines.push(cur);
+              cur = w;
+            }
+          }
+          if (cur) lines.push(cur);
+          return lines;
         };
-        drawKv('CNPJ / CPF', s.doc, 64, plateTop - 58, 224);
-        drawKv('PROTOCOLO OFICIAL COVISA', s.codProt, 308, plateTop - 58, 224);
-        drawKv('ATIVIDADE / RAMO LICENCIADO', s.ramo, 64, plateTop - 94, width - 128);
-        drawKv('ENDEREÇO LICENCIADO', s.endereco, 64, plateTop - 130, width - 128);
+        const drawKv = (lbl, val, xP, yP, maxW, allowTwoLines = false) => {
+          page.drawText(safe(lbl), { x: xP, y: yP, size: 7.2, font: fontBold, color: corCinza });
+          const cleanT = safe(val).replace(/\s+/g, ' ').trim();
+          if (!allowTwoLines || fontBold.widthOfTextAtSize(cleanT, 9.2) <= maxW) {
+            drawLeftFit(cleanT, xP, yP - 12.5, fontBold, 9.4, maxW, corTextoEsc);
+            return;
+          }
+          let sz = 8.6;
+          let linhas = wrapLinesPdf(cleanT, maxW, fontBold, sz);
+          while (linhas.length > 2 && sz > 6.4) {
+            sz -= 0.3;
+            linhas = wrapLinesPdf(cleanT, maxW, fontBold, sz);
+          }
+          if (linhas.length > 2) {
+            linhas = [linhas[0], linhas.slice(1).join(' ')];
+          }
+          linhas.forEach((ln, idxL) => {
+            drawLeftFit(ln, xP, yP - 11.2 - idxL * (sz + 1.8), fontBold, sz, maxW, corTextoEsc);
+          });
+        };
+        drawKv('CNPJ / CPF', s.doc, 64, plateTop - 54, 224);
+        drawKv('PROTOCOLO OFICIAL COVISA', s.codProt, 308, plateTop - 54, 224);
+        drawKv('ATIVIDADE / RAMO LICENCIADO', s.ramo, 64, plateTop - 88, width - 128, true);
+        drawKv('ENDEREÇO LICENCIADO', s.endereco, 64, plateTop - 126, width - 128, true);
         drawKv('DATA DE EMISSÃO', s.emissao, 64, plateTop - 160, 145);
         drawKv('VÁLIDO ATÉ', s.validade, 226, plateTop - 160, 145);
         drawKv('SITUAÇÃO SANITÁRIA', 'REGULAR / ATIVO', 388, plateTop - 160, 145);
