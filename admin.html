@@ -13620,6 +13620,7 @@ RETORNE APENAS UM JSON VÁLIDO (sem markdown) no formato exato:
             }
             return s;
         };
+        if (limpo(ext.cnae) && typeof window.normalizarCnaeComDescricao === 'function') ext.cnae = window.normalizarCnaeComDescricao(ext.cnae, ext.ramo || '');
         ext.rt_sub_espec = sanitizarFormacaoRT(ext.rt_sub_espec, ext.rt_sub_conselho || ext.crm);
         ext.especialidade = sanitizarFormacaoRT(ext.especialidade, ext.crm || ext.rt_sub_conselho);
         return ext;
@@ -18855,6 +18856,45 @@ REGRAS:
     // MODELO OFICIAL A4: DESIGNAÇÃO DE RESPONSÁVEL TÉCNICO (RT) SUBSTITUTO
     // (Mesmo padrão visual oficial do Despacho de Assunção / Baixa de RT - COVISA)
     // =========================================================================
+    window.normalizarCnaeComDescricao = (cnaeRaw, ramoFallback = '') => {
+        const s = String(cnaeRaw || '').trim();
+        if (!s) return String(ramoFallback || 'Serviços de Saúde').trim();
+        const mOnlyCode = s.match(/^(\d{4}-\d\/\d{2})$/);
+        if (mOnlyCode) {
+            const mapaCnae = {
+                '8630-5/04': 'ATIVIDADE ODONTOLÓGICA',
+                '8630-5/03': 'ATIVIDADE MÉDICA AMBULATORIAL RESTRITA A CONSULTAS',
+                '8630-5/01': 'ATIVIDADE MÉDICA AMBULATORIAL COM RECURSOS PARA REALIZAÇÃO DE PROCEDIMENTOS CIRÚRGICOS',
+                '8630-5/02': 'ATIVIDADE MÉDICA AMBULATORIAL COM RECURSOS PARA REALIZAÇÃO DE EXAMES COMPLEMENTARES',
+                '8640-2/02': 'LABORATÓRIOS CLÍNICOS',
+                '8650-0/03': 'ATIVIDADES DE PSICOLOGIA E PSICANÁLISE',
+                '8650-0/04': 'ATIVIDADES DE FISIOTERAPIA',
+                '9602-5/02': 'ATIVIDADES DE ESTÉTICA E OUTROS SERVIÇOS DE CUIDADOS COM A BELEZA',
+                '4771-7/01': 'COMÉRCIO VAREJISTA DE PRODUTOS FARMACÊUTICOS, SEM MANIPULAÇÃO DE FÓRMULAS',
+                '5611-2/01': 'RESTAURANTES E SIMILARES',
+                '5611-2/03': 'LANCHONETES, CASAS DE CHÁ, DE SUCOS E SIMILARES'
+            };
+            const desc = mapaCnae[mOnlyCode[1]] || (ramoFallback && !/^\d{4}-\d\/\d{2}$/.test(ramoFallback.trim()) ? String(ramoFallback).trim().toUpperCase() : '');
+            return desc ? `${mOnlyCode[1]} - ${desc}` : mOnlyCode[1];
+        }
+        return s;
+    };
+
+    window.normalizarFormacaoRT = (v, conselhoRef = '') => {
+        const s = String(v || '').trim();
+        if (!s || /\d\s*\/\s*\d{2}|\bcnae\b|^\d|atividade\s+odontol|servi[çc]os\s+combinados|apoio\s+administrativo/i.test(s)) {
+            const c = String(conselhoRef || '').toUpperCase();
+            if (/\bCRO\b/.test(c)) return 'Cirurgião-Dentista';
+            if (/\bCRM\b/.test(c)) return 'Médico(a)';
+            if (/\bCRF\b/.test(c)) return 'Farmacêutico(a)';
+            if (/\bCOREN\b/.test(c)) return 'Enfermeiro(a)';
+            if (/\bCRBM\b/.test(c)) return 'Biomédico(a)';
+            if (/\bCRMV\b/.test(c)) return 'Médico(a) Veterinário(a)';
+            return 'Profissional Habilitado';
+        }
+        return s;
+    };
+
     async function construirPdfDesignacaoRtSubstituto(dados) {
         const { PDFDocument, rgb, StandardFonts } = PDFLib;
         const pdfDoc = await PDFDocument.create();
@@ -18917,7 +18957,7 @@ REGRAS:
         const rtSubNome = escolherPessoaSegura(dados.rtSubNome) || 'Profissional Designado (RT Substituto)';
         const rtSubCons = limparConsPdfRt(dados.rtSubConselho || dados.crm || 'CRO / CRM / CRF Ativo');
         const rtSubCpf = (dados.rtSubCpf || 'Conforme Cadastro').trim();
-        const rtSubEspec = (dados.rtSubEspec || dados.especialidade || 'Cirurgião-Dentista').trim();
+        const rtSubEspec = window.normalizarFormacaoRT(dados.rtSubEspec, rtSubCons);
         const rtSubHorario = (dados.rtSubHorario || 'Integral durante ausências do RT Titular').trim();
         const rtSubMotivo = (dados.rtSubMotivo || 'Substituição automática em férias, licenças, faltas e afastamentos eventuais do RT Titular').trim();
 
@@ -18995,7 +19035,7 @@ REGRAS:
             endBasePdf = `${endBasePdf}, ${compPdf}`;
         }
         const endFull = [endBasePdf, (bairroPdf && !endBasePdf.toLowerCase().includes(bairroPdf.toLowerCase())) ? bairroPdf : ''].filter(Boolean).join(' — ') || 'Não informado';
-        const cnaeFull = (dados.cnae || dados.ramo || 'Serviços de Saúde').trim();
+        const cnaeFull = window.normalizarCnaeComDescricao(dados.cnae, dados.ramo || 'Serviços de Saúde');
 
         drawKvSmart('RAZÃO SOCIAL / NOME', nomeLimpo, 46, y - 28, 355, 2);
         drawKvSmart(docRotulo, dados.cnpj || 'Não informado', 412, y - 28, 138, 1);
