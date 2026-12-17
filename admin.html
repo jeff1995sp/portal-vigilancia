@@ -22362,11 +22362,9 @@ Responda APENAS JSON válido:
         if (!pedidoId) {
             return showToast("Selecione o Cliente", "Escolha primeiro o processo/cliente na caixa 'Ou Importar Processo do Firebase' (item 2) ou informe um CNPJ já cadastrado.", "warning");
         }
+        await gerarDocumentoOficialPDF(false);
         if (!docGenUltimoBytes) {
-            await gerarDocumentoOficialPDF(false);
-        }
-        if (!docGenUltimoBytes) {
-            return showToast("Gere o PDF Primeiro", "Clique em 'Gerar Prévia' antes de salvar no Dossiê.", "warning");
+            return showToast("Gere o PDF Primeiro", "Não foi possível gerar o PDF antes de salvar no Dossiê.", "warning");
         }
 
         const btn = document.getElementById('btn-docgen-salvar-dossie');
@@ -22505,11 +22503,10 @@ Responda APENAS JSON válido:
         if (!pedidoId) {
             return showToast("Selecione o Cliente", "Escolha primeiro o processo/cliente na caixa 'Ou Importar Processo do Firebase' (item 2).", "warning");
         }
+        // Sempre regenera o PDF com os campos e marcações atuais (Marca d'Água, Selo Dourado e Órgão)
+        await gerarDocumentoOficialPDF(false);
         if (!docGenUltimoBytes) {
-            await gerarDocumentoOficialPDF(false);
-        }
-        if (!docGenUltimoBytes) {
-            return showToast("Gere o PDF Primeiro", "Clique em 'Gerar Prévia' antes de liberar.", "warning");
+            return showToast("Gere o PDF Primeiro", "Não foi possível gerar o PDF antes de liberar.", "warning");
         }
 
         const btn = document.getElementById('btn-docgen-liberar-cliente');
@@ -22987,19 +22984,19 @@ Responda APENAS JSON válido:
             pages.forEach((page) => {
                 const { width, height } = page.getSize();
 
-                // 1) MARCA D'ÁGUA DIAGONAL ANTI-FRAUDE
+                // 1) MARCA D'ÁGUA DIAGONAL ANTI-FRAUDE (VISÍVEL NO LEITOR DE PDF DO CLIENTE)
                 if (dados.marcaAgua) {
-                    const wmMain = sanitizarTextoPDF(`${orgao} • DOCUMENTO AUTENTICADO 2026`);
-                    const wmSub = sanitizarTextoPDF(`ORIGINAL VERIFICAVEL • PROT. ${dados.protocolo || 'COVISA-2026'}`);
-                    const wmColor = rgb(0.76, 0.62, 0.22);
+                    const wmMain = sanitizarTextoPDF(`${orgao} - DOCUMENTO AUTENTICADO 2026`);
+                    const wmSub = sanitizarTextoPDF(`ORIGINAL VERIFICAVEL - PROT. ${dados.protocolo || 'COVISA-2026'}`);
+                    const wmColor = rgb(0.55, 0.42, 0.08);
                     const positions = [
-                        { x: width * 0.10, y: height * 0.25 },
-                        { x: width * 0.08, y: height * 0.52 },
-                        { x: width * 0.12, y: height * 0.78 }
+                        { x: width * 0.11, y: height * 0.22 },
+                        { x: width * 0.09, y: height * 0.48 },
+                        { x: width * 0.11, y: height * 0.74 }
                     ];
                     positions.forEach((p) => {
-                        page.drawText(wmMain, { x: p.x, y: p.y, size: 22, font: fontBold, color: wmColor, opacity: 0.13, rotate: degrees(32) });
-                        page.drawText(wmSub, { x: p.x + 28, y: p.y - 18, size: 10, font: fontReg, color: wmColor, opacity: 0.13, rotate: degrees(32) });
+                        page.drawText(wmMain, { x: p.x, y: p.y, size: 22, font: fontBold, color: wmColor, opacity: 0.22, rotate: degrees(32) });
+                        page.drawText(wmSub, { x: p.x + 26, y: p.y - 17, size: 10.5, font: fontBold, color: wmColor, opacity: 0.22, rotate: degrees(32) });
                     });
                 }
 
